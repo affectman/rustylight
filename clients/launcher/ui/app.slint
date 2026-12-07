@@ -1,0 +1,604 @@
+import { Theme, Adapt } from "theme.slint";
+import { Button, TextField, Icon, IconKind, Spinner, ButtonHint, Caption, TextEntry } from "components.slint";
+import { Tile, TileKind, HostRow, HostState, Hero, HostRowView, HeroView } from "wall.slint";
+import { PairView, PresetCard, StreamView, SettingKind, SettingItem, SettingSection, PairPage, ProfilesPage, SettingsPage, RevealFlickable } from "pages.slint";
+
+export { Theme, Adapt, TextEntry, Tile, TileKind, HostRow, HostState, Hero, PairView, PresetCard, StreamView, SettingKind, SettingItem, SettingSection }
+
+export enum Page { home, pair, profiles, settings }
+
+export struct Sheet {
+    visible: bool,
+    epoch: int,
+    title: string,
+    body: string,
+    input-visible: bool,
+    input-label: string,
+    input-text: string,
+    actions: [string],
+    danger: bool,
+}
+
+// Home: rows are 0 = top navigation, 1 = hero, 2.. = host rows. Rust owns the focus model;
+// this scope only forwards keys so keyboard and gamepad move identically.
+component HomePage inherits FocusScope {
+    in property <[HostRow]> rows;
+    in property <Hero> hero;
+    in property <int> focus-row;
+    in property <int> focus-col;
+    in-out property <length> scroll;
+    in property <int> epoch;
+    // False while the page is on its way out. A page switch bumps the epoch in the same tick,
+    // and the outgoing page must not take the focus back from the incoming one.
+    in property <bool> current: true;
+    in property <bool> tv;
+    callback nav-key(string) -> bool;
+    callback hover(int, int);
+    callback activate();
+    callback menu();
+
+    focus-on-tab-navigation: false;
+    // NativeActivity delivers D-pad Center directly to Slint as Return.
+    center-hold := Timer {
+        interval: 500ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if (root.current) { root.menu(); }
+        }
+    }
+    changed has-focus => { if (!self.has-focus) { center-hold.running = false; } }
+    changed current => { if (!self.current) { center-hold.running = false; } }
+    init => { self.focus(); }
+    changed epoch => {
+        if (root.current) {
+            self.focus();
+        }
+    }
+    key-pressed(event) => {
+        if (!root.current) { return reject; }
+        if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+            return reject;
+        }
+        if (root.tv && event.text == Key.Return) {
+            if (!event.repeat) { center-hold.running = true; }
+            return accept;
+        }
+        if (event.repeat && (event.text == Key.Return || event.text == " ")) { return accept; }
+        return root.nav-key(event.text) ? accept : reject;
+    }
+    key-released(event) => {
+        if (!root.tv || event.text != Key.Return) {
+            return reject;
+        }
+        if (center-hold.running) {
+            center-hold.running = false;
+            if (root.current && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
+                root.nav-key(event.text);
+            }
+        }
+        return accept;
+    }
+
+    flick := Flickable {
+        content-y <=> root.scroll;
+        content-height: column.preferred-height;
+        column := VerticalLayout {
+            spacing: 34px;
+            padding-bottom: 130px;
+            if root.hero.visible: HeroView {
+                hero: root.hero;
+                focus-col: root.focus-row == 1 ? root.focus-col : -1;
+                hover(col) => { root.hover(1, col); }
+                activate(col) => {
+                    root.hover(1, col);
+                    root.activate();
+                }
+            }
+            if !root.hero.visible: Rectangle {
+                height: Adapt.top;
+            }
+            for host[index] in root.rows: HostRowView {
+                host: host;
+                active: root.focus-row == index + 2;
+                focus-col: root.focus-col;
+                hover(col) => { root.hover(index + 2, col); }
+                scroll(step) => {
+                    root.hover(index + 2, Math.max(0, Math.min(host.tiles.length - 1,
+                        (root.focus-row == index + 2 ? root.focus-col : 0) + step)));
+                }
+                activate(col) => {
+                    root.hover(index + 2, col);
+                    root.activate();
+                }
+                menu(col) => {
+                    root.hover(index + 2, col);
+                    root.menu();
+                }
+            }
+        }
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> current;
+    in property <bool> focused;
+    callback clicked;
+    callback hovered;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.current;
+    accessible-action-default => { root.clicked(); }
+    height: 40px;
+    width: label.preferred-width + 28px;
+    label := Text {
+        text: root.text;
+        color: root.current ? Theme.strong : Theme.muted;
+        font-family: Theme.body;
+        font-weight: root.current ? 600 : 400;
+        font-size: 16px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        x: 14px;
+        width: parent.width - 28px;
+        background: root.current ? Theme.accent : transparent;
+    }
+    Rectangle {
+        border-radius: 8px;
+        border-width: root.focused ? 2.5px : 0px;
+        border-color: Theme.accent;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component SheetButton inherits Button {
+    in property <int> focus-request;
+    in property <bool> focus-target;
+    init => { if (root.focus-target) { root.focus(); } }
+    changed focus-request => {
+        if (root.focus-target && !root.focused) { root.focus(); }
+    }
+}
+
+component SheetOverlay inherits FocusScope {
+    in property <Sheet> sheet;
+    callback action(int, string);
+
+    private property <string> typed;
+    private property <[string]> labels: root.sheet.actions.length > 0 ? root.sheet.actions : ["OK"];
+    private property <bool> vertical-buttons: root.labels.length > 3 ||
+        label-sizes.preferred-width + root.labels.length * 40px > panel.width - 60px;
+    private property <int> first-control: root.sheet.input-visible ? -1 : 0;
+    private property <int> active: root.first-control;
+    private property <int> focus-request;
+    private property <int> sheet-epoch: root.sheet.epoch;
+
+    focus-on-tab-navigation: false;
+    function focus-control(index: int) {
+        root.active = index;
+        if (index < 0) { field.focus(); }
+        else { root.focus-request += 1; }
+    }
+    function step-focus(forward: bool) {
+        if (forward) {
+            root.focus-control(root.active + 1 < root.labels.length ? root.active + 1 : root.first-control);
+        } else {
+            root.focus-control(root.active > root.first-control ? root.active - 1 : root.labels.length - 1);
+        }
+    }
+    function reset-sheet() {
+        root.typed = root.sheet.input-text;
+        root.focus-control(root.first-control);
+    }
+    init => { root.reset-sheet(); }
+    changed sheet-epoch => { root.reset-sheet(); }
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            if (!event.repeat) { root.action(-1, ""); }
+            return accept;
+        }
+        if (event.text == Key.DownArrow || event.text == Key.UpArrow ||
+            event.text == Key.Tab || event.text == Key.Backtab) {
+            root.step-focus(event.text == Key.DownArrow || (event.text == Key.Tab && !event.modifiers.shift));
+            return accept;
+        }
+        if (!field.focused && (event.text == Key.RightArrow || event.text == Key.LeftArrow)) {
+            root.step-focus(event.text == Key.RightArrow);
+            return accept;
+        }
+        return reject;
+    }
+
+    // Natural single-line widths use the same font and spacing as the action buttons.
+    label-sizes := HorizontalLayout {
+        visible: false;
+        spacing: 12px;
+        for label in root.labels: Text {
+            text: label;
+            font-family: Theme.body;
+            font-weight: 600;
+            font-size: 16px;
+        }
+    }
+    Rectangle {
+        background: #0B0E13D9;
+        TouchArea { }
+    }
+    panel := Rectangle {
+        width: Math.min(600px, root.width - 48px);
+        height: Math.min(column.preferred-height, Math.max(0px, root.height - 24px));
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: 14px;
+        background: Theme.surface;
+        drop-shadow-blur: 60px;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-color: #000000A6;
+        RevealFlickable {
+            content-height: column.preferred-height;
+            column := VerticalLayout {
+                padding: 30px;
+                spacing: 16px;
+                Text {
+                    text: root.sheet.title;
+                    color: root.sheet.danger ? Theme.danger-text : Theme.strong;
+                    font-family: Theme.display;
+                    font-weight: 700;
+                    font-size: 32px;
+                    wrap: word-wrap;
+                }
+                if root.sheet.body != "": Text {
+                    text: root.sheet.body;
+                    color: Theme.muted;
+                    font-family: Theme.body;
+                    font-size: 16px;
+                    wrap: word-wrap;
+                }
+                field := TextField {
+                    visible: root.sheet.input-visible;
+                    height: self.visible ? 50px : 0px;
+                    label: root.sheet.input-label;
+                    placeholder: root.sheet.input-label;
+                    text <=> root.typed;
+                    accepted(value) => { root.action(0, value); }
+                    step-focus(forward) => { root.step-focus(forward); }
+                    changed focused => { if (self.focused) { root.active = -1; } }
+                }
+                if !root.vertical-buttons: HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    padding-top: 6px;
+                    for label[index] in root.labels: SheetButton {
+                        text: label;
+                        primary: index == 0;
+                        focus-request: root.focus-request;
+                        focus-target: root.active == index;
+                        changed focused => { if (self.focused) { root.active = index; } }
+                        clicked => { root.action(index, root.typed); }
+                    }
+                }
+                if root.vertical-buttons: VerticalLayout {
+                    spacing: 6px;
+                    padding-top: 6px;
+                    for label[index] in root.labels: SheetButton {
+                        text: label;
+                        wrap-text: true;
+                        primary: index == 0;
+                        focus-request: root.focus-request;
+                        focus-target: root.active == index;
+                        changed focused => { if (self.focused) { root.active = index; } }
+                        clicked => { root.action(index, root.typed); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Rustylight";
+    min-width: 760px;
+    // 1366×768 at 150 % leaves about 480 logical pixels under the taskbar; the pages scroll.
+    min-height: 440px;
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    background: Theme.bg;
+    default-font-family: Theme.body;
+    default-font-size: 16px;
+
+    in-out property <Page> page: Page.home;
+    in property <[HostRow]> rows;
+    in property <Hero> hero;
+    in property <int> focus-row: 1;
+    in property <int> focus-col;
+    in-out property <length> home-scroll;
+    in property <PairView> pair;
+    in property <StreamView> stream;
+    in property <[SettingSection]> sections;
+    in property <[string]> section-titles;
+    in-out property <int> settings-section;
+    in-out property <string> settings-field-section;
+    in-out property <string> settings-field;
+    in property <int> settings-restore-epoch;
+    in property <string> settings-restore-field;
+    in property <Sheet> sheet;
+    in property <string> busy;
+    in property <string> notice;
+    in property <bool> gamepad;
+    in property <bool> tv;
+    in property <int> focus-epoch;
+
+    callback nav-key(string) -> bool;
+    callback hover(int, int);
+    callback activate();
+    callback menu();
+    callback go(Page);
+    callback back();
+    callback pair-renew();
+    callback sheet-action(int, string);
+    callback pick-preset(int);
+    callback set-choice(string, int);
+    callback set-flag(string, bool);
+    callback set-level(string, float);
+    callback setting-action(string);
+    callback toggle-fullscreen();
+    callback setting-focused(string);
+    // Moves the keyboard focus along the focus chain, like Tab (true) or Shift+Tab (false).
+    callback step-focus(bool);
+
+    forward-focus: keys;
+    init => {
+        Adapt.width = self.width;
+        Adapt.height = self.height;
+        Adapt.inset-top = self.safe-area-insets.top;
+        Adapt.inset-bottom = self.safe-area-insets.bottom;
+    }
+    changed width => { Adapt.width = self.width; }
+    changed height => { Adapt.height = self.height; }
+    changed safe-area-insets => {
+        Adapt.inset-top = self.safe-area-insets.top;
+        Adapt.inset-bottom = self.safe-area-insets.bottom;
+    }
+    changed settings-field => {
+        if (self.settings-field != "") { root.setting-focused(self.settings-field); }
+    }
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.F11 || (event.text == Key.Return && event.modifiers.alt)) {
+                if (!event.repeat) { root.toggle-fullscreen(); }
+                return accept;
+            }
+            // Slint moves focus only on Tab. A TV remote (and arrow keys) send Up/Down, which no
+            // form control uses, so they reach this scope and walk the same chain as the gamepad.
+            // The home wall handles its own arrows and never lets them through.
+            if (!event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && !event.modifiers.shift) {
+                if (event.text == Key.DownArrow) {
+                    root.step-focus(true);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    root.step-focus(false);
+                    return accept;
+                }
+                // Page keys switch the top-level pages from the forms too, as they do on the
+                // wall and as the gamepad shoulders do; an open sheet keeps them.
+                if ((event.text == Key.PageUp || event.text == Key.PageDown) && !root.sheet.visible) {
+                    return root.nav-key(event.text) ? accept : reject;
+                }
+            }
+            return reject;
+        }
+
+        if root.page == Page.home: HomePage {
+            rows: root.rows;
+            hero: root.hero;
+            focus-row: root.focus-row;
+            focus-col: root.focus-col;
+            scroll <=> root.home-scroll;
+            epoch: root.focus-epoch;
+            current: root.page == Page.home && !root.sheet.visible;
+            tv: root.tv;
+            nav-key(key) => { return root.nav-key(key); }
+            hover(row, col) => { root.hover(row, col); }
+            activate => { root.activate(); }
+            menu => { root.menu(); }
+        }
+        if root.page == Page.pair: PairPage {
+            pair: root.pair;
+            epoch: root.focus-epoch;
+            current: root.page == Page.pair && !root.sheet.visible;
+            renew => { root.pair-renew(); }
+            back => { root.back(); }
+        }
+        if root.page == Page.profiles: ProfilesPage {
+            stream: root.stream;
+            epoch: root.focus-epoch;
+            current: root.page == Page.profiles && !root.sheet.visible;
+            pick-preset(index) => { root.pick-preset(index); }
+            set-choice(key, index) => { root.set-choice(key, index); }
+            set-flag(key, value) => { root.set-flag(key, value); }
+            set-level(key, value) => { root.set-level(key, value); }
+            back => { root.back(); }
+        }
+        if root.page == Page.settings: SettingsPage {
+            sections: root.sections;
+            titles: root.section-titles;
+            epoch: root.focus-epoch;
+            current: root.page == Page.settings && !root.sheet.visible;
+            section <=> root.settings-section;
+            field-section <=> root.settings-field-section;
+            field-key <=> root.settings-field;
+            restore-epoch: root.settings-restore-epoch;
+            restore-field: root.settings-restore-field;
+            step-focus => { root.step-focus(true); }
+            set-choice(key, index) => { root.set-choice(key, index); }
+            set-flag(key, value) => { root.set-flag(key, value); }
+            set-level(key, value) => { root.set-level(key, value); }
+            back => { root.back(); }
+            action(key) => { root.setting-action(key); }
+        }
+
+        // Top bar over every page.
+        Rectangle {
+            y: 0;
+            height: Adapt.top;
+            background: root.page == Page.home && root.home-scroll > -8px ? @linear-gradient(180deg, #0B0E13CC 0%, #0B0E1300 100%) : Theme.bg;
+            animate background { duration: 160ms; }
+            HorizontalLayout {
+                padding-left: Adapt.gutter;
+                padding-right: Adapt.gutter;
+                padding-top: Adapt.inset-top + (Adapt.compact ? 18px : 26px);
+                padding-bottom: Adapt.compact ? 18px : 26px;
+                spacing: Adapt.compact ? 16px : 36px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Path {
+                            width: 30px;
+                            height: 30px;
+                            viewbox-width: 30;
+                            viewbox-height: 30;
+                            stroke: Theme.accent;
+                            stroke-width: 3px;
+                            stroke-line-cap: round;
+                            commands: "M 4 22 L 15 6 L 26 22";
+                        }
+                    }
+                    if !Adapt.compact: Text {
+                        text: "RUSTYLIGHT";
+                        color: Theme.text;
+                        font-family: Theme.display;
+                        font-weight: 700;
+                        font-size: 26px;
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    NavItem {
+                        text: @tr("Главная");
+                        current: root.page == Page.home;
+                        focused: root.page == Page.home && root.focus-row == 0 && root.focus-col == 0;
+                        clicked => { root.go(Page.home); }
+                    }
+                    NavItem {
+                        text: Adapt.compact ? @tr("Профили") : @tr("Профили потока");
+                        current: root.page == Page.profiles;
+                        focused: root.page == Page.home && root.focus-row == 0 && root.focus-col == 1;
+                        clicked => { root.go(Page.profiles); }
+                    }
+                    NavItem {
+                        text: @tr("Настройки");
+                        current: root.page == Page.settings;
+                        focused: root.page == Page.home && root.focus-row == 0 && root.focus-col == 2;
+                        clicked => { root.go(Page.settings); }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                if root.gamepad && !Adapt.compact: HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            kind: IconKind.gamepad;
+                            tint: Theme.muted;
+                        }
+                    }
+                    Text {
+                        text: @tr("Геймпад подключён");
+                        color: Theme.muted;
+                        font-family: Theme.body;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Status line: what is happening right now, and the last non-blocking message.
+        if root.busy != "" || root.notice != "": Rectangle {
+            x: Adapt.gutter;
+            y: root.height - (root.gamepad ? 64px : 0px) - self.height - 18px - Adapt.inset-bottom;
+            width: Math.min(status.preferred-width + 36px, root.width - 2 * Adapt.gutter);
+            height: 44px;
+            border-radius: 22px;
+            background: root.busy != "" ? Theme.raised : Theme.danger-surface;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #00000080;
+            accessible-role: text;
+            accessible-label: root.busy != "" ? root.busy : root.notice;
+            status := HorizontalLayout {
+                x: 18px;
+                spacing: 12px;
+                if root.busy != "": VerticalLayout {
+                    alignment: center;
+                    Spinner { }
+                }
+                Text {
+                    text: root.busy != "" ? root.busy : root.notice;
+                    color: root.busy != "" ? Theme.text : Theme.danger-text;
+                    font-family: Theme.body;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        if root.gamepad || (root.tv && root.page == Page.home): Rectangle {
+            y: root.height - 64px;
+            height: 64px;
+            background: @linear-gradient(0deg, Theme.bg 55%, #0B0E1300 100%);
+            HorizontalLayout {
+                padding-left: Adapt.gutter;
+                spacing: 28px;
+                alignment: start;
+                if root.gamepad: ButtonHint {
+                    glyph: "A";
+                    tint: Theme.ok;
+                    text: root.page == Page.home ? @tr("Запустить") : @tr("Выбрать");
+                }
+                if root.gamepad: ButtonHint {
+                    glyph: "B";
+                    tint: Theme.live;
+                    text: @tr("Назад");
+                }
+                if root.gamepad && root.page == Page.home: ButtonHint {
+                    glyph: "Y";
+                    tint: Theme.accent;
+                    text: @tr("Меню");
+                }
+                if root.gamepad: ButtonHint {
+                    glyph: "LB RB";
+                    tint: #5A6070;
+                    text: @tr("Разделы");
+                }
+                if root.tv && root.page == Page.home: Text {
+                    text: @tr("Удерживайте ОК — меню");
+                    color: Theme.muted;
+                    font-family: Theme.body;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        if root.sheet.visible: SheetOverlay {
+            sheet: root.sheet;
+            action(index, text) => { root.sheet-action(index, text); }
+        }
+    }
+}

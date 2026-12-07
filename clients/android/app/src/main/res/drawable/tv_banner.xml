@@ -1,0 +1,20 @@
+<!-- The family mark (Rustyshine's amber chevron) beside the hand-drawn wordmark,
+     on the panel's graphite. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320px" android:height="180px"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0h320v180H0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="160" android:startY="0"
+                android:endX="160" android:endY="180"
+                android:startColor="#1F2430" android:endColor="#0B0E13"/>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#00000000" android:strokeColor="#FFB547" android:strokeWidth="6"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M39.53,108.66L64.5,72.34L89.47,108.66"/>
+    <path android:fillColor="#00000000" android:strokeColor="#F6F3EC" android:strokeWidth="3.4"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M111,101V77h10l5,4v5l-5,4h-10M120,90l7,11M135,84v13l3,4h6l4,-4V84M155,99l4,2h6l3,-3v-2l-3,-3l-7,-2l-3,-3v-1l3,-3h7l3,2M179,78v19l3,4h5M174,84h13M194,84l7,16M209,84l-9,21l-5,4M217,77v21l3,3h2M230,84v17M230,77v0.1M253,87l-4,-3h-6l-4,5v7l4,5h6l4,-4M253,84v19l-4,5h-8M263,77v24M263,89l4,-5h6l4,4v13M290,78v19l3,4h5M285,84h13"/>
+</vector>

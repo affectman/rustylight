@@ -1,0 +1,510 @@
+import { Theme, Adapt } from "theme.slint";
+import { Icon, IconKind, StatusDot, Spinner } from "components.slint";
+
+export enum TileKind { app, pair, wake, manage, connect, retry, add, discover }
+export enum HostState { online, busy, offline, unpaired, discovered, checking }
+
+export struct Tile {
+    kind: TileKind,
+    app-id: int,
+    title: string,
+    mark: string,
+    subtitle: string,
+    note: string,
+    cover: image,
+    has-cover: bool,
+    tint-a: color,
+    tint-b: color,
+    running: bool,
+}
+
+export struct HostRow {
+    address: string,
+    name: string,
+    state: HostState,
+    status: string,
+    detail: string,
+    capabilities: string,
+    loading: bool,
+    tiles: [Tile],
+}
+
+export struct Hero {
+    visible: bool,
+    running: bool,
+    title: string,
+    status: string,
+    subtitle: string,
+    cover: image,
+    has-cover: bool,
+    tint-a: color,
+    tint-b: color,
+    primary: string,
+    secondary: string,
+}
+
+// Cover art from the host, or a generated two-tone placeholder with the app's initial.
+export component Cover inherits Rectangle {
+    in property <image> source;
+    in property <bool> has-image;
+    in property <color> tint-a: #2B3445;
+    in property <color> tint-b: #0E1824;
+    in property <string> mark;
+    clip: true;
+    background: @linear-gradient(160deg, root.tint-a 0%, root.tint-b 100%);
+    if !root.has-image: Text {
+        width: parent.width;
+        height: parent.height * 0.72;
+        text: root.mark;
+        color: #FFFFFF2E;
+        font-family: Theme.display;
+        font-weight: 700;
+        font-size: Math.min(parent.width, parent.height) * 0.62;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.has-image: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.source;
+        image-fit: cover;
+    }
+}
+
+export component WallTile inherits Rectangle {
+    in property <Tile> tile;
+    in property <bool> focused;
+    in property <length> base-width: 188px;
+    in property <length> expanded-width: Adapt.expanded;
+    callback hovered;
+    callback activate;
+    callback menu;
+
+    property <bool> art: tile.kind == TileKind.app;
+
+    accessible-role: button;
+    accessible-label: tile.title;
+    accessible-description: tile.subtitle;
+    accessible-item-selected: root.focused;
+    accessible-action-default => { root.activate(); }
+
+    width: focused ? expanded-width : base-width;
+    animate width { duration: 240ms; easing: ease-out-expo; }
+    border-radius: 12px;
+    background: art ? Theme.surface : (focused ? Theme.raised : Theme.surface);
+    border-width: art ? 0px : 1px;
+    border-color: tile.kind == TileKind.wake || tile.kind == TileKind.pair || tile.kind == TileKind.connect ? #FFB5478C : Theme.line;
+    drop-shadow-blur: focused ? 40px : 18px;
+    drop-shadow-offset-y: focused ? 20px : 9px;
+    drop-shadow-color: #00000099;
+
+    Rectangle {
+        clip: true;
+        border-radius: parent.border-radius;
+
+        if root.art: Cover {
+            x: 0;
+            y: 0;
+            width: root.base-width;
+            height: parent.height;
+            source: root.tile.cover;
+            has-image: root.tile.has-cover;
+            tint-a: root.tile.tint-a;
+            tint-b: root.tile.tint-b;
+            mark: root.tile.mark;
+        }
+        if root.art && !root.focused: Rectangle {
+            y: parent.height * 0.45;
+            height: parent.height * 0.55;
+            background: @linear-gradient(180deg, #0B0E1300 0%, #0B0E13E6 100%);
+        }
+        if root.art && !root.focused: Text {
+            x: 12px;
+            y: parent.height - self.height - 12px;
+            width: root.base-width - 24px;
+            text: root.tile.title;
+            color: #F3F1EC;
+            font-family: Theme.display;
+            font-weight: 600;
+            font-size: 21px;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 70px;
+        }
+        if root.art && root.tile.running: Rectangle {
+            x: 10px;
+            y: 10px;
+            width: live.preferred-width + 20px;
+            height: 24px;
+            border-radius: 12px;
+            background: #0B0E13CC;
+            live := StatusDot {
+                x: 10px;
+                height: parent.height;
+                text: @tr("Идёт");
+                tint: Theme.live;
+            }
+        }
+
+        // Expanded information panel of an app tile.
+        if root.art && root.focused: VerticalLayout {
+            x: root.base-width;
+            width: parent.width - root.base-width;
+            padding: 22px;
+            padding-right: 24px;
+            spacing: 10px;
+            Text {
+                text: root.tile.title;
+                color: Theme.strong;
+                font-family: Theme.display;
+                font-weight: 700;
+                font-size: 34px;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.tile.subtitle;
+                color: #D6D2CA;
+                font-family: Theme.body;
+                font-size: 15px;
+                wrap: word-wrap;
+            }
+            Rectangle { }
+            if root.tile.note != "": Text {
+                text: root.tile.note;
+                color: Theme.warn-text;
+                font-family: Theme.body;
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+        }
+
+        // Action tiles: pair, wake, manage, add address…
+        if !root.art: VerticalLayout {
+            padding: 18px;
+            spacing: 6px;
+            alignment: end;
+            Icon {
+                kind: root.tile.kind == TileKind.wake ? IconKind.power
+                    : root.tile.kind == TileKind.pair ? IconKind.link
+                    : root.tile.kind == TileKind.connect ? IconKind.monitor
+                    : root.tile.kind == TileKind.manage ? IconKind.more
+                    : root.tile.kind == TileKind.retry || root.tile.kind == TileKind.discover ? IconKind.refresh
+                    : IconKind.plus;
+                tint: Theme.accent;
+                width: 26px;
+                height: 26px;
+            }
+            Text {
+                text: root.tile.title;
+                color: Theme.strong;
+                font-family: Theme.display;
+                font-weight: 700;
+                font-size: 24px;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.tile.subtitle;
+                color: Theme.muted;
+                font-family: Theme.body;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            if root.focused && root.tile.note != "": Text {
+                text: root.tile.note;
+                color: Theme.warn-text;
+                font-family: Theme.body;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    // Running session outline when not focused, focus outline otherwise.
+    Rectangle {
+        x: -4px;
+        y: -4px;
+        width: parent.width + 8px;
+        height: parent.height + 8px;
+        border-radius: 16px;
+        border-width: root.focused ? 3px : (root.tile.running ? 2px : 0px);
+        border-color: root.focused ? Theme.accent : Theme.live;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => {
+            if (self.has-hover) {
+                root.hovered();
+            }
+        }
+        clicked => { root.activate(); }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) {
+                root.hovered();
+                root.menu();
+            }
+        }
+    }
+}
+
+export component HostRowView inherits VerticalLayout {
+    in property <HostRow> host;
+    in property <bool> active;
+    in property <int> focus-col;
+    callback hover(int);
+    callback activate(int);
+    callback menu(int);
+    // A horizontal wheel or Shift with the wheel: one tile left (-1) or right (1).
+    callback scroll(int);
+
+    property <length> tile-step: 188px + 16px;
+    property <length> focus-right: root.active ? root.focus-col * root.tile-step + Adapt.expanded : 0px;
+
+    spacing: 14px;
+    padding-left: Adapt.gutter;
+
+    HorizontalLayout {
+        spacing: 16px;
+        padding-right: Adapt.gutter;
+        height: 44px;
+        Text {
+            text: root.host.name;
+            color: root.host.state == HostState.offline ? Theme.muted : Theme.strong;
+            font-family: Theme.display;
+            font-weight: 700;
+            font-size: Adapt.compact ? 26px : 34px;
+            vertical-alignment: bottom;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 5px;
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: start;
+                StatusDot {
+                    text: root.host.status;
+                    tint: root.host.state == HostState.busy ? Theme.live
+                        : root.host.state == HostState.online ? Theme.ok
+                        : root.host.state == HostState.offline ? Theme.dim
+                        : Theme.accent;
+                    hollow: root.host.state == HostState.offline || root.host.state == HostState.unpaired || root.host.state == HostState.discovered;
+                }
+                Text {
+                    text: root.host.detail;
+                    color: Theme.dim;
+                    font-family: Theme.body;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.host.loading: VerticalLayout {
+                    alignment: center;
+                    Spinner {
+                        width: 16px;
+                        height: 16px;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if !Adapt.compact: VerticalLayout {
+            alignment: end;
+            padding-bottom: 5px;
+            Text {
+                text: root.host.capabilities;
+                color: Theme.dim;
+                font-family: Theme.body;
+                font-size: 14px;
+                horizontal-alignment: right;
+            }
+        }
+    }
+
+    strip := Rectangle {
+        height: 262px;
+        property <length> scroll: Math.max(0px, root.focus-right - self.width + Adapt.gutter);
+        // The vertical wheel still scrolls the page; only sideways motion moves along the row.
+        wheel := TouchArea {
+            scroll-event(event) => {
+                if (event.modifiers.shift && Math.abs(event.delta-y) >= 1px) {
+                    root.scroll(event.delta-y < 0 ? 1 : -1);
+                    return accept;
+                }
+                if (Math.abs(event.delta-x) >= 1px && Math.abs(event.delta-x) >= Math.abs(event.delta-y)) {
+                    root.scroll(event.delta-x < 0 ? 1 : -1);
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        Rectangle {
+            clip: false;
+            HorizontalLayout {
+                x: -strip.scroll;
+                animate x { duration: 240ms; easing: ease-out-expo; }
+                y: 6px;
+                height: 250px;
+                spacing: 16px;
+                alignment: start;
+                for tile[index] in root.host.tiles: WallTile {
+                    tile: tile;
+                    focused: root.active && index == root.focus-col;
+                    hovered => { root.hover(index); }
+                    activate => { root.activate(index); }
+                    menu => { root.menu(index); }
+                }
+            }
+        }
+    }
+}
+
+export component HeroButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> focused;
+    callback hovered;
+    callback clicked;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    height: 56px;
+    width: row.preferred-width + 56px;
+    border-radius: 8px;
+    background: primary ? Theme.accent : #0B0E138C;
+    border-width: primary ? 0px : 1px;
+    border-color: #E8E6E347;
+    drop-shadow-blur: focused ? 30px : 0px;
+    drop-shadow-offset-y: 14px;
+    drop-shadow-color: #00000080;
+
+    row := HorizontalLayout {
+        alignment: center;
+        spacing: 12px;
+        if root.primary: VerticalLayout {
+            alignment: center;
+            Icon {
+                kind: IconKind.play;
+                tint: Theme.on-accent;
+                width: 16px;
+                height: 18px;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.primary ? Theme.on-accent : Theme.text;
+            font-family: Theme.body;
+            font-weight: root.primary ? 600 : 500;
+            font-size: 18px;
+            vertical-alignment: center;
+        }
+    }
+    Rectangle {
+        x: -5px;
+        y: -5px;
+        width: parent.width + 10px;
+        height: parent.height + 10px;
+        border-radius: 13px;
+        border-width: root.focused ? 2.5px : 0px;
+        border-color: Theme.accent;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => {
+            if (self.has-hover) {
+                root.hovered();
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+export component HeroView inherits Rectangle {
+    in property <Hero> hero;
+    in property <int> focus-col: -1;
+    callback hover(int);
+    callback activate(int);
+
+    height: Adapt.top + (Adapt.compact ? 300px : 364px);
+
+    Cover {
+        x: Adapt.compact ? 0px : parent.width * 0.32;
+        width: Adapt.compact ? parent.width : parent.width * 0.68;
+        height: parent.height;
+        source: root.hero.cover;
+        has-image: root.hero.has-cover;
+        tint-a: root.hero.tint-a;
+        tint-b: root.hero.tint-b;
+        mark: "";
+    }
+    Rectangle {
+        background: @linear-gradient(90deg, Theme.bg 0%, Theme.bg 32%, #0B0E13B0 55%, #0B0E1320 100%);
+    }
+    Rectangle {
+        background: @linear-gradient(0deg, Theme.bg 0%, #0B0E1300 42%);
+    }
+
+    VerticalLayout {
+        x: Adapt.gutter;
+        y: Adapt.top + (Adapt.compact ? 8px : 22px);
+        width: Math.min(760px, parent.width - 2 * Adapt.gutter);
+        height: parent.height - self.y;
+        spacing: 16px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                height: 30px;
+                width: pill.preferred-width + 24px;
+                border-radius: 15px;
+                background: root.hero.running ? #FF5D4F29 : #FFFFFF14;
+                pill := StatusDot {
+                    x: 12px;
+                    height: parent.height;
+                    text: root.hero.status;
+                    tint: root.hero.running ? Theme.live : Theme.dim;
+                }
+            }
+        }
+        Text {
+            text: root.hero.title;
+            color: Theme.strong;
+            font-family: Theme.display;
+            font-weight: 700;
+            font-size: Adapt.compact ? 44px : Adapt.short ? 58px : 96px;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: Adapt.compact ? 96px : Adapt.short ? 116px : 190px;
+        }
+        Text {
+            text: root.hero.subtitle;
+            color: #C9C5BD;
+            font-family: Theme.body;
+            font-size: 17px;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 48px;
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 14px;
+            padding-top: 12px;
+            HeroButton {
+                text: root.hero.primary;
+                primary: true;
+                focused: root.focus-col == 0;
+                hovered => { root.hover(0); }
+                clicked => { root.activate(0); }
+            }
+            if root.hero.secondary != "": HeroButton {
+                text: root.hero.secondary;
+                focused: root.focus-col == 1;
+                hovered => { root.hover(1); }
+                clicked => { root.activate(1); }
+            }
+        }
+    }
+}

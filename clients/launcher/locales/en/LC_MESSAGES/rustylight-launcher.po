@@ -1,0 +1,2087 @@
+# English catalog of Rustylight. msgid is the Russian source text used in the code.
+# `{}` stands for a value the code inserts; keep their number and order.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"X-Language-Name: English\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Возможности Rustyshine"
+msgstr "Rustyshine features"
+
+msgid "Удерживайте ОК — меню"
+msgstr "Hold OK for menu"
+
+msgid "Работают с хостом Rustyshine, если он их разрешает. С Sunshine поток прежний."
+msgstr "These work with a Rustyshine host that allows them. Sunshine streams are unchanged."
+
+msgid "Адаптивный битрейт"
+msgstr "Adaptive bitrate"
+
+msgid "При потерях хост снижает битрейт и плавно возвращает его"
+msgstr "On packet loss the host lowers the bitrate and restores it gradually"
+
+msgid "Общий буфер обмена"
+msgstr "Shared clipboard"
+
+msgid "Скопированный текст передаётся между клиентом и хостом"
+msgstr "Copied text moves between this device and the host"
+
+msgid "Текст и изображения передаются между клиентом и хостом"
+msgstr "Text and images are shared between the client and host."
+
+msgid "Передача файлов во время сеанса — Ctrl + Shift + Alt + B"
+msgstr "Transfer files during a session with Ctrl + Shift + Alt + B."
+
+msgid "Замер задержки ввода"
+msgstr "Input latency measurement"
+
+msgid "Время от нажатия до первого изменившегося кадра — в метриках"
+msgstr "Time from a key or click to the first changed frame, shown in metrics"
+
+msgid "Выбор экрана хоста"
+msgstr "Host display selection"
+
+msgid "Переключение мониторов хоста — Ctrl + Shift + Alt + N"
+msgstr "Switch host monitors with Ctrl + Shift + Alt + N"
+
+msgid "Переключение мониторов хоста из меню трансляции"
+msgstr "Switch host monitors from the stream menu"
+
+msgid "Микрофон на хост"
+msgstr "Microphone to host"
+
+msgid "Включение микрофона в меню трансляции"
+msgstr "Turn it on from the streaming menu"
+
+msgid "Включение во время трансляции — Ctrl + Shift + Alt + U"
+msgstr "Turn it on while streaming with Ctrl + Shift + Alt + U"
+
+msgid "Идёт на другом устройстве"
+msgstr "Running on another device"
+
+msgid "Переносим сеанс на это устройство…"
+msgstr "Moving the session to this device…"
+
+msgid "Трансляция на том устройстве завершится, игра продолжится здесь без перезапуска."
+msgstr "The stream on that device ends and the game continues here without restarting."
+
+msgid "Идёт на другом устройстве. Запуск предложит продолжить здесь."
+msgstr "Running on another device. Starting it offers to continue here."
+
+msgid "Продолжить здесь"
+msgstr "Continue here"
+
+msgid "Отсканируйте код телефоном, чтобы подтвердить PIN в панели хоста."
+msgstr "Scan the code with a phone to confirm the PIN in the host dashboard."
+
+msgid "Авто"
+msgstr "Auto"
+
+msgid "Автоматический битрейт"
+msgstr "Automatic bitrate"
+
+msgid "Аппаратный"
+msgstr "Hardware"
+
+msgid "Без рамки"
+msgstr "Borderless"
+
+msgid "Битрейт"
+msgstr "Bitrate"
+
+msgid "В активном окне"
+msgstr "While focused"
+
+msgid "В каталоге пока нет приложений. Добавьте рабочий стол или игру в панели хоста."
+msgstr "The catalog is empty. Add the desktop or a game in the host dashboard."
+
+msgid "Ввод и сеанс"
+msgstr "Input and session"
+
+msgid "Введите PIN из этого окна в разделе сопряжения панели Rustyshine или Sunshine."
+msgstr "Enter this PIN in the pairing section of the Rustyshine or Sunshine dashboard."
+
+msgid "Вернуться к каталогу"
+msgstr "Back to catalog"
+
+msgid "Версия"
+msgstr "Version"
+
+msgid "Вертикальная синхронизация"
+msgstr "Vertical sync"
+
+msgid "Быстрое восстановление после потерь"
+msgstr "Fast recovery after loss"
+
+msgid "Плавный вывод кадров"
+msgstr "Smooth frame presentation"
+
+msgid "Высота "
+msgstr "Height "
+
+msgid "Выкл."
+msgstr "Off"
+
+msgid "Выключить автозапуск"
+msgstr "Disable auto-launch"
+
+msgid "Вывод и звук"
+msgstr "Display and audio"
+
+msgid "Геймпад как мышь при удерживании Start"
+msgstr "Hold Start to use the controller as a mouse"
+
+msgid "Геймпад: ↑/↓ — фокус, ←/→ — значение, A — выбрать, B — назад."
+msgstr "Controller: ↑/↓ moves focus, ←/→ adjusts values, A selects, B goes back."
+
+msgid "Гц"
+msgstr "Hz"
+
+msgid "Декодер авто"
+msgstr "Automatic decoder"
+
+msgid "Держать дисплей активным"
+msgstr "Keep the display awake"
+
+msgid "Держать первый слот контроллера подключённым"
+msgstr "Keep the first controller slot connected"
+
+msgid "Диагностика"
+msgstr "Diagnostics"
+
+msgid "Для подключения через VPN введите адрес компьютера из Moonlight."
+msgstr "To connect over VPN, enter the host address you use in Moonlight."
+
+msgid "Для следующего подключения потребуется повторное сопряжение."
+msgstr "You will need to pair again before connecting."
+
+msgid "Добавить компьютер"
+msgstr "Add computer"
+
+msgid "Доступен"
+msgstr "Online"
+
+msgid "Доступна версия"
+msgstr "Available version"
+
+msgid "Завершить игру на хосте…"
+msgstr "Quit game on host…"
+
+msgid "Завершаем сеанс на хосте…"
+msgstr "Ending the session on the host…"
+
+msgid "Закрывать приложение на хосте при отключении"
+msgstr "Quit the host app on disconnect"
+
+msgid "Записывать метрики сеанса в файл"
+msgstr "Save session metrics to a file"
+
+msgid "Запустить"
+msgstr "Start"
+
+msgid "Запускать при открытии компьютера"
+msgstr "Auto-launch when opening this computer"
+
+msgid "Запустите Rustyshine на хосте. Если компьютер находится за VPN, добавьте его по адресу выше."
+msgstr "Start Rustyshine on your host. To connect over VPN, add its address above."
+
+msgid "Захват системных сочетаний"
+msgstr "Capture system shortcuts"
+
+msgid "Игра будет закрыта на удалённом компьютере."
+msgstr "This will quit the game on the remote computer."
+
+msgid "Изменить"
+msgstr "Change"
+
+msgid "Имя компьютера"
+msgstr "Computer name"
+
+msgid "Инвертировать прокрутку"
+msgstr "Reverse scrolling"
+
+msgid "Ищем компьютеры поблизости…"
+msgstr "Looking for nearby computers…"
+
+msgid "Каждый сеанс сохраняется отдельным файлом. Его можно передать для анализа."
+msgstr "Each session gets a separate report that you can share for analysis."
+
+msgid "Качество изображения"
+msgstr "Video quality"
+
+msgid "Кодек"
+msgstr "Codec"
+
+msgid "Компьютеры"
+msgstr "Computers"
+
+msgid "Мбит/с"
+msgstr "Mbps"
+
+msgid "Метрики поверх стрима — Ctrl + Shift + Option + S на Mac, Ctrl + Shift + Alt + S на Windows."
+msgstr "Metrics overlay — Ctrl + Shift + Option + S on Mac, Ctrl + Shift + Alt + S on Windows."
+
+msgid "Мёртвая зона стиков, %"
+msgstr "Stick dead zone, %"
+
+msgid "Мышь для игр"
+msgstr "Gaming mouse"
+
+msgid "Мышь для рабочего стола"
+msgstr "Desktop mouse"
+
+msgid "На компьютере открыт сеанс"
+msgstr "This computer has an active session"
+
+msgid "На полном экране"
+msgstr "In fullscreen"
+
+msgid "Найден в сети"
+msgstr "Discovered"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Настройки трансляции"
+msgstr "Streaming settings"
+
+msgid "Нет ответа"
+msgstr "Offline"
+
+msgid "Обновить"
+msgstr "Refresh"
+
+msgid "Обновить каталог"
+msgstr "Refresh catalog"
+
+msgid "Обновления"
+msgstr "Updates"
+
+msgid "Обновляем каталог…"
+msgstr "Refreshing catalog…"
+
+msgid "Ограничивать очередь вывода одним кадром"
+msgstr "Limit the presentation queue to one frame"
+
+msgid "Ожидаем подтверждения PIN на хосте…"
+msgstr "Waiting for PIN confirmation on the host…"
+
+msgid "Окно"
+msgstr "Windowed"
+
+msgid "Оставлять звук на хосте"
+msgstr "Also play audio on the host"
+
+msgid "Отмена"
+msgstr "Cancel"
+
+msgid "Отправляем Wake-on-LAN…"
+msgstr "Sending Wake-on-LAN…"
+
+msgid "Отключать звук при потере фокуса"
+msgstr "Mute when the player loses focus"
+
+msgid "Открыть"
+msgstr "Open"
+
+msgid "Открыть папку отчётов"
+msgstr "Open reports folder"
+
+msgid "Экспортировать последний отчёт сеанса"
+msgstr "Export latest session report"
+
+msgid "Открыть страницу выпуска"
+msgstr "Open release page"
+
+msgid "Передавать ввод геймпада в фоне"
+msgstr "Send controller input in the background"
+
+msgid "Переключаем приложение на хосте…"
+msgstr "Switching apps on the host…"
+
+msgid "Переключиться…"
+msgstr "Switch…"
+
+msgid "Переименовать…"
+msgstr "Rename…"
+
+msgid "По профилю"
+msgstr "From profile"
+
+msgid "Повторить подключение"
+msgstr "Retry connection"
+
+msgid "Подключаемся к компьютеру…"
+msgstr "Connecting to the computer…"
+
+msgid "Подключиться"
+msgstr "Connect"
+
+msgid "Подтвердить"
+msgstr "Confirm"
+
+msgid "Подтвердить завершение"
+msgstr "Confirm quit"
+
+msgid "Подтвердить удаление"
+msgstr "Confirm removal"
+
+msgid "Поиск в локальной сети недоступен."
+msgstr "Local network discovery is unavailable."
+
+msgid "Поиск в сети"
+msgstr "Discovering computers"
+
+msgid "Показать PIN"
+msgstr "Show PIN"
+
+msgid "Показать в каталоге"
+msgstr "Show in catalog"
+
+msgid "Показывать метрики при запуске потока"
+msgstr "Show metrics when streaming starts"
+
+msgid "Показывать скрытые приложения"
+msgstr "Show hidden apps"
+
+msgid "Показывать трансляцию в статусе Discord"
+msgstr "Show streaming status in Discord"
+
+msgid "Пока нет добавленных компьютеров"
+msgstr "No saved computers"
+
+msgid "Получить новый PIN"
+msgstr "Get a new PIN"
+
+msgid "Полный диапазон SDR"
+msgstr "Full-range SDR"
+
+msgid "Полный экран"
+msgstr "Fullscreen"
+
+msgid "Полный экран macOS"
+msgstr "macOS full screen"
+
+msgid "Поменять местами левую и правую кнопки мыши"
+msgstr "Swap left and right mouse buttons"
+
+msgid "Применяются при следующем запуске сеанса"
+msgstr "Streaming changes apply to the next session"
+
+msgid "Программный"
+msgstr "Software"
+
+msgid "Проверить обновления"
+msgstr "Check for updates"
+
+msgid "Проверяем доступность обновления…"
+msgstr "Checking for updates…"
+
+msgid "Продолжить"
+msgstr "Resume"
+
+msgid "Продолжить последний сеанс"
+msgstr "Resume last session"
+
+msgid "Продолжить сеанс"
+msgstr "Resume session"
+
+msgid "Рабочий стол и игры с вашего компьютера"
+msgstr "Your computer's desktop and games"
+
+msgid "Разбудить компьютер"
+msgstr "Wake computer"
+
+msgid "Перезагрузить компьютер…"
+msgstr "Restart computer…"
+
+msgid "Перезагрузить"
+msgstr "Restart"
+
+msgid "Открытые программы закроются без сохранения. Компьютер будет недоступен, пока не загрузится."
+msgstr "Open programs will close without saving. The computer will be unavailable until it has started again."
+
+msgid "Подтвердить перезагрузку"
+msgstr "Confirm restart"
+
+msgid "Перезагружаем компьютер…"
+msgstr "Restarting the computer…"
+
+msgid "Разрешение"
+msgstr "Resolution"
+
+msgid "Разрешите доступ к компьютеру"
+msgstr "Allow access to the computer"
+
+msgid "Раскладка геймпада Nintendo (ABXY)"
+msgstr "Nintendo controller layout (ABXY)"
+
+msgid "Родной размер экрана"
+msgstr "Native display resolution"
+
+msgid "Сеанс открыт"
+msgstr "Session active"
+
+msgid "Сеанс открыт в окне трансляции"
+msgstr "Streaming in a separate window"
+
+msgid "Система не сообщила частоту экрана."
+msgstr "The system did not report the refresh rate."
+
+msgid "Скрыть"
+msgstr "Hide"
+
+msgid "Служба приложения недоступна. Перезапустите Rustylight."
+msgstr "The application service is unavailable. Restart Rustylight."
+
+msgid "Сопряжение"
+msgstr "Pairing"
+
+msgid "Сохранить"
+msgstr "Save"
+
+msgid "Сохранён"
+msgstr "Saved"
+
+msgid "Сохраняем настройки…"
+msgstr "Saving settings…"
+
+msgid "Стандартный порт — 47989. Автопоиск работает в локальной сети."
+msgstr "The default port is 47989. Automatic discovery runs on the local network."
+
+msgid "Стерео"
+msgstr "Stereo"
+
+msgid "Текущее приложение на хосте будет закрыто."
+msgstr "This will quit the current app on the host."
+
+msgid "Удалить компьютер и сопряжение…"
+msgstr "Remove computer and pairing…"
+
+msgid "Удаляем компьютер…"
+msgstr "Removing computer…"
+
+msgid "Установлена актуальная версия."
+msgstr "The latest version is installed."
+
+msgid "Хост не поддерживает выбранную раскладку звука."
+msgstr "The host does not support the selected audio layout."
+
+msgid "Хост поддерживает H.264. Для этого сеанса выбран H.264."
+msgstr "The host supports H.264. This session will use H.264."
+
+msgid "Цвет без субдискретизации (4:4:4)"
+msgstr "Full chroma (4:4:4)"
+
+msgid "Частота кадров"
+msgstr "Frame rate"
+
+msgid "Частота основного экрана"
+msgstr "Primary display refresh rate"
+
+msgid "Ширина "
+msgstr "Width "
+
+msgid "Экспериментальный битрейт для совместимого хоста в проводной LAN."
+msgstr "Experimental bitrate for a supported host on wired LAN."
+
+msgid "Язык интерфейса"
+msgstr "Interface language"
+
+msgid "10.8.0.2 или имя:порт"
+msgstr "10.8.0.2 or host:port"
+
+msgid "H.264 · 18 Мбит/с"
+msgstr "H.264 · 18 Mbps"
+
+msgid "H.264 · 8 Мбит/с"
+msgstr "H.264 · 8 Mbps"
+
+msgid "HEVC · 62 Мбит/с"
+msgstr "HEVC · 62 Mbps"
+
+msgid "Rustylight показывает здесь экран вашего ПК. На компьютере должен работать Rustyshine или Sunshine."
+msgstr "Rustylight shows your PC's screen right here. The computer needs Rustyshine or Sunshine running."
+
+msgid "Wake-on-LAN, обычно 10–30 секунд"
+msgstr "Wake-on-LAN, usually 10–30 seconds"
+
+msgid "Автопоиск в локальной сети"
+msgstr "Automatic search on the local network"
+
+msgid "Адрес из VPN или панели компьютера, например 10.8.0.2. Порт указывать не нужно, если он стандартный (47989)."
+msgstr "The address from your VPN or the computer's dashboard, for example 10.8.0.2. Leave out the port if it is the default (47989)."
+
+msgid "Адрес компьютера"
+msgstr "Computer address"
+
+msgid "Адрес — тот, что показывает VPN или панель компьютера."
+msgstr "Use the address shown by your VPN or the computer's dashboard."
+
+msgid "В локальной сети пока ничего"
+msgstr "Nothing found on the local network yet"
+
+msgid "В сети"
+msgstr "Online"
+
+msgid "Ввести адрес"
+msgstr "Enter address"
+
+msgid "ДОБАВИТЬ КОМПЬЮТЕР"
+msgstr "ADD COMPUTER"
+
+msgid "Для VPN и других сетей"
+msgstr "For VPN and other networks"
+
+msgid "Добавьте рабочий стол или игру в панели компьютера"
+msgstr "Add the desktop or a game in the computer's dashboard"
+
+msgid "Завершить на компьютере?"
+msgstr "Quit on the computer?"
+
+msgid "Завершить на компьютере…"
+msgstr "Quit on the computer…"
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Запуск спросит, закрыть ли его."
+msgstr "Starting asks before closing it."
+
+msgid "Запускать при подключении к компьютеру"
+msgstr "Start when connecting to this computer"
+
+msgid "Запустить снова"
+msgstr "Play again"
+
+msgid "Игра 120"
+msgstr "Game 120"
+
+msgid "Идёт сеанс"
+msgstr "Session running"
+
+msgid "Идёт сейчас. Запуск продолжит сеанс."
+msgstr "Running now. Starting resumes the session."
+
+msgid "Имя, каталог, удаление"
+msgstr "Name, catalog, removal"
+
+msgid "Искать снова"
+msgstr "Search again"
+
+msgid "Ищем в локальной сети…"
+msgstr "Searching the local network…"
+
+msgid "Как в профиле"
+msgstr "As in profile"
+
+msgid "Как у экрана"
+msgstr "Match display"
+
+msgid "Каталог не загрузился"
+msgstr "The catalog did not load"
+
+msgid "Каталог пуст"
+msgstr "The catalog is empty"
+
+msgid "НАЙДЁМ ВАШ КОМПЬЮТЕР"
+msgstr "LET'S FIND YOUR COMPUTER"
+
+msgid "Найден автоматически в локальной сети"
+msgstr "Found automatically on the local network"
+
+msgid "Не в сети"
+msgstr "Offline"
+
+msgid "Не показывать скрытые"
+msgstr "Hide hidden apps"
+
+msgid "Не получилось"
+msgstr "That didn't work"
+
+msgid "Нужно сопряжение"
+msgstr "Pairing needed"
+
+msgid "Оно будет закрыто."
+msgstr "It will be closed."
+
+msgid "Параметры ниже"
+msgstr "Settings below"
+
+msgid "Переключиться"
+msgstr "Switch"
+
+msgid "Переключиться на"
+msgstr "Switch to"
+
+msgid "Подбирается по разрешению и частоте"
+msgstr "Chosen from resolution and frame rate"
+
+msgid "Подключите компьютер — здесь появится, что он поддерживает."
+msgstr "Connect a computer to see what it supports."
+
+msgid "Подключить"
+msgstr "Connect"
+
+msgid "Поиск в локальной сети"
+msgstr "Local network search"
+
+msgid "Покажем PIN для ввода на компьютере"
+msgstr "Shows a PIN to enter on the computer"
+
+msgid "Понадобится один раз ввести PIN на компьютере."
+msgstr "You will enter a PIN on the computer once."
+
+msgid "Последний запуск"
+msgstr "Last played"
+
+msgid "Последний сеанс"
+msgstr "Last session"
+
+msgid "Проверить снова"
+msgstr "Check again"
+
+msgid "Проверяем…"
+msgstr "Checking…"
+
+msgid "Работа"
+msgstr "Work"
+
+msgid "Работает, если компьютер спит в той же сети."
+msgstr "Works when the computer sleeps on the same network."
+
+msgid "Разбудить"
+msgstr "Wake"
+
+msgid "Свой"
+msgstr "Custom"
+
+msgid "Сеанс на компьютере"
+msgstr "Session on the computer"
+
+msgid "Сейчас идёт"
+msgstr "Now running"
+
+msgid "Сейчас на компьютере идёт"
+msgstr "The computer is running"
+
+msgid "Скрыто из каталога."
+msgstr "Hidden from the catalog."
+
+msgid "Сопряжение делается один раз."
+msgstr "Pairing is done once."
+
+msgid "Удалить"
+msgstr "Remove"
+
+msgid "Управление"
+msgstr "Manage"
+
+msgid "Через VPN — по адресу"
+msgstr "Over VPN — by address"
+
+msgid "Экономно"
+msgstr "Economy"
+
+msgid "без HDR: не поддерживается"
+msgstr "no HDR: not supported"
+
+msgid "HDR10 и 4:4:4 недоступны: поток SDR 4:2:0."
+msgstr "HDR10 and 4:4:4 are unavailable: the stream is SDR 4:2:0."
+
+msgid "HDR10 недоступен: поток в SDR."
+msgstr "HDR10 is unavailable: the stream is SDR."
+
+msgid "4:4:4 недоступен: поток 4:2:0."
+msgstr "4:4:4 is unavailable: the stream is 4:2:0."
+
+msgid "Хост не поддерживает выбранный кодек: выбран доступный."
+msgstr "The host does not offer the chosen codec: an available one is used."
+
+msgid "вручную"
+msgstr "manual"
+
+msgid "другое приложение"
+msgstr "another app"
+
+msgid "звук до"
+msgstr "audio up to"
+
+msgid "приложение"
+msgstr "the app"
+
+msgid "текущее приложение"
+msgstr "the current app"
+
+msgid "Без разрывов кадра, ценой небольшой задержки"
+msgstr "No tearing, at the cost of a little latency"
+
+msgid "Каждый кадр показывается по очереди, по обновлению экрана: ровнее при неровной сети, ценой задержки на 1–3 кадра. Без разрывов кадра, как с вертикальной синхронизацией"
+msgstr "Every frame is shown in turn, on the display's refresh: smoother over an uneven network, at the cost of 1–3 frames of latency. No tearing, as with vertical sync"
+
+msgid "После потерянного пакета хост продолжает поток от последнего дошедшего кадра, без ключевого кадра (RFI). Работает, если хост это умеет"
+msgstr "After a lost packet the host continues from the last frame that arrived, without a keyframe (RFI). Works if the host supports it"
+
+msgid "Геймпад"
+msgstr "Controller"
+
+msgid "Декодер"
+msgstr "Decoder"
+
+msgid "Для игр — захват курсора, для рабочего стола — свободный курсор"
+msgstr "Games capture the cursor, the desktop keeps it free"
+
+msgid "Звук"
+msgstr "Audio"
+
+msgid "Мышь и клавиатура"
+msgstr "Mouse and keyboard"
+
+msgid "О программе"
+msgstr "About"
+
+msgid "Окно трансляции"
+msgstr "Stream window"
+
+msgid "Раскладка звука выбирается в профиле потока."
+msgstr "The channel layout is part of the stream profile."
+
+msgid "Режим мыши"
+msgstr "Mouse mode"
+
+msgid "Шрифты Fira Sans — SIL Open Font License 1.1."
+msgstr "Fira Sans fonts — SIL Open Font License 1.1."
+
+msgid "Экран"
+msgstr "Display"
+
+msgid "Android запросит доступ к совместимому контроллеру во время сеанса"
+msgstr "Android asks for access to a compatible controller during the session"
+
+msgid "Абсолютный указатель"
+msgstr "Absolute pointer"
+
+msgid "Баланс"
+msgstr "Balanced"
+
+msgid "Баланс с ограничением FPS"
+msgstr "Balanced with FPS limit"
+
+msgid "Ввод"
+msgstr "Input"
+
+msgid "Во время сеанса"
+msgstr "During the session"
+
+msgid "Воспроизводить звук также на хосте"
+msgstr "Also play audio on the host"
+
+msgid "Добавить в канал Android TV"
+msgstr "Add to the Android TV channel"
+
+msgid "Добавить ярлык на главный экран"
+msgstr "Add a home screen shortcut"
+
+msgid "Завершать игру при отключении"
+msgstr "Quit the game on disconnect"
+
+msgid "Минимальная задержка"
+msgstr "Lowest latency"
+
+msgid "Непрозрачность геймпада"
+msgstr "Controller opacity"
+
+msgid "Плавное воспроизведение"
+msgstr "Smooth playback"
+
+msgid "Плавность"
+msgstr "Frame pacing"
+
+msgid "Подстроить частоту экрана под поток"
+msgstr "Match the display refresh rate to the stream"
+
+msgid "Показывать показатели потока"
+msgstr "Show stream statistics"
+
+msgid "Поменять местами A/B и X/Y"
+msgstr "Swap A/B and X/Y"
+
+msgid "Предупреждения о соединении"
+msgstr "Connection warnings"
+
+msgid "Прямое управление Xbox по USB"
+msgstr "Direct Xbox control over USB"
+
+msgid "Пульт управляет курсором"
+msgstr "Remote controls the cursor"
+
+msgid "Стрелки двигают курсор компьютера, ОК — клик, удержание ОК — правый клик"
+msgstr "Arrows move the computer's cursor, OK clicks, holding OK right-clicks"
+
+msgid "Размер экрана"
+msgstr "Display size"
+
+msgid "Переключать режим телевизора"
+msgstr "Switch the TV display mode"
+
+msgid "Размер экрана без вырезов"
+msgstr "Display size without cutouts"
+
+msgid "Растянуть изображение"
+msgstr "Stretch the picture"
+
+msgid "Системные эффекты звука"
+msgstr "System audio effects"
+
+msgid "Тактильный отклик"
+msgstr "Haptic feedback"
+
+msgid "ЭКРАН"
+msgstr "DISPLAY"
+
+msgid "Экранный геймпад"
+msgstr "On-screen controller"
+
+msgid "авто"
+msgstr "auto"
+
+msgid "как у экрана"
+msgstr "as the display"
+
+msgid "как в общем профиле"
+msgstr "as the general profile"
+
+msgid "Как в общем профиле"
+msgstr "As the general profile"
+
+msgid "Профиль"
+msgstr "Profile"
+
+msgid "С каким профилем запускать это приложение. Общий профиль задаётся на странице «Профили потока»."
+msgstr "Which profile this app starts with. The general profile is set on the Stream profiles page."
+
+msgid "Открываем сохранённые данные…"
+msgstr "Opening saved data…"
+
+msgid "Сбрасываем настройки…"
+msgstr "Resetting settings…"
+
+msgid "Сбрасываем профиль…"
+msgstr "Resetting the profile…"
+
+msgid "Сохранённые данные недоступны"
+msgstr "Saved data is unavailable"
+
+msgid "Повторите попытку. Если не поможет, сбросьте настройки, а затем профиль. Копии файлов сохранятся."
+msgstr "Try again. If that does not help, reset the settings, then the profile. Copies of the files are kept."
+
+msgid "Повторить"
+msgstr "Try again"
+
+msgid "Сбросить настройки"
+msgstr "Reset settings"
+
+msgid "Сбросить профиль…"
+msgstr "Reset profile…"
+
+msgid "Сбросить профиль?"
+msgstr "Reset the profile?"
+
+msgid "Все компьютеры придётся заново сопрячь по PIN. Копия старого профиля сохранится."
+msgstr "Every computer will need to be paired again with a PIN. A copy of the old profile is kept."
+
+msgid "Подтвердить сброс профиля"
+msgstr "Confirm profile reset"
+
+msgid "Часть настроек не прочитана и заменена значениями по умолчанию. Копия файла:"
+msgstr "Some settings could not be read and were reset to defaults. Copy of the file:"
+
+msgid "Профиль не прочитан и начат заново. Копия старого профиля:"
+msgstr "The profile could not be read and was started over. Copy of the old profile:"
+
+msgid "Масштаб изображения"
+msgstr "Picture scaling"
+
+msgid "Вписать"
+msgstr "Fit"
+
+msgid "Растянуть"
+msgstr "Stretch"
+
+msgid "Заполнить"
+msgstr "Fill"
+
+msgid "Если форма окна не совпадает с потоком: чёрные поля, растяжение или обрезка краёв"
+msgstr "When the window's shape differs from the stream: black bars, stretching or cropped edges"
+
+msgid "«Полный экран macOS» — отдельный Space, как от зелёной кнопки окна: к другим рабочим столам можно листать жестом. «Полный экран» переключает экран в режим потока"
+msgstr "“macOS full screen” is a Space of its own, as the window's green button makes it: swipe to reach the other desktops. “Fullscreen” switches the display to the stream's mode"
+
+msgid "Это устройство не декодирует выбранный кодек: выбран доступный."
+msgstr "This device cannot decode the chosen codec: an available one is used."
+
+msgid "{} Журнал: {}"
+msgstr "{} Log: {}"
+
+msgid "Окно трансляции закрылось с ошибкой (код {})."
+msgstr "The stream window closed with an error (code {})."
+
+msgid "Компьютер завершил поток (код 0x{})."
+msgstr "The computer ended the stream (code 0x{})."
+
+msgid "Главная"
+msgstr "Home"
+
+msgid "Профили"
+msgstr "Profiles"
+
+msgid "Профили потока"
+msgstr "Stream profiles"
+
+msgid "Геймпад подключён"
+msgstr "Controller connected"
+
+msgid "Выбрать"
+msgstr "Select"
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Меню"
+msgstr "Menu"
+
+msgid "Разделы"
+msgstr "Sections"
+
+msgid "ВВЕДИТЕ ЭТИ ЦИФРЫ НА КОМПЬЮТЕРЕ"
+msgstr "ENTER THESE DIGITS ON THE COMPUTER"
+
+msgid "Ждём подтверждения на "
+msgstr "Waiting for confirmation on "
+
+msgid "Новый PIN"
+msgstr "New PIN"
+
+msgid "Отменить"
+msgstr "Cancel"
+
+msgid "QR-код сопряжения"
+msgstr "Pairing QR code"
+
+msgid "Отсканируйте код телефоном: откроется панель Rustyshine с этим PIN. Войдите и подтвердите."
+msgstr "Scan the code with a phone: the Rustyshine dashboard opens with this PIN. Sign in and confirm."
+
+msgid "ГДЕ ВВЕСТИ PIN"
+msgstr "WHERE TO ENTER THE PIN"
+
+msgid "Веб-панель на компьютере → вкладка «PIN» → вставьте цифры и нажмите «Отправить»."
+msgstr "Web UI on the computer → PIN tab → enter the digits and press Send."
+
+msgid "Панель на компьютере → «Обзор» → «Сопряжение с Moonlight»."
+msgstr "Dashboard on the computer → Overview → Pair with Moonlight."
+
+msgid "Это делается один раз. Компьютер запомнит Rustylight, а Rustylight запомнит компьютер."
+msgstr "You only do this once. The computer remembers Rustylight and Rustylight remembers the computer."
+
+msgid "Профиль потока"
+msgstr "Stream profile"
+
+msgid "С КАКИМ КАЧЕСТВОМ ЗАПУСКАТЬ"
+msgstr "HOW TO STREAM"
+
+msgid "Профиль действует для всех компьютеров. Rustylight сам понижает то, что не поддерживает компьютер или этот экран."
+msgstr "The profile applies to every computer. Rustylight lowers whatever the computer or this display cannot do."
+
+msgid "РАСШИРЕННО"
+msgstr "ADVANCED"
+
+msgid "AV1 — только с аппаратным декодером"
+msgstr "AV1 needs a hardware decoder"
+
+msgid "Цвет"
+msgstr "Color"
+
+msgid "Включается, если экран и компьютер поддерживают"
+msgstr "Used when the display and the computer support it"
+
+msgid "Чётче текст на рабочем столе, выше нагрузка на сеть"
+msgstr "Sharper desktop text, higher bandwidth"
+
+msgid "НАСТРОЙКИ"
+msgstr "SETTINGS"
+
+msgid "Раздел"
+msgstr "Section"
+
+msgid "Идёт"
+msgstr "Live"
+
+msgid "Неизвестный режим запуска"
+msgstr "Unknown launch mode"
+
+msgid "Сопряжение отозвано. Откройте компьютер и создайте новое."
+msgstr "Pairing was revoked. Open the computer and pair again."
+
+msgid "Аппаратный декодер недоступен: {}"
+msgstr "Hardware decoder unavailable: {}"
+
+msgid "Видеодекодер снова вышел из строя: {}"
+msgstr "The video decoder failed again: {}"
+
+msgid "Не удалось перезапустить видеодекодер после ошибки: {}"
+msgstr "Could not restart the video decoder after an error: {}"
+
+msgid "Хост согласовал другую раскладку аудиоканалов"
+msgstr "The host agreed on a different audio channel layout"
+
+msgid "Хост не сообщил раскладку звуковых каналов"
+msgstr "The host did not report the audio channel layout"
+
+msgid "Не удалось сохранить отчёт метрик: {}"
+msgstr "Could not save the metrics report: {}"
+
+msgid "Не удалось настроить полноэкранный режим SDL"
+msgstr "Could not set up SDL fullscreen"
+
+msgid "Rustylight · {} — сочетания · {} — отключиться"
+msgstr "Rustylight · {} shortcuts · {} disconnect"
+
+msgid "Экран не поддерживает режим потока: полный экран без смены разрешения."
+msgstr "The display has no mode for this stream: fullscreen without changing the resolution."
+
+msgid "macOS не перевела окно в полноэкранный режим: поток открыт в окне."
+msgstr "macOS did not take the window to full screen: the stream is in a window."
+
+msgid "Декодер этого устройства не запустился, выбран {}."
+msgstr "This device's decoder did not start; using {}."
+
+msgid "Видеодекодер открыт со второй попытки."
+msgstr "The video decoder opened on the second attempt."
+
+msgid "Сбой запуска сеанса"
+msgstr "The session failed to start"
+
+msgid "Компьютер выключил HDR: поток продолжается в SDR."
+msgstr "The computer turned HDR off: the stream continues in SDR."
+
+msgid "HDR10 выключен на компьютере"
+msgstr "HDR10 is off on the computer"
+
+msgid "Сеанс продолжен на другом устройстве"
+msgstr "The session continued on another device"
+
+msgid "Восстанавливаем соединение… {} с. {} — отключиться"
+msgstr "Reconnecting… {} s. {} to disconnect"
+
+msgid "Связь прервана: {}. Окно восстановления истекло."
+msgstr "Connection lost: {}. The reconnect window expired."
+
+msgid "Сбой восстановления сеанса"
+msgstr "Session recovery failed"
+
+msgid "Соединение восстановлено"
+msgstr "Connection restored"
+
+msgid "Общий буфер: {}"
+msgstr "Shared clipboard: {}"
+
+msgid "Экран хоста: {} · {}×{} · {} Гц"
+msgstr "Host display: {} · {}×{} · {} Hz"
+
+msgid "Хост не разрешает выбор экрана"
+msgstr "The host does not allow choosing a display"
+
+msgid "У хоста один активный экран"
+msgstr "The host has one active display"
+
+msgid "Переключение на «{}»…"
+msgstr "Switching to “{}”…"
+
+msgid "Не удалось переключить экран: {}"
+msgstr "Could not switch the display: {}"
+
+msgid "Микрофон выключен"
+msgstr "Microphone off"
+
+msgid "Микрофон выключен в настройках клиента или не настроен на хосте"
+msgstr "The microphone is off in this client's settings or not set up on the host"
+
+msgid "Микрофон включён"
+msgstr "Microphone on"
+
+msgid "Микрофон: {}"
+msgstr "Microphone: {}"
+
+msgid "Микрофон недоступен: {}"
+msgstr "Microphone unavailable: {}"
+
+msgid "Выберите обычный файл"
+msgstr "Choose a regular file"
+
+msgid "У файла нет имени"
+msgstr "The file has no name"
+
+msgid "Хост изменил параметры передачи"
+msgstr "The host changed the transfer parameters"
+
+msgid "Размер выбранного файла изменился"
+msgstr "The chosen file's size changed"
+
+msgid "Не удалось принять изображение в буфер обмена"
+msgstr "Could not put the image on the clipboard"
+
+msgid "Общий буфер выключен"
+msgstr "The shared clipboard is off"
+
+msgid "Дождитесь принятия или отклонения предыдущего файла"
+msgstr "Wait until the previous file is accepted or declined"
+
+msgid "Файл «{}» предложен хосту"
+msgstr "File “{}” offered to the host"
+
+msgid "Это вложение не является файлом"
+msgstr "This attachment is not a file"
+
+msgid "Скачивание завершено"
+msgstr "Download complete"
+
+msgid "Сохранён файл «{}»"
+msgstr "Saved file “{}”"
+
+msgid "Предложение отменено"
+msgstr "Offer withdrawn"
+
+msgid "Файл передан хосту"
+msgstr "File sent to the host"
+
+msgid "Предложение файла «{}» закрыто"
+msgstr "The offer of file “{}” is closed"
+
+msgid "Канал буфера обмена закрыт"
+msgstr "The clipboard channel is closed"
+
+msgid "Хост предлагает файл. Ctrl+Shift+Alt+B — общий буфер"
+msgstr "The host offers a file. Ctrl+Shift+Alt+B opens the shared clipboard"
+
+msgid "Хост не согласовал обмен файлами"
+msgstr "The host did not agree to file transfers"
+
+msgid "Сеанс обмена буфером закрыт"
+msgstr "The clipboard session is closed"
+
+msgid "{} · {} КиБ · {}"
+msgstr "{} · {} KiB · {}"
+
+msgid "с хоста"
+msgstr "from the host"
+
+msgid "ждёт хост"
+msgstr "waiting for the host"
+
+msgid "принят хостом"
+msgstr "accepted by the host"
+
+msgid "Предложить файл…"
+msgstr "Offer a file…"
+
+msgid "Отправьте файл или выберите предложение."
+msgstr "Send a file or choose an offer."
+
+msgid "Нет такого предложения"
+msgstr "No such offer"
+
+msgid "Отклонить"
+msgstr "Decline"
+
+msgid "Сохранить как…"
+msgstr "Save as…"
+
+msgid "Файл «{}»"
+msgstr "File “{}”"
+
+msgid "Предложение файла «{}»"
+msgstr "Offer of file “{}”"
+
+msgid "Отменить предложение"
+msgstr "Withdraw the offer"
+
+msgid "Дождитесь текущей передачи"
+msgstr "Wait for the current transfer"
+
+msgid "Файл"
+msgstr "File"
+
+msgid "Общий буфер Rustylight"
+msgstr "Rustylight shared clipboard"
+
+msgid "Отправить файл на хост"
+msgstr "Send a file to the host"
+
+msgid "Сохранить файл с хоста «{}»"
+msgstr "Save the file “{}” from the host"
+
+msgid "Вставка поддерживает до 8 КиБ текста за раз."
+msgstr "Paste takes up to 8 KiB of text at a time."
+
+msgid "Для этого хоста доступна вставка до 256 символов ASCII."
+msgstr "This host accepts pasting up to 256 ASCII characters."
+
+msgid "Допустимы стерео, 5.1 и 7.1."
+msgstr "Stereo, 5.1 and 7.1 are supported."
+
+msgid "Мёртвая зона геймпада должна быть в пределах 0–30%."
+msgstr "The controller dead zone must be within 0–30%."
+
+msgid "Для HDR10 выберите ограниченный диапазон."
+msgstr "Choose limited range for HDR10."
+
+msgid "Rustylight уже открыт для этого профиля"
+msgstr "Rustylight is already open for this profile"
+
+msgid "Нет каталога данных приложения"
+msgstr "No application data folder"
+
+msgid "Нет папки профиля"
+msgstr "No profile folder"
+
+msgid "Некорректный путь"
+msgstr "Invalid path"
+
+msgid "Пустой профиль"
+msgstr "Empty profile"
+
+msgid "Некорректные параметры запуска"
+msgstr "Invalid launch parameters"
+
+msgid "Окно трансляции аварийно завершилось."
+msgstr "The stream window crashed."
+
+msgid "Неподдерживаемая видеоповерхность"
+msgstr "Unsupported video surface"
+
+msgid "Не найдено окно стрима"
+msgstr "The stream window was not found"
+
+msgid "Декодер или режим вывода {} недоступен (0x{})"
+msgstr "The {} decoder or display mode is unavailable (0x{})"
+
+msgid "Не создан декодер"
+msgstr "The decoder was not created"
+
+msgid "Не удалось применить метаданные HDR10 (0x{})"
+msgstr "Could not apply HDR10 metadata (0x{})"
+
+msgid "Ошибка вывода видео через Metal"
+msgstr "Metal video output failed"
+
+msgid "Ошибка видеодекодера (0x{})"
+msgstr "Video decoder error (0x{})"
+
+msgid "Видеодекодер остановлен"
+msgstr "The video decoder stopped"
+
+msgid "Видеодекодер не справляется с потоком"
+msgstr "The video decoder cannot keep up with the stream"
+
+msgid "Не удалось создать панель метрик (0x{})"
+msgstr "Could not create the metrics panel (0x{})"
+
+msgid "Не создана панель метрик"
+msgstr "The metrics panel was not created"
+
+msgid "Не удалось обновить метрики (0x{})"
+msgstr "Could not update the metrics (0x{})"
+
+msgid "Не удалось показать панель метрик (0x{})"
+msgstr "Could not show the metrics panel (0x{})"
+
+msgid "Не найден каталог данных приложения"
+msgstr "The application data folder was not found"
+
+msgid "Системное время раньше начала Unix"
+msgstr "The system clock is set before 1970"
+
+msgid "Не удалось создать папку отчётов"
+msgstr "Could not create the reports folder"
+
+msgid "Не удалось открыть файл метрик"
+msgstr "Could not open the metrics file"
+
+msgid "Не удалось выбрать свободное имя файла метрик"
+msgstr "Could not find a free name for the metrics file"
+
+msgid "Файл метрик уже завершён"
+msgstr "The metrics file is already finished"
+
+msgid "Не удалось записать метрики"
+msgstr "Could not write the metrics"
+
+msgid "Не удалось сохранить метрики"
+msgstr "Could not save the metrics"
+
+msgid "Неизвестный тип события диагностики"
+msgstr "Unknown diagnostics event type"
+
+msgid "Не удалось завершить файл метрик"
+msgstr "Could not finish the metrics file"
+
+msgid "Параметры потока вне поддерживаемого диапазона"
+msgstr "Stream settings are out of the supported range"
+
+msgid "Идентификатор хоста изменился. Проверьте компьютер перед новым сопряжением."
+msgstr "The host's identity changed. Check the computer before pairing again."
+
+msgid "Не удалось прочитать профиль клиента"
+msgstr "Could not read the client profile"
+
+msgid "Сначала отключитесь от текущего потока"
+msgstr "Disconnect from the current stream first"
+
+msgid "PIN должен состоять из четырёх цифр"
+msgstr "The PIN must be four digits"
+
+msgid "Сначала выберите компьютер"
+msgstr "Choose a computer first"
+
+msgid "Сопряжение отменено"
+msgstr "Pairing cancelled"
+
+msgid "Хост не подтвердил сопряжение"
+msgstr "The host did not confirm pairing"
+
+msgid "Выберите компьютер"
+msgstr "Choose a computer"
+
+msgid "Требуется сопряжение с компьютером"
+msgstr "Pairing with the computer is required"
+
+msgid "Компьютер не сохранён"
+msgstr "The computer is not saved"
+
+msgid "MAC-адрес недоступен. Подключитесь к компьютеру в локальной сети."
+msgstr "The MAC address is unknown. Connect to the computer on the local network first."
+
+msgid "Некорректное имя компьютера"
+msgstr "Invalid computer name"
+
+msgid "Поток уже запущен"
+msgstr "A stream is already running"
+
+msgid "Выбранный профиль превышает ограничения хоста"
+msgstr "The chosen profile exceeds the host's limits"
+
+msgid "HDR требует HEVC или AV1"
+msgstr "HDR needs HEVC or AV1"
+
+msgid "Хост не поддерживает выбранный кодек или цветовой режим"
+msgstr "The host does not support the chosen codec or color mode"
+
+msgid "Некорректная раскладка звука"
+msgstr "Invalid audio layout"
+
+msgid "Хост не поддерживает выбранное количество аудиоканалов"
+msgstr "The host does not support the chosen number of audio channels"
+
+msgid "Хост не разрешает переносить сеанс"
+msgstr "The host does not allow moving the session"
+
+msgid "Приложение удалено из каталога"
+msgstr "The app was removed from the catalog"
+
+msgid "Сеанс изменился. Обновите каталог и подтвердите переключение."
+msgstr "The session changed. Refresh the catalog and confirm the switch."
+
+msgid "Запуск отменён"
+msgstr "Launch cancelled"
+
+msgid "Отключите текущий поток перед восстановлением"
+msgstr "Disconnect the current stream before resuming"
+
+msgid "Попытка восстановления отменена или истекла"
+msgstr "The resume attempt was cancelled or timed out"
+
+msgid "Перенос сеанса с другого устройства"
+msgstr "Moving the session from another device"
+
+msgid "Возобновление приложения по HTTPS"
+msgstr "Resuming the app over HTTPS"
+
+msgid "Запуск приложения по HTTPS"
+msgstr "Launching the app over HTTPS"
+
+msgid "Нет активного потока"
+msgstr "No active stream"
+
+msgid "Связь с хостом прервана"
+msgstr "The connection to the host was lost"
+
+msgid "Нет приложения для завершения"
+msgstr "No app to quit"
+
+msgid "Сеанс изменился. Обновите каталог и подтвердите завершение."
+msgstr "The session changed. Refresh the catalog and confirm quitting."
+
+msgid "Требуется сопряжение. Откройте компьютер и подтвердите PIN."
+msgstr "Pairing is required. Open the computer and confirm the PIN."
+
+msgid "Доступ отозван. Заново выполните сопряжение в панели хоста."
+msgstr "Access was revoked. Pair again in the host dashboard."
+
+msgid "Компьютер занят другим сеансом. Завершите его на устройстве владельца."
+msgstr "The computer is busy with another session. End it on the device that owns it."
+
+msgid "Предыдущий сеанс истёк. Откройте приложение из каталога."
+msgstr "The previous session expired. Open the app from the catalog."
+
+msgid "Сертификат хоста изменился. Проверьте компьютер и явно удалите старую привязку для повторного сопряжения."
+msgstr "The host's certificate changed. Check the computer, then remove the old pairing to pair again."
+
+msgid "Не удалось подтвердить сопряжение. Проверьте PIN и выбранный компьютер."
+msgstr "Pairing could not be confirmed. Check the PIN and the chosen computer."
+
+msgid "Хост не смог запустить захват экрана или кодировщик. Проверьте активный дисплей и журнал хоста."
+msgstr "The host could not start screen capture or the encoder. Check the active display and the host log."
+
+msgid "Приложение на компьютере завершено."
+msgstr "The app on the computer has quit."
+
+msgid "Компьютер завершил поток до первого кадра. Проверьте приложение и журнал хоста."
+msgstr "The computer ended the stream before the first frame. Check the app and the host log."
+
+msgid "Компьютер остановил поток: на экране защищённое содержимое."
+msgstr "The computer stopped the stream: protected content is on screen."
+
+msgid "Компьютер не смог подготовить кадр для кодировщика. Проверьте журнал хоста."
+msgstr "The computer could not prepare a frame for the encoder. Check the host log."
+
+msgid "Размер вложения вне допустимого диапазона"
+msgstr "The attachment size is out of range"
+
+msgid "Недопустимое имя вложения"
+msgstr "Invalid attachment name"
+
+msgid "Некорректный идентификатор вложения"
+msgstr "Invalid attachment id"
+
+msgid "Хост ещё не подтвердил получение"
+msgstr "The host has not confirmed receipt yet"
+
+msgid "Вложение недоступно для скачивания"
+msgstr "The attachment is not available for download"
+
+msgid "Размер вложения отличается от предложения"
+msgstr "The attachment size differs from the offer"
+
+msgid "Тип вложения отличается от предложения"
+msgstr "The attachment type differs from the offer"
+
+msgid "Не удалось определить адрес компьютера {}"
+msgstr "Could not resolve the computer's address {}"
+
+msgid "Компьютер {} недоступен. Проверьте адрес, VPN и доступ к порту {}"
+msgstr "The computer {} is unreachable. Check the address, the VPN and access to port {}"
+
+msgid "Сброс профиля недоступен на этой платформе"
+msgstr "Resetting the profile is not available on this platform"
+
+msgid "Сброс настроек недоступен на этой платформе"
+msgstr "Resetting settings is not available on this platform"
+
+msgid "Неподдерживаемый формат обложки"
+msgstr "Unsupported cover image format"
+
+msgid "Сохранённые данные приложения недоступны"
+msgstr "The app's saved data is unavailable"
+
+msgid "Автоматически"
+msgstr "Automatic"
+
+msgid "Не удалось открыть отчёт сеанса"
+msgstr "Could not open the session report"
+
+msgid "Нет завершённого отчёта сеанса"
+msgstr "No finished session report"
+
+msgid "Системный выбор файла недоступен"
+msgstr "The system file picker is unavailable"
+
+msgid "Отчёт сеанса сохранён"
+msgstr "Session report saved"
+
+msgid "Не удалось экспортировать отчёт сеанса"
+msgstr "Could not export the session report"
+
+msgid "Не удалось сохранить настройки лаунчера"
+msgstr "Could not save the launcher settings"
+
+msgid "Не удалось сохранить каталог"
+msgstr "Could not save the catalog"
+
+msgid "Не удалось открыть плеер"
+msgstr "Could not open the player"
+
+msgid "На этом телевизоре недоступно добавление канала на главный экран"
+msgstr "This TV cannot add a channel to the home screen"
+
+msgid "Лаунчер не принял ярлык"
+msgstr "The home screen did not accept the shortcut"
+
+msgid "Не удалось создать канал Android TV"
+msgstr "Could not create the Android TV channel"
+
+msgid "Не удалось сохранить логотип канала"
+msgstr "Could not save the channel logo"
+
+msgid "Не удалось добавить приложение в канал"
+msgstr "Could not add the app to the channel"
+
+msgid "Не удалось сохранить ярлык"
+msgstr "Could not save the shortcut"
+
+msgid "Аппаратный декодер не поддерживает этот профиль"
+msgstr "The hardware decoder does not support this profile"
+
+msgid "Не удалось открыть нативный медиатракт"
+msgstr "Could not open the native media pipeline"
+
+msgid "Хост прекратил передачу HDR10"
+msgstr "The host stopped sending HDR10"
+
+msgid "Хост не согласовал раскладку многоканального звука"
+msgstr "The host did not agree on the surround layout"
+
+msgid "Неизвестная раскладка звука"
+msgstr "Unknown audio layout"
+
+msgid "Аудиовыход 48 кГц для {} каналов недоступен"
+msgstr "48 kHz audio output for {} channels is unavailable"
+
+msgid "Ошибка воспроизведения звука ({})"
+msgstr "Audio playback error ({})"
+
+msgid "Декодер выдал другую раскладку звука"
+msgstr "The decoder produced a different audio layout"
+
+msgid "Для аудиоэффектов нужен контекст приложения"
+msgstr "Audio effects need the application context"
+
+msgid "Ошибка чтения микрофона ({})"
+msgstr "Microphone read error ({})"
+
+msgid "Микрофон не поддерживает запись 48 кГц"
+msgstr "The microphone cannot record at 48 kHz"
+
+msgid "Микрофон недоступен"
+msgstr "The microphone is unavailable"
+
+msgid "Запись микрофона отменена"
+msgstr "Microphone recording was cancelled"
+
+msgid "Запись микрофона не началась"
+msgstr "Microphone recording did not start"
+
+msgid "Доступ к микрофону не предоставлен"
+msgstr "Microphone access was not granted"
+
+msgid "Сначала отключитесь от текущего сеанса"
+msgstr "Disconnect from the current session first"
+
+msgid "Не удалось прочитать настройки профиля трансляции"
+msgstr "Could not read the stream profile settings"
+
+msgid "Режим «картинка в картинке» недоступен"
+msgstr "Picture-in-picture is unavailable"
+
+msgid "Сбросить"
+msgstr "Reset"
+
+msgid "Готово"
+msgstr "Done"
+
+msgid "Сеанс"
+msgstr "Session"
+
+msgid "{} FPS · {} · декодер: {}"
+msgstr "{} FPS · {} · decoder: {}"
+
+msgid "Очередь видео: {} · звук: {}"
+msgstr "Video queue: {} · audio: {}"
+
+msgid "RTT {} мс · джиттер {} мс"
+msgstr "RTT {} ms · jitter {} ms"
+
+msgid "Очередь кадров {} мс"
+msgstr "Frame queue {} ms"
+
+msgid "Ввод → кадр {} мс"
+msgstr "Input → frame {} ms"
+
+msgid "Битрейт хоста {} Мбит/с"
+msgstr "Host bitrate {} Mbps"
+
+msgid "Клавиатура"
+msgstr "Keyboard"
+
+msgid "Отключиться и завершить"
+msgstr "Disconnect and quit"
+
+msgid "Отключиться"
+msgstr "Disconnect"
+
+msgid "Выключить микрофон"
+msgstr "Turn the microphone off"
+
+msgid "Передавать микрофон на компьютер"
+msgstr "Send the microphone to the computer"
+
+msgid "Завершить игру"
+msgstr "Quit the game"
+
+msgid "Картинка в картинке"
+msgstr "Picture in picture"
+
+msgid "Стрелки пульта: курсор"
+msgstr "Remote arrows: cursor"
+
+msgid "Стрелки пульта: клавиши"
+msgstr "Remote arrows: keys"
+
+msgid "Экран хоста: {} → {}"
+msgstr "Host display: {} → {}"
+
+msgid "Расположение геймпада"
+msgstr "Controller layout"
+
+msgid "Ввести текст"
+msgstr "Enter text"
+
+msgid "Текст"
+msgstr "Text"
+
+msgid "Доступно до 256 байт текста"
+msgstr "Up to 256 bytes of text"
+
+msgid "Хост принимает до 256 символов английской раскладки"
+msgstr "The host accepts up to 256 characters of the English layout"
+
+msgid "Отправить"
+msgstr "Send"
+
+msgid "Завершить игру на {}?"
+msgstr "Quit the game on {}?"
+
+msgid "Несохранённый прогресс может быть потерян."
+msgstr "Unsaved progress may be lost."
+
+msgid "Завершить"
+msgstr "Quit"
+
+msgid "Неизвестный формат профиля"
+msgstr "Unknown profile format"
+
+msgid "Не удалось сбросить настройки"
+msgstr "Could not reset the settings"
+
+msgid "Не удалось сохранить сеанс: {}"
+msgstr "Could not save the session: {}"
+
+msgid "Не удалось инициализировать клиент"
+msgstr "Could not initialize the client"
+
+msgid "Хост не согласовал многоканальный звук"
+msgstr "The host did not agree on surround audio"
+
+msgid "Хост согласовал другую раскладку звука"
+msgstr "The host agreed on a different audio layout"
+
+msgid "Ошибка подключения"
+msgstr "Connection error"
+
+msgid "На хосте есть активный сеанс"
+msgstr "The host has an active session"
+
+msgid "Отправлен запрос на пробуждение"
+msgstr "Wake request sent"
+
+msgid "Приложение недоступно"
+msgstr "The app is unavailable"
+
+msgid "Ярлык больше не доступен"
+msgstr "The shortcut is no longer available"
+
+msgid "Компьютер удалён или его адрес изменился"
+msgstr "The computer was removed or its address changed"
+
+msgid "Откройте компьютер и подтвердите сопряжение"
+msgstr "Open the computer and confirm pairing"
+
+msgid "Приложение больше не доступно"
+msgstr "The app is no longer available"
+
+msgid "Выберите приложение в каталоге для переключения"
+msgstr "Choose the app in the catalog to switch to it"
+
+msgid "Хост требует повторного сопряжения"
+msgstr "The host needs pairing again"
+
+msgid "На компьютере есть активный сеанс. Подтвердите переключение."
+msgstr "The computer has an active session. Confirm the switch."
+
+msgid "На компьютере уже идёт другое приложение. Подтвердите переключение в лаунчере."
+msgstr "Another app is already running on the computer. Confirm the switch in the launcher."
+
+msgid "Сеанс завершён"
+msgstr "Session ended"
+
+msgid "Этот дисплей не поддерживает HDR10"
+msgstr "This display does not support HDR10"
+
+msgid "На устройстве недоступен выбранный многоканальный вывод"
+msgstr "The chosen surround output is unavailable on this device"
+
+msgid "Аппаратный декодер не поддерживает выбранный кодек, разрешение и частоту кадров"
+msgstr "The hardware decoder does not support the chosen codec, resolution and frame rate"
+
+msgid " или "
+msgstr " or "
+
+msgid "{} или {}"
+msgstr "{} or {}"
+
+msgid "{}. Попробуйте {}."
+msgstr "{}. Try {}."
+
+msgid "Не найден декодер для согласованного кодека"
+msgstr "No decoder for the agreed codec"
+
+msgid "Декодер не тянет {}×{} при {} Гц: поток {}×{} при {} Гц"
+msgstr "The decoder cannot do {}×{} at {} Hz: streaming {}×{} at {} Hz"
+
+msgid "Выбран {}: режим {} недоступен"
+msgstr "Using {}: {} is unavailable"
+
+msgid "Чтобы начать сеанс, вернитесь в Rustylight"
+msgstr "Return to Rustylight to start the session"
+
+msgid "Аппаратный декодер не поддерживает выбранный профиль"
+msgstr "The hardware decoder does not support the chosen profile"
+
+msgid "Хост отклонил сеанс"
+msgstr "The host rejected the session"
+
+msgid "Соединение прервано"
+msgstr "Connection interrupted"
+
+msgid "Срок восстановления истёк. Выберите приложение для нового запуска."
+msgstr "The resume window expired. Choose an app to start again."
+
+msgid "Не удалось сохранить отчёт сеанса"
+msgstr "Could not save the session report"
+
+msgid "Восстанавливаем сеанс…"
+msgstr "Resuming the session…"
+
+msgid "декодер недоступен"
+msgstr "decoder unavailable"
+
+msgid "Ошибка вывода потока: {}"
+msgstr "Stream output error: {}"
+
+msgid "Сеанс уже завершён"
+msgstr "The session has already ended"
+
+msgid "Не удалось закрыть сеанс"
+msgstr "Could not close the session"
+
+msgid "Не удалось передать звук с микрофона"
+msgstr "Could not send the microphone audio"
+
+msgid "Приложение в фоне"
+msgstr "The app is in the background"
+
+msgid "Левый стик"
+msgstr "Left stick"
+
+msgid "Правый стик"
+msgstr "Right stick"
+
+msgid "Хост не согласовал микрофон"
+msgstr "The host did not agree to the microphone"
+
+msgid "Нет кодировщика микрофона"
+msgstr "No microphone encoder"
+
+msgid "Клиент не инициализирован"
+msgstr "The client is not initialized"
+
+msgid "Внутренняя ошибка клиента: {}"
+msgstr "Internal client error: {}"
+
+msgid "Не удалось прочитать результат сеанса"
+msgstr "Could not read the session result"
+
+msgid "Ошибка платформы Android"
+msgstr "Android platform error"
+
+msgid "Не удалось создать аппаратный декодер"
+msgstr "Could not create the hardware decoder"
+
+msgid "Не удалось создать формат видео"
+msgstr "Could not create the video format"
+
+msgid "Настройка декодера"
+msgstr "Configuring the decoder"
+
+msgid "Регистрация событий декодера"
+msgstr "Registering decoder events"
+
+msgid "Запуск декодера"
+msgstr "Starting the decoder"
+
+msgid "Пакет превышает размер буфера декодера"
+msgstr "The packet is larger than the decoder buffer"
+
+msgid "Подача видео в декодер"
+msgstr "Feeding video to the decoder"
+
+msgid "Сброс кадра"
+msgstr "Dropping a frame"
+
+msgid "Вывод кадра"
+msgstr "Showing a frame"
+
+msgid "Нет аппаратного декодера"
+msgstr "No hardware decoder"
+
+msgid "Нет аудиовыхода"
+msgstr "No audio output"
+
+msgid "Ошибка аппаратного декодера ({})"
+msgstr "Hardware decoder error ({})"
+
+msgid "Не согласован звук"
+msgstr "Audio was not negotiated"
+
+msgid "Поверхность видео недоступна"
+msgstr "The video surface is unavailable"
+
+msgid "Нет синхронизации с экраном"
+msgstr "No display synchronization"
+
+msgid "Не удалось создать декодер Opus"
+msgstr "Could not create the Opus decoder"
+
+msgid "Создание аудиовыхода"
+msgstr "Creating the audio output"
+
+msgid "AAudio не поддерживает явную многоканальную раскладку"
+msgstr "AAudio does not support an explicit surround layout"
+
+msgid "Открытие аудиовыхода AAudio"
+msgstr "Opening the AAudio output"
+
+msgid "Аудиовыход AAudio выбрал другую раскладку или частоту"
+msgstr "The AAudio output chose another layout or sample rate"
+
+msgid "Настройка аудиобуфера AAudio ({})"
+msgstr "Configuring the AAudio buffer ({})"
+
+msgid "Для эффектов недоступен аудиосеанс"
+msgstr "No audio session for effects"
+
+msgid "Запуск аудиовыхода AAudio"
+msgstr "Starting the AAudio output"
+
+msgid "Декодирование Opus"
+msgstr "Decoding Opus"
+
+msgid "Вывод звука AAudio ({})"
+msgstr "AAudio playback ({})"
+
+msgid "Сеанс недоступен"
+msgstr "The session is unavailable"
+
+msgid "Плеер уже открыт"
+msgstr "The player is already open"
+
+msgid "{} ({})"
+msgstr "{} ({})"
+
+msgid "Ещё предложений: {}"
+msgstr "More offers: {}"
+
+msgid "Предложить свой файл…"
+msgstr "Offer your own file…"
+
+msgid "Сочетания во время трансляции"
+msgstr "Stream shortcuts"
+
+msgid "отключиться"
+msgstr "disconnect"
+
+msgid "отключиться и закрыть Rustylight"
+msgstr "disconnect and close Rustylight"
+
+msgid "отпустить мышь и клавиатуру"
+msgstr "release the mouse and keyboard"
+
+msgid "полный экран"
+msgstr "fullscreen"
+
+msgid "свернуть окно"
+msgstr "minimize the window"
+
+msgid "метрики потока"
+msgstr "stream metrics"
+
+msgid "режим мыши: для игр или рабочего стола"
+msgstr "mouse mode: gaming or desktop"
+
+msgid "показать или скрыть курсор"
+msgstr "show or hide the cursor"
+
+msgid "удерживать указатель в окне"
+msgstr "keep the pointer in the window"
+
+msgid "захват системных сочетаний"
+msgstr "capture system shortcuts"
+
+msgid "вставить текст из буфера обмена"
+msgstr "paste text from the clipboard"
+
+msgid "передача файлов"
+msgstr "file transfer"
+
+msgid "следующий экран хоста"
+msgstr "next host display"
+
+msgid "микрофон"
+msgstr "microphone"
+
+msgid "этот список"
+msgstr "this list"
+
+msgid "Плохое соединение: потери {} %, задержка {} мс"
+msgstr "Poor connection: {} % loss, {} ms latency"
+
+msgid "Своё разрешение"
+msgstr "Custom resolution"
+
+msgid "Любой размер из списка, не только из профиля потока"
+msgstr "Any size from the list, not only those of the stream profile"
+
+msgid "Своя частота кадров"
+msgstr "Custom frame rate"
+
+msgid "Поиск"
+msgstr "Search"
+
+msgid "ПОИСК"
+msgstr "SEARCH"
+
+msgid "Esc — сбросить"
+msgstr "Esc to clear"
+
+msgid "Сбросить поиск"
+msgstr "Clear search"
+
+msgid "Ничего не найдено"
+msgstr "Nothing found"
+
+msgid "Порядок приложений как на хосте"
+msgstr "Apps in the host's order"
+
+msgid "Сортировать приложения по имени"
+msgstr "Sort apps by name"
+
+msgid "Ввод не передаётся: окно трансляции не в фокусе."
+msgstr "Input is not sent: the stream window is not focused."
+
+msgid "Ввод не передаётся: мышь и клавиатура отпущены."
+msgstr "Input is not sent: the mouse and keyboard are released."
+
+msgid "Показывать метрики поверх потока"
+msgstr "Show metrics over the stream"
+
+msgid "Завершать игру на хосте после сеанса"
+msgstr "End the game on the host after the session"
+
+msgid "HDR недоступен для этого кодека: поток будет в SDR"
+msgstr "HDR is not available with this codec: the stream will be SDR"
+
+msgid "Восстанавливаем соединение…"
+msgstr "Restoring the connection…"
+
+msgid "Восстанавливаем соединение… {} с"
+msgstr "Restoring the connection… {} s"
+
+msgid "Игра 4K"
+msgstr "Game 4K"
+
+msgid "Не удалось создать папку данных {}"
+msgstr "Could not create the data folder {}"
+
+msgid "Не удалось прочитать {}"
+msgstr "Could not read {}"
+
+msgid "Не удалось записать {}"
+msgstr "Could not write {}"
+
+msgid "Не удалось сохранить {}"
+msgstr "Could not save {}"
+
+msgid "Не удалось убрать {}"
+msgstr "Could not move {} aside"
+
+msgid "Нет кодека, который понимают и компьютер, и телевизор"
+msgstr "No codec both the computer and the TV support"
+
+msgid "Не удалось открыть сеанс: {}"
+msgstr "Could not open the session: {}"
+
+msgid "Лаунчер завершился с ошибкой"
+msgstr "The launcher stopped with an error"
+
+msgid "NDL DirectMedia недоступен на этом ТВ"
+msgstr "NDL DirectMedia is not available on this TV"
+
+msgid "Поток не запущен"
+msgstr "The stream is not running"
+
+msgid "Хост согласовал не стереозвук"
+msgstr "The host chose audio that is not stereo"
+
+msgid "Видеодекодер недоступен"
+msgstr "The video decoder is not available"
+
+msgid "Подключение…"
+msgstr "Connecting…"
+
+msgid "вкл."
+msgstr "on"
+
+msgid "выкл."
+msgstr "off"
+
+msgid "Завершить игру на хосте"
+msgstr "End the game on the host"
+
+msgid "Метрики"
+msgstr "Metrics"
+
+msgid "Отправить Esc"
+msgstr "Send Esc"
+
+msgid "Нет устройства вывода звука: поток идёт без звука."
+msgstr "No sound output device: the stream plays without sound."
+
+msgid "Телевизор забрал видеодекодер у приложения. Сеанс завершён."
+msgstr "The TV took the video decoder away from the app. The session has ended."
+
+msgid "Сбой проверки компьютера"
+msgstr "The computer check failed"
+
+msgid "Поток вывода кадров"
+msgstr "Frame output thread"

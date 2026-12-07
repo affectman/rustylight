@@ -1,0 +1,39 @@
+[graph]
+targets = [
+    "x86_64-pc-windows-msvc",
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-linux-android",
+    "armv7-unknown-linux-gnueabi",
+]
+
+[advisories]
+version = 2
+# Unmaintained crates deep in Slint, zbus and others have no fix on our side: report only direct dependencies.
+unmaintained = "workspace"
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+    # Slint under its GPL-3.0-only option, the license of Rustylight itself (clients/launcher/Cargo.toml).
+    "GPL-3.0-only",
+]
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

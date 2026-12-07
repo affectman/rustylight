@@ -1,0 +1,28 @@
+[package]
+name = "rustylight-app"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rustylight-host = { path = "../host", default-features = false }
+rustylight-stream = { path = "../stream" }
+
+[dev-dependencies]
+# A fake HTTPS host for the lifecycle tests, with the TLS stack the host client uses.
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+
+[features]
+default = ["discovery", "interfaces"]
+# See rustylight-host: mDNS search and the interface list for Wake-on-LAN. A client in a
+# browser sandbox (Samsung Tizen) turns both off.
+discovery = ["rustylight-host/discovery"]
+interfaces = ["rustylight-host/interfaces"]
+
+[lints]
+workspace = true

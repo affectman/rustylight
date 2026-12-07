@@ -1,0 +1,24 @@
+[package]
+name = "rustylight-player-kit"
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+# Parts of the stream player that every SDL client shares: the desktop viewer (Windows,
+# macOS) and the LG webOS TV app. The client picks how SDL is linked: the desktop builds it
+# from source (`bundled`), webOS links LG's SDL2-webOS.
+
+[dependencies]
+anyhow = "1"
+rustylight-app = { path = "../../core/app", default-features = false }
+sdl2 = { version = "0.39", default-features = false, features = ["hidapi"] }
+serde = { version = "1", features = ["derive"] }
+
+# sdl2-sys ships bindings generated for 64-bit targets only; on the 32-bit ARM of webOS they
+# fail their own layout checks, so the TV build generates them (clang in the webOS toolbox).
+[target.'cfg(all(target_os = "linux", target_arch = "arm"))'.dependencies]
+sdl2 = { version = "0.39", default-features = false, features = ["hidapi", "use-bindgen"] }
+
+[lints]
+workspace = true

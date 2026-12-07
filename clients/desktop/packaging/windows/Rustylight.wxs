@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Rustylight" Manufacturer="Rustylight" Language="1033" Version="$(var.ProductVersion)" UpgradeCode="9B15964C-BC1D-40D5-8139-64C632016CD9">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Platform="x64" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Rustylight is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLFOLDER" Name="Rustylight Client" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="RustylightApplication" Guid="BFD08421-2B59-46D2-8B34-74096C30BA65" Win64="yes">
+        <File Id="ClientExecutable" Source="$(var.ClientExe)" Name="Rustylight.exe" />
+        <?include runtimes.wxi?>
+        <Shortcut Id="StartShortcut" Directory="ProgramMenuFolder" Name="Rustylight" Target="[#ClientExecutable]" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="CleanInstallDir" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\Rustylight\Installer" Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <Feature Id="Client" Title="Rustylight" Level="1">
+      <ComponentRef Id="RustylightApplication" />
+    </Feature>
+  </Product>
+</Wix>

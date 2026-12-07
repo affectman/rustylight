@@ -1,0 +1,115 @@
+import "../../launcher/ui/fonts/FiraSans-Regular.ttf";
+
+// What a webOS session draws over the video plane: a notice, the metrics and the session
+// menu. The window is transparent, so the TV's video plane shows through it.
+
+export struct MenuItem {
+    label: string,
+    hint: string,
+}
+
+export component StreamOverlay inherits Window {
+    in property <string> notice;
+    in property <string> metrics;
+    in property <bool> menu-open;
+    in property <string> menu-title;
+    in property <[MenuItem]> menu-items;
+    in property <int> menu-index;
+    in property <bool> busy;
+    callback menu-chosen(int);
+    callback menu-hover(int);
+
+    background: transparent;
+    default-font-family: "Fira Sans";
+
+    if root.busy: Rectangle {
+        background: #0B0E13;
+        Text {
+            text: root.notice;
+            color: #E8E6E3;
+            font-size: 22px;
+            horizontal-alignment: center;
+        }
+    }
+
+    if !root.busy && root.notice != "": Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - 32px;
+        width: min(notice-text.preferred-width + 40px, parent.width - 64px);
+        height: notice-text.preferred-height + 20px;
+        border-radius: 10px;
+        background: #0B0E13E0;
+        notice-text := Text {
+            text: root.notice;
+            color: #E8E6E3;
+            font-size: 16px;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            width: parent.width - 40px;
+        }
+    }
+
+    if root.metrics != "": Rectangle {
+        x: 16px;
+        y: 16px;
+        width: metrics-text.preferred-width + 24px;
+        height: metrics-text.preferred-height + 16px;
+        border-radius: 8px;
+        background: #0B0E13C0;
+        metrics-text := Text {
+            text: root.metrics;
+            color: #E8E6E3;
+            font-size: 12px;
+        }
+    }
+
+    if root.menu-open: Rectangle {
+        background: #0B0E13A0;
+        TouchArea { }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 420px;
+            height: menu-layout.preferred-height + 32px;
+            border-radius: 14px;
+            background: #151922;
+            border-width: 1px;
+            border-color: #2A3140;
+            menu-layout := VerticalLayout {
+                padding: 16px;
+                spacing: 6px;
+                Text {
+                    text: root.menu-title;
+                    color: #B5B9C2;
+                    font-size: 14px;
+                }
+                for item[index] in root.menu-items: Rectangle {
+                    height: 44px;
+                    border-radius: 8px;
+                    background: index == root.menu-index ? #FFB547 : transparent;
+                    Text {
+                        x: 14px;
+                        text: item.label;
+                        color: index == root.menu-index ? #1A1206 : #E8E6E3;
+                        font-size: 17px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        x: parent.width - self.width - 14px;
+                        text: item.hint;
+                        color: index == root.menu-index ? #1A1206 : #B5B9C2;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        moved => { root.menu-hover(index); }
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.move) { root.menu-hover(index); }
+                        }
+                        clicked => { root.menu-chosen(index); }
+                    }
+                }
+            }
+        }
+    }
+}

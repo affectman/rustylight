@@ -1,0 +1,56 @@
+// Visual tokens of the launcher. Mirrors clients/android ui/theme so desktop and Android
+// share one palette: graphite ground, color only from cover art, amber focus.
+import "fonts/FiraSans-Regular.ttf";
+import "fonts/FiraSans-Medium.ttf";
+import "fonts/FiraSans-SemiBold.ttf";
+import "fonts/FiraSansExtraCondensed-SemiBold.ttf";
+import "fonts/FiraSansExtraCondensed-Bold.ttf";
+
+export global Theme {
+    out property <color> bg: #0B0E13;
+    out property <color> surface: #151922;
+    out property <color> raised: #1F2430;
+    out property <color> field: #0F1319;
+    out property <color> line: #2A3140;
+    out property <color> text: #E8E6E3;
+    out property <color> strong: #F6F3EC;
+    out property <color> muted: #B5B9C2;
+    out property <color> dim: #8A909C;
+    out property <color> accent: #FFB547;
+    out property <color> accent-soft: #FFCB80;
+    out property <color> on-accent: #1A1206;
+    out property <color> live: #FF5D4F;
+    out property <color> live-text: #FF8A7E;
+    out property <color> ok: #4FD18B;
+    out property <color> ok-text: #8FE0B0;
+    out property <color> warn-text: #E0B27A;
+    out property <color> danger-surface: #34191C;
+    out property <color> danger-text: #FFBBAF;
+
+    out property <string> display: "Fira Sans Extra Condensed";
+    out property <string> body: "Fira Sans";
+
+    out property <length> gutter: 56px;
+    out property <length> radius: 10px;
+    out property <duration> quick: 160ms;
+}
+
+// Window geometry shared by every page: phones get a compact layout below 720 px, and the top
+// bar moves below the system bars reported as safe area insets.
+export global Adapt {
+    in-out property <length> width: 1280px;
+    in-out property <length> height: 820px;
+    in-out property <length> inset-top;
+    in-out property <length> inset-bottom;
+    out property <bool> compact: self.width < 720px;
+    // Televisions report about 960 × 540 logical pixels: wide but short.
+    out property <bool> short: !self.compact && self.height < 700px;
+    out property <length> gutter: self.compact ? 20px : 56px;
+    // Where page content starts, under the top bar.
+    out property <length> top: self.inset-top + (self.compact ? 76px : 96px);
+    // Width of a focused, expanded tile.
+    out property <length> expanded: Math.min(540px, self.width - 2 * self.gutter - 8px);
+}
+
+// Interface texts are written in Russian inside @tr(...); the catalogs in locales/ translate them
+// (see src/locale.rs).

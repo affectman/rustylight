@@ -1,0 +1,948 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Adapt } from "theme.slint";
+import { Button, Toggle, Segmented, Picker, Slider, TextField, Icon, IconKind, Spinner, SectionTitle, Caption, Reveal, FocusRing } from "components.slint";
+
+export struct PairView {
+    host: string,
+    address: string,
+    digits: [string],
+    waiting: bool,
+    error: string,
+    // Rustyshine: a QR code that opens the host's remote panel with this PIN filled in.
+    has-qr: bool,
+    qr: image,
+}
+
+export struct PresetCard {
+    big: string,
+    small: string,
+    name: string,
+    detail: string,
+    enabled: bool,
+}
+
+export struct StreamView {
+    presets: [PresetCard],
+    preset: int,
+    summary: string,
+    compat: [string],
+    resolutions: [string],
+    resolution: int,
+    rates: [string],
+    rate: int,
+    codecs: [string],
+    codec-available: [bool],
+    codec: int,
+    auto-bitrate: bool,
+    bitrate: float,
+    bitrate-text: string,
+    bitrate-note: string,
+    hdr: bool,
+    hdr-available: bool,
+    chroma: bool,
+    chroma-available: bool,
+    full-range: bool,
+    audio: int,
+    audio-options: [string],
+}
+
+export enum SettingKind { toggle, choice, picker, slider, button, note }
+
+export struct SettingItem {
+    kind: SettingKind,
+    key: string,
+    label: string,
+    hint: string,
+    options: [string],
+    available: [bool],
+    selected: int,
+    checked: bool,
+    value: float,
+    value-text: string,
+    enabled: bool,
+}
+
+export struct SettingSection {
+    id: string,
+    title: string,
+    about: bool,
+    items: [SettingItem],
+    first-field: string,
+}
+
+// Keeps the control that just received focus inside the visible part of a scrolling page.
+export component RevealFlickable inherits Flickable {
+    content-width: self.width;
+    property <int> seq: Reveal.seq;
+    changed seq => {
+        if (Reveal.y < self.absolute-position.y + 24px) {
+            self.content-y = Math.min(0px, self.content-y + (self.absolute-position.y + 24px - Reveal.y));
+        } else if (Reveal.y + Reveal.h > self.absolute-position.y + self.height - 24px) {
+            self.content-y = Math.max(self.height - self.content-height, self.content-y - (Reveal.y + Reveal.h - (self.absolute-position.y + self.height - 24px)));
+        }
+    }
+    animate content-y { duration: 200ms; easing: ease-out-expo; }
+}
+
+component FormRow inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    spacing: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    VerticalLayout {
+        spacing: 2px;
+        Text {
+            text: root.label;
+            color: #C9C5BD;
+            font-family: Theme.body;
+            font-size: 16px;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Caption {
+            text: root.hint;
+            font-size: 13px;
+        }
+    }
+    HorizontalLayout {
+        spacing: 20px;
+        alignment: start;
+        @children
+    }
+}
+
+export component PairPage inherits FocusScope {
+    focus-on-tab-navigation: false;
+    property <bool> small: Adapt.compact || Adapt.short;
+    in property <PairView> pair;
+    in property <int> epoch;
+    // False while the page is on its way out. A page switch bumps the epoch in the same tick,
+    // and the outgoing page must not take the focus back from the incoming one.
+    in property <bool> current: true;
+    callback renew();
+    callback back();
+
+    init => { back-button.focus(); }
+    changed epoch => {
+        if (root.current) {
+            back-button.focus();
+        }
+    }
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            root.back();
+            return accept;
+        }
+        return reject;
+    }
+
+    HorizontalLayout {
+        padding-left: Adapt.gutter;
+        padding-right: Adapt.gutter;
+        padding-top: Adapt.top + (Adapt.short ? 8px : 24px);
+        padding-bottom: Adapt.short ? 16px : 80px;
+        spacing: Adapt.compact ? 0px : (Adapt.short ? 24px : 64px);
+
+        VerticalLayout {
+            spacing: Adapt.short ? 8px : 24px;
+            alignment: start;
+            horizontal-stretch: 3;
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Icon {
+                    kind: IconKind.monitor;
+                    tint: Theme.muted;
+                }
+                Text {
+                    text: root.pair.host + "  ·  " + root.pair.address;
+                    color: Theme.muted;
+                    font-family: Theme.body;
+                    font-size: 16px;
+                    vertical-alignment: center;
+                }
+            }
+            Text {
+                text: @tr("ВВЕДИТЕ ЭТИ ЦИФРЫ НА КОМПЬЮТЕРЕ");
+                color: Theme.strong;
+                font-family: Theme.display;
+                font-weight: 700;
+                font-size: root.small ? 38px : 68px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 16px;
+                alignment: start;
+                accessible-role: text;
+                accessible-label: "PIN";
+                for digit in root.pair.digits: Rectangle {
+                    width: root.small ? 68px : 112px;
+                    height: root.small ? 92px : 148px;
+                    border-radius: 12px;
+                    background: Theme.raised;
+                    drop-shadow-blur: 30px;
+                    drop-shadow-offset-y: 16px;
+                    drop-shadow-color: #00000073;
+                    Text {
+                        text: digit;
+                        color: Theme.strong;
+                        font-family: Theme.display;
+                        font-weight: 700;
+                        font-size: root.small ? 70px : 116px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            if root.pair.waiting: HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Spinner { }
+                Text {
+                    text: @tr("Ждём подтверждения на ") + root.pair.host;
+                    color: #C9C5BD;
+                    font-family: Theme.body;
+                    font-size: 16px;
+                    vertical-alignment: center;
+                }
+            }
+            if root.pair.error != "": Text {
+                text: root.pair.error;
+                color: Theme.danger-text;
+                font-family: Theme.body;
+                font-size: 16px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: start;
+                padding-top: 8px;
+                Button {
+                    text: @tr("Новый PIN");
+                    enabled: !root.pair.waiting;
+                    icon: IconKind.refresh;
+                    clicked => { root.renew(); }
+                }
+                back-button := Button {
+                    text: @tr("Отменить");
+                    clicked => { root.back(); }
+                }
+            }
+            if root.pair.has-qr: HorizontalLayout {
+                spacing: 18px;
+                alignment: start;
+                Rectangle {
+                    width: Adapt.short ? 104px : (Adapt.compact ? 132px : 176px);
+                    height: self.width;
+                    border-radius: 10px;
+                    background: #FFFFFF;
+                    clip: true;
+                    Image {
+                        source: root.pair.qr;
+                        width: parent.width;
+                        height: parent.height;
+                        image-rendering: pixelated;
+                        accessible-role: image;
+                        accessible-label: @tr("QR-код сопряжения");
+                    }
+                }
+                Caption {
+                    text: @tr("Отсканируйте код телефоном: откроется панель Rustyshine с этим PIN. Войдите и подтвердите.");
+                    color: Theme.muted;
+                    font-size: 15px;
+                    max-width: 320px;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if !Adapt.compact: Rectangle {
+            horizontal-stretch: 2;
+            max-width: 520px;
+            min-width: 300px;
+            border-radius: 14px;
+            background: Theme.surface;
+            VerticalLayout {
+                padding: 30px;
+                spacing: 18px;
+                alignment: start;
+                SectionTitle {
+                    text: @tr("ГДЕ ВВЕСТИ PIN");
+                    font-size: 28px;
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Sunshine";
+                        color: Theme.text;
+                        font-family: Theme.body;
+                        font-weight: 600;
+                        font-size: 16px;
+                    }
+                    Caption {
+                        text: @tr("Веб-панель на компьютере → вкладка «PIN» → вставьте цифры и нажмите «Отправить».");
+                        color: Theme.muted;
+                        font-size: 15px;
+                    }
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "Rustyshine";
+                        color: Theme.text;
+                        font-family: Theme.body;
+                        font-weight: 600;
+                        font-size: 16px;
+                    }
+                    Caption {
+                        text: @tr("Панель на компьютере → «Обзор» → «Сопряжение с Moonlight».");
+                        color: Theme.muted;
+                        font-size: 15px;
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                Caption {
+                    text: @tr("Это делается один раз. Компьютер запомнит Rustylight, а Rustylight запомнит компьютер.");
+                    font-size: 14px;
+                }
+            }
+        }
+    }
+}
+
+// Presets as tiles: one focus stop, left/right picks, the picked preset expands.
+component PresetStrip inherits Rectangle {
+    in property <[PresetCard]> presets;
+    in property <int> selected;
+    in property <[string]> compat;
+    callback pick(int);
+
+    function step(delta: int) {
+        if (root.selected + delta >= 0 && root.selected + delta < root.presets.length && root.presets[root.selected + delta].enabled) {
+            root.pick(root.selected + delta);
+        } else if (root.selected + 2 * delta >= 0 && root.selected + 2 * delta < root.presets.length && root.presets[root.selected + 2 * delta].enabled) {
+            root.pick(root.selected + 2 * delta);
+        }
+    }
+
+    accessible-role: list;
+    accessible-label: @tr("Профиль потока");
+    accessible-value: root.selected >= 0 && root.selected < root.presets.length ? root.presets[root.selected].name : "";
+    accessible-action-increment => { root.step(1); }
+    accessible-action-decrement => { root.step(-1); }
+    forward-focus: fs;
+    height: 270px;
+    property <length> base: Adapt.compact ? 140px : 188px;
+    property <length> scroll: Math.max(0px, root.selected * (root.base + 16px) + Adapt.expanded - root.width + 8px);
+
+    HorizontalLayout {
+        x: -root.scroll;
+        animate x { duration: 240ms; easing: ease-out-expo; }
+        y: 8px;
+        height: 250px;
+        spacing: 16px;
+        alignment: start;
+        for preset[index] in root.presets: Rectangle {
+            property <bool> on: index == root.selected;
+            width: on ? Adapt.expanded : root.base;
+            animate width { duration: 240ms; easing: ease-out-expo; }
+            border-radius: 12px;
+            background: on ? @linear-gradient(135deg, #3A2A16 0%, Theme.surface 45%) : Theme.surface;
+            opacity: preset.enabled ? 1 : 0.45;
+            drop-shadow-blur: on ? 40px : 18px;
+            drop-shadow-offset-y: on ? 20px : 9px;
+            drop-shadow-color: #00000099;
+            clip: true;
+            HorizontalLayout {
+                VerticalLayout {
+                    width: root.base;
+                    padding: 18px;
+                    alignment: space-between;
+                    VerticalLayout {
+                        Text {
+                            text: preset.big;
+                            color: Theme.strong;
+                            font-family: Theme.display;
+                            font-weight: 700;
+                            font-size: 66px;
+                        }
+                        Text {
+                            text: preset.small;
+                            color: on ? Theme.accent-soft : Theme.muted;
+                            font-family: Theme.display;
+                            font-weight: 700;
+                            font-size: 38px;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text {
+                            text: preset.name;
+                            color: Theme.strong;
+                            font-family: Theme.display;
+                            font-weight: 700;
+                            font-size: 23px;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: preset.detail;
+                            color: Theme.muted;
+                            font-family: Theme.body;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                if on: VerticalLayout {
+                    padding: 22px;
+                    spacing: 10px;
+                    alignment: start;
+                    for line in root.compat: Text {
+                        text: line;
+                        color: #D6D2CA;
+                        font-family: Theme.body;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            TouchArea {
+                enabled: preset.enabled;
+                mouse-cursor: pointer;
+                clicked => {
+                    fs.focus();
+                    root.pick(index);
+                }
+            }
+            Rectangle {
+                border-radius: 12px;
+                border-width: on && fs.has-focus ? 3px : 0px;
+                border-color: Theme.accent;
+            }
+        }
+    }
+
+    fs := FocusScope {
+        focus-on-click: false;
+        changed has-focus => {
+            if (self.has-focus) {
+                Reveal.y = root.absolute-position.y;
+                Reveal.h = root.height;
+                Reveal.seq += 1;
+            }
+        }
+        key-pressed(event) => {
+            if (event.text == Key.RightArrow) {
+                root.step(1);
+                return accept;
+            }
+            if (event.text == Key.LeftArrow) {
+                root.step(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component ProfilesPage inherits FocusScope {
+    focus-on-tab-navigation: false;
+    in property <StreamView> stream;
+    in property <int> epoch;
+    // False while the page is on its way out. A page switch bumps the epoch in the same tick,
+    // and the outgoing page must not take the focus back from the incoming one.
+    in property <bool> current: true;
+    callback pick-preset(int);
+    callback set-choice(string, int);
+    callback set-flag(string, bool);
+    callback set-level(string, float);
+    callback back();
+
+    init => { strip.focus(); }
+    changed epoch => {
+        if (root.current) {
+            strip.focus();
+        }
+    }
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            root.back();
+            return accept;
+        }
+        return reject;
+    }
+
+    RevealFlickable {
+        content-height: body.preferred-height;
+        body := VerticalLayout {
+            padding-left: Adapt.gutter;
+            padding-right: Adapt.gutter;
+            padding-top: Adapt.top + 24px;
+            padding-bottom: 120px;
+            spacing: 8px;
+            Text {
+                text: @tr("С КАКИМ КАЧЕСТВОМ ЗАПУСКАТЬ");
+                color: Theme.strong;
+                font-family: Theme.display;
+                font-weight: 700;
+                font-size: Adapt.compact ? 36px : 60px;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("Профиль действует для всех компьютеров. Rustylight сам понижает то, что не поддерживает компьютер или этот экран.");
+                color: Theme.muted;
+                font-family: Theme.body;
+                font-size: 17px;
+                wrap: word-wrap;
+            }
+            Rectangle { height: 18px; }
+            strip := PresetStrip {
+                presets: root.stream.presets;
+                selected: root.stream.preset;
+                compat: root.stream.compat;
+                pick(index) => { root.pick-preset(index); }
+            }
+            Rectangle { height: 26px; }
+            SectionTitle {
+                text: @tr("РАСШИРЕННО") + "  ·  " + root.stream.summary;
+                font-size: 26px;
+            }
+            FormRow {
+                label: @tr("Разрешение");
+                Picker {
+                    label: @tr("Разрешение");
+                    options: root.stream.resolutions;
+                    selected: root.stream.resolution;
+                    select(index) => { root.set-choice("resolution", index); }
+                }
+                Rectangle { }
+            }
+            FormRow {
+                label: @tr("Частота кадров");
+                Segmented {
+                    label: @tr("Частота кадров");
+                    options: root.stream.rates;
+                    selected: root.stream.rate;
+                    select(index) => { root.set-choice("rate", index); }
+                }
+                Rectangle { }
+            }
+            FormRow {
+                label: @tr("Кодек");
+                hint: @tr("AV1 — только с аппаратным декодером");
+                Segmented {
+                    label: @tr("Кодек");
+                    options: root.stream.codecs;
+                    available: root.stream.codec-available;
+                    selected: root.stream.codec;
+                    select(index) => { root.set-choice("codec", index); }
+                }
+                Rectangle { }
+            }
+            FormRow {
+                label: @tr("Битрейт");
+                hint: root.stream.bitrate-note;
+                Toggle {
+                    text: @tr("Авто");
+                    checked: root.stream.auto-bitrate;
+                    toggled(value) => { root.set-flag("auto-bitrate", value); }
+                }
+                Slider {
+                    label: @tr("Битрейт");
+                    value: root.stream.bitrate;
+                    value-text: root.stream.bitrate-text;
+                    enabled: !root.stream.auto-bitrate;
+                    changed-value(value) => { root.set-level("bitrate", value); }
+                }
+                Text {
+                    min-width: 110px;
+                    text: root.stream.bitrate-text;
+                    color: #D6D2CA;
+                    font-family: Theme.body;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                }
+            }
+            FormRow {
+                label: @tr("Цвет");
+                VerticalLayout {
+                    hdr-toggle := Toggle {
+                        text: "HDR10";
+                        hint: @tr("Включается, если экран и компьютер поддерживают");
+                        visible: root.stream.hdr-available || root.stream.hdr;
+                        enabled: self.visible;
+                        checked: root.stream.hdr;
+                        toggled(value) => { root.set-flag("hdr", value); }
+                        changed enabled => {
+                            if (!self.enabled && self.focused && root.current) { full-range.focus(); }
+                        }
+                    }
+                    if root.stream.chroma-available: Toggle {
+                        text: @tr("Цвет без субдискретизации (4:4:4)");
+                        hint: @tr("Чётче текст на рабочем столе, выше нагрузка на сеть");
+                        checked: root.stream.chroma;
+                        toggled(value) => { root.set-flag("chroma", value); }
+                    }
+                    full-range := Toggle {
+                        text: @tr("Полный диапазон SDR");
+                        enabled: !root.stream.hdr;
+                        checked: root.stream.full-range;
+                        toggled(value) => { root.set-flag("full-range", value); }
+                    }
+                }
+            }
+            FormRow {
+                label: @tr("Звук");
+                Segmented {
+                    label: @tr("Звук");
+                    options: root.stream.audio-options;
+                    selected: root.stream.audio;
+                    select(index) => { root.set-choice("audio", index); }
+                }
+                Rectangle { }
+            }
+        }
+    }
+}
+
+component SectionTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <int> focus-request;
+    out property <bool> focused: fs.has-focus;
+    callback clicked;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { root.clicked(); }
+    forward-focus: fs;
+    changed focus-request => {
+        if (!Adapt.compact && self.selected && !self.focused) { self.focus(); }
+    }
+    height: 46px;
+    border-radius: 8px;
+    background: root.selected ? Theme.raised : touch.has-hover ? Theme.surface : transparent;
+    Text {
+        x: 16px;
+        text: root.text;
+        color: root.selected ? Theme.strong : Theme.muted;
+        font-family: Theme.body;
+        font-weight: root.selected ? 600 : 400;
+        font-size: 16px;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        x: 0;
+        width: 3px;
+        y: 12px;
+        height: parent.height - 24px;
+        border-radius: 1.5px;
+        background: root.selected ? Theme.accent : transparent;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            fs.focus();
+            root.clicked();
+        }
+    }
+    fs := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " " || event.text == Key.RightArrow) {
+                if (!event.repeat || event.text == Key.RightArrow) { root.clicked(); }
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: fs.has-focus;
+        gap: 2px;
+        corner: 8px;
+    }
+}
+
+component SettingRow inherits FocusScope {
+    in property <SettingItem> item;
+    in property <int> focus-request;
+    in property <bool> focus-target;
+    private property <bool> control-focused;
+    callback step-focus;
+    callback field-focused;
+    callback set-choice(string, int);
+    callback set-flag(string, bool);
+    callback set-level(string, float);
+    callback action(string);
+
+    focus-on-tab-navigation: false;
+    function request-focus() {
+        if (root.focus-target && root.item.enabled && !root.control-focused) {
+            root.focus();
+            root.step-focus();
+        }
+    }
+    function report-focus(focused: bool) {
+        root.control-focused = focused;
+        if (focused) { root.field-focused(); }
+    }
+    init => { root.request-focus(); }
+    changed focus-request => { root.request-focus(); }
+
+    VerticalLayout {
+        if root.item.kind == SettingKind.toggle: Toggle {
+            text: root.item.label;
+            hint: root.item.hint;
+            checked: root.item.checked;
+            enabled: root.item.enabled;
+            changed focused => { root.report-focus(self.focused); }
+            toggled(value) => { root.set-flag(root.item.key, value); }
+        }
+        if root.item.kind == SettingKind.choice: FormRow {
+            label: root.item.label;
+            hint: root.item.hint;
+            Segmented {
+                label: root.item.label;
+                options: root.item.options;
+                available: root.item.available;
+                selected: root.item.selected;
+                enabled: root.item.enabled;
+                allow-left-exit: !Adapt.compact;
+                changed focused => { root.report-focus(self.focused); }
+                select(index) => { root.set-choice(root.item.key, index); }
+            }
+            Rectangle { }
+        }
+        if root.item.kind == SettingKind.picker: FormRow {
+            label: root.item.label;
+            hint: root.item.hint;
+            Picker {
+                label: root.item.label;
+                options: root.item.options;
+                selected: root.item.selected;
+                enabled: root.item.enabled;
+                allow-left-exit: !Adapt.compact;
+                changed focused => { root.report-focus(self.focused); }
+                select(index) => { root.set-choice(root.item.key, index); }
+            }
+            Rectangle { }
+        }
+        if root.item.kind == SettingKind.slider: FormRow {
+            label: root.item.label;
+            hint: root.item.hint;
+            Slider {
+                label: root.item.label;
+                value: root.item.value;
+                value-text: root.item.value-text;
+                enabled: root.item.enabled;
+                allow-left-exit: !Adapt.compact;
+                changed focused => { root.report-focus(self.focused); }
+                changed-value(value) => { root.set-level(root.item.key, value); }
+            }
+            Text {
+                min-width: 80px;
+                text: root.item.value-text;
+                color: #D6D2CA;
+                font-family: Theme.body;
+                font-size: 15px;
+                vertical-alignment: center;
+            }
+        }
+        if root.item.kind == SettingKind.button: HorizontalLayout {
+            alignment: start;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            Button {
+                text: root.item.label;
+                primary: root.item.checked;
+                enabled: root.item.enabled;
+                changed focused => { root.report-focus(self.focused); }
+                clicked => { root.action(root.item.key); }
+            }
+        }
+        if root.item.kind == SettingKind.note: Caption {
+            text: root.item.label;
+        }
+    }
+}
+
+// Settings described by the platform: sections on the left, their items on the right.
+export component SettingsPage inherits FocusScope {
+    focus-on-tab-navigation: false;
+    in property <[SettingSection]> sections;
+    in property <int> epoch;
+    // False while the page is on its way out. A page switch bumps the epoch in the same tick,
+    // and the outgoing page must not take the focus back from the incoming one.
+    in property <bool> current: true;
+    in-out property <int> section;
+    in-out property <string> field-section;
+    in-out property <string> field-key;
+    in property <int> restore-epoch;
+    in property <string> restore-field;
+    private property <int> field-request;
+    private property <string> field-target;
+    private property <int> tab-request;
+    private property <bool> compact: Adapt.compact;
+    callback set-choice(string, int);
+    callback set-flag(string, bool);
+    callback set-level(string, float);
+    callback action(string);
+    callback back();
+    callback step-focus;
+    in property <[string]> titles;
+
+    function focus-tab() {
+        root.field-key = "";
+        root.field-target = "";
+        root.tab-request += 1;
+    }
+    function focus-field(key: string) {
+        if (key == "") {
+            root.focus-tab();
+            return;
+        }
+        root.field-target = key;
+        root.field-request += 1;
+    }
+    function select-tab(index: int) {
+        root.section = index;
+        root.focus-field(root.sections[index].first-field);
+    }
+
+    // The page opens on the list of sections: the selected tab, or the section picker of the
+    // compact layout. Either may not exist yet, so each also takes the focus when it is created.
+    // Until then, and when there is no section at all, the page holds the focus itself, so that
+    // keys still reach the window.
+    function focus-sections() {
+        root.focus();
+        root.focus-tab();
+    }
+    init => {
+        if (!Adapt.compact) {
+            root.focus-sections();
+        }
+    }
+    changed epoch => {
+        if (root.current && !Adapt.compact) {
+            root.focus-sections();
+        }
+    }
+    changed restore-epoch => {
+        if (root.current && root.field-key != "") {
+            root.focus-field(root.restore-field);
+        }
+    }
+    changed compact => {
+        if (root.current && root.field-key == "") {
+            root.focus-sections();
+        }
+    }
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            root.back();
+            return accept;
+        }
+        if (root.current && !Adapt.compact && event.text == Key.LeftArrow && root.field-key != "") {
+            root.focus-tab();
+            return accept;
+        }
+        return reject;
+    }
+
+    HorizontalLayout {
+        padding-left: Adapt.gutter;
+        padding-right: Adapt.gutter;
+        padding-top: Adapt.top + 24px;
+        spacing: Adapt.compact ? 0px : 48px;
+
+        VerticalLayout {
+            visible: !Adapt.compact;
+            width: Adapt.compact ? 0px : 240px;
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: @tr("НАСТРОЙКИ");
+                color: Theme.strong;
+                font-family: Theme.display;
+                font-weight: 700;
+                font-size: 48px;
+            }
+            Rectangle { height: 12px; }
+            for entry[index] in root.sections: SectionTab {
+                init => {
+                    if (root.current && root.field-key == "" && !Adapt.compact && self.selected) { self.focus(); }
+                }
+                text: entry.title;
+                selected: root.section == index;
+                focus-request: root.tab-request;
+                changed focused => { if (self.focused) { root.field-key = ""; } }
+                clicked => { root.select-tab(index); }
+            }
+        }
+
+        RevealFlickable {
+            content-height: content.preferred-height;
+            content := VerticalLayout {
+                padding-bottom: 120px;
+                spacing: 4px;
+                alignment: start;
+                if Adapt.compact: VerticalLayout {
+                    spacing: 12px;
+                    padding-bottom: 8px;
+                    Text {
+                        text: @tr("НАСТРОЙКИ");
+                        color: Theme.strong;
+                        font-family: Theme.display;
+                        font-weight: 700;
+                        font-size: 36px;
+                    }
+                    Picker {
+                        init => {
+                            if (root.current && root.field-key == "") { self.focus(); }
+                        }
+                        property <int> focus-request: root.tab-request;
+                        label: @tr("Раздел");
+                        options: root.titles;
+                        selected: root.section;
+                        changed focus-request => { if (!self.focused) { self.focus(); } }
+                        changed focused => { if (self.focused) { root.field-key = ""; } }
+                        select(index) => { root.select-tab(index); }
+                    }
+                }
+                for entry[index] in root.sections: VerticalLayout {
+                    spacing: 4px;
+                    if index == root.section: SectionTitle {
+                        text: entry.title;
+                    }
+                    if index == root.section: VerticalLayout {
+                        for item in entry.items: SettingRow {
+                            item: item;
+                            focus-request: root.field-request;
+                            focus-target: root.current && index == root.section && item.key != "" && item.key == root.field-target;
+                            step-focus => { root.step-focus(); }
+                            field-focused => {
+                                root.field-section = entry.id;
+                                root.field-key = item.key;
+                            }
+                            set-choice(key, value) => { root.set-choice(key, value); }
+                            set-flag(key, value) => { root.set-flag(key, value); }
+                            set-level(key, value) => { root.set-level(key, value); }
+                            action(key) => { root.action(key); }
+                        }
+                    }
+                    if index == root.section && entry.about: HorizontalLayout {
+                        alignment: start;
+                        padding-top: 12px;
+                        AboutSlint {
+                            preferred-width: 320px;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

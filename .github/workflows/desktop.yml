@@ -1,0 +1,63 @@
+name: Desktop
+# Every pull request and every push to main; packages are built and uploaded outside
+# pull requests. Also from the Actions tab or `gh workflow run`.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/desktop-v')) && '["windows-2025", "macos-15"]' || '["windows-2025"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup component add rustfmt clippy
+      - run: python -B -m unittest discover -s scripts/tests -v
+        if: runner.os == 'Windows'
+      - name: Check Windows client
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          . ./scripts/env.ps1
+          cargo clippy -p rustylight -p rustylight-launcher --locked --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p rustylight -p rustylight-launcher --locked
+      - name: Check macOS client
+        if: runner.os == 'macOS'
+        run: |
+          cargo clippy -p rustylight -p rustylight-launcher --locked --all-targets -- -D warnings
+          cargo test -p rustylight -p rustylight-launcher --locked
+      - name: Build and unpack per-user MSI
+        if: github.event_name != 'pull_request' && runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-windows.ps1
+      - name: Build and verify arm64 application and disk image
+        if: github.event_name != 'pull_request' && runner.os == 'macOS'
+        run: bash scripts/package-macos.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'pull_request'
+        with:
+          name: Rustylight-${{ runner.os }}
+          path: target/package/*
+          if-no-files-found: error

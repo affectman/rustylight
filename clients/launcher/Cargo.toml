@@ -1,0 +1,44 @@
+[package]
+name = "rustylight-launcher"
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+# One launcher for every client: Slint UI, wall of hosts and apps, pairing, settings pages.
+# Platforms plug in storage, session start and settings through the `Host` and `Front` traits.
+
+[dependencies]
+anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+log = "0.4"
+rand = "0.9"
+qrcode = { version = "0.14", default-features = false }
+rustylight-app = { path = "../../core/app", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The interface language of a first start. Slint already depends on it.
+sys-locale = "0.3"
+
+# Slint is used under its GPL-3.0-only option, like Rustylight itself; the About section keeps
+# the AboutSlint attribution.
+# Desktop: Slint's own winit window.
+[target.'cfg(not(any(target_os = "android", all(target_os = "linux", target_arch = "arm"))))'.dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "unstable-winit-030"] }
+
+# LG webOS (32-bit ARM Linux): the TV app installs its own Slint platform on SDL2-webOS, since
+# the webOS compositor speaks its own shell protocol, not the desktop ones winit knows.
+[target.'cfg(all(target_os = "linux", target_arch = "arm"))'.dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06", "renderer-femtovg", "accessibility"] }
+
+[dev-dependencies]
+i-slint-backend-testing = "1.19.1"
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[lints]
+workspace = true

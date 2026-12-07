@@ -1,0 +1,62 @@
+fn main() {
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
+    match os.as_str() {
+        "windows" => {
+            println!("cargo:rerun-if-changed=native/windows.cpp");
+            cc::Build::new()
+                .cpp(true)
+                .file("native/windows.cpp")
+                .flag_if_supported("/std:c++17")
+                .compile("rustylight_video");
+            for lib in [
+                "mfplat", "mfuuid", "mf", "ole32", "d3d11", "dxgi", "user32", "uuid", "gdi32",
+                "comctl32", "d2d1", "dwrite",
+            ] {
+                println!("cargo:rustc-link-lib={lib}");
+            }
+            // Per-monitor DPI awareness for the launcher, the --viewer process and the CLI.
+            let manifest = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap())
+                .join("packaging/windows/rustylight.manifest");
+            println!("cargo:rerun-if-changed={}", manifest.display());
+            if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+                println!("cargo:rustc-link-arg-bins=/MANIFEST:EMBED");
+                println!(
+                    "cargo:rustc-link-arg-bins=/MANIFESTINPUT:{}",
+                    manifest.display()
+                );
+            }
+            // The family mark on a graphite tile, rendered by rustyshine/scripts/render-mark.py.
+            println!("cargo:rerun-if-changed=packaging/windows/rustylight.rc");
+            println!("cargo:rerun-if-changed=packaging/windows/rustylight.ico");
+            embed_resource::compile("packaging/windows/rustylight.rc", embed_resource::NONE)
+                .manifest_optional()
+                .expect("Failed to embed the Rustylight application icon");
+        }
+        "macos" => {
+            println!("cargo:rerun-if-changed=native/macos.mm");
+            println!("cargo:rerun-if-changed=native/av1_config.hpp");
+            println!("cargo:rerun-if-changed=native/frame_pacer.hpp");
+            println!("cargo:rerun-if-changed=native/video_color.hpp");
+            cc::Build::new()
+                .cpp(true)
+                .file("native/macos.mm")
+                .flag("-std=c++17")
+                .flag("-fobjc-arc")
+                .compile("rustylight_video");
+            for framework in [
+                "VideoToolbox",
+                "CoreVideo",
+                "CoreMedia",
+                "CoreImage",
+                "CoreGraphics",
+                "Metal",
+                "QuartzCore",
+                "AppKit",
+                "Foundation",
+            ] {
+                println!("cargo:rustc-link-lib=framework={framework}");
+            }
+        }
+        _ => {}
+    }
+}

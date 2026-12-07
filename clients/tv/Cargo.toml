@@ -1,0 +1,24 @@
+[package]
+name = "rustylight-tv"
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+# What every TV client shares, whatever draws it and decodes for it: the stream settings of a
+# TV and their pages, the files the app keeps, the remote control, and one session from the
+# start on the host to the end. LG webOS uses it today; Samsung Tizen is next.
+
+[dependencies]
+anyhow = "1"
+log = "0.4"
+rustylight-app = { path = "../../core/app", default-features = false }
+rustylight-launcher = { path = "../launcher" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

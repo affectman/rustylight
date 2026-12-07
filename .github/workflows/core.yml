@@ -1,0 +1,70 @@
+name: Core
+# Every pull request and every push to main; also from the Actions tab or `gh workflow run`.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  commit-language:
+    # Commit messages and the pull request title are written in English (CONTRIBUTING.md).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/check-commit-language.py --range "$BASE..$HEAD" --text "$TITLE"
+
+  core:
+    # Shared protocol crates build on Linux, the cheapest runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -p rustylight-host -p rustylight-stream -p rustylight-app -- -D warnings
+      - run: cargo test --locked -p rustylight-host -p rustylight-stream -p rustylight-app
+
+  interop:
+    # The loopback run against the paired Rustyshine release takes a Windows runner for
+    # about half an hour, so it runs for main only.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check out the paired Rustyshine release for loopback tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: affectman/rustyshine
+          ref: v1.5.0
+          path: target/reference-host
+          persist-credentials: false
+      - name: Exercise pairing, input, media and resume in both transport modes
+        shell: pwsh
+        run: |
+          . ./scripts/env.ps1
+          ./core/host/tests/interop/run.ps1 -Rustyshine ./target/reference-host -BinaryClipboard

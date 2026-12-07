@@ -1,0 +1,8 @@
+/target/
+.gradle/
+**/build/
+**/local.properties
+*.user
+/.idea/
+.DS_Store
+/.impeccable/

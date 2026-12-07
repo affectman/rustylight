@@ -1,0 +1,28 @@
+[package]
+name = "rustylight-stream"
+version = "1.5.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+[features]
+# Drops received video packets on purpose for loss tests (RUSTYLIGHT_FAULT_LOSS).
+fault-injection = []
+
+[dependencies]
+anyhow = "1"
+aes = "0.8"
+cbc = "0.1"
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+socket2 = "0.6"
+url = "2.5"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+[target.'cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))'.dependencies]
+libc = "0.2"
+
+[lints]
+workspace = true

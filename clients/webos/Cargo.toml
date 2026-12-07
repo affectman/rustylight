@@ -1,0 +1,34 @@
+[package]
+name = "rustylight-webos"
+edition.workspace = true
+version.workspace = true
+publish = false
+license.workspace = true
+
+# The LG webOS TV app: the shared launcher and one session in a single SDL2-webOS window,
+# video and sound through LG's NDL DirectMedia. Only an armv7 webOS build has the app; on
+# other targets the crate builds a stub, so the workspace checks pass on any machine.
+
+[[bin]]
+name = "rustylight-webos"
+path = "src/main.rs"
+
+[target.'cfg(all(target_os = "linux", target_arch = "arm"))'.dependencies]
+anyhow = "1"
+log = "0.4"
+rustylight-app = { path = "../../core/app" }
+rustylight-launcher = { path = "../launcher" }
+rustylight-tv = { path = "../tv" }
+serde_json = "1"
+libc = "0.2"
+opus = "0.4"
+rustylight-player-kit = { path = "../player-kit" }
+# SDL2-webOS, linked from the toolbox (scripts/release/webos) and shipped in the IPK.
+sdl2 = { version = "0.39", default-features = false }
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg"] }
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[lints]
+workspace = true

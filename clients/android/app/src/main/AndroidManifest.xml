@@ -1,0 +1,64 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="${applicationId}.permission.USB_RESULT" android:protectionLevel="signature"/>
+    <uses-permission android:name="${applicationId}.permission.USB_RESULT"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <uses-permission android:name="android.permission.CAPTURE_KEYBOARD"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- The low-latency Wi-Fi lock held while a stream runs. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
+    <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
+    <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <queries>
+        <intent>
+            <action android:name="android.media.tv.action.REQUEST_CHANNEL_BROWSABLE"/>
+        </intent>
+    </queries>
+    <application android:label="Rustylight" android:allowBackup="false" android:icon="@drawable/ic_launcher"
+        android:banner="@drawable/tv_banner"
+        android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- Shared Slint launcher (clients/launcher) running as android_main of the Rust library. -->
+        <activity android:name=".LauncherActivity" android:exported="true"
+            android:banner="@drawable/tv_banner"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
+            <!-- stateAlwaysHidden: the window looks like a text editor to Android (Slint's text
+                 input), so opening the launcher would pop up the TV keyboard and route the remote
+                 to it. A focused text field still shows the keyboard explicitly. -->
+            <meta-data android:name="android.app.lib_name" android:value="rustylight_android"/>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Keep the component name used by installed home screen and Android TV shortcuts. -->
+        <activity android:name=".StreamActivity" android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay"/>
+        <!-- Its own task: relaunching the singleTask launcher from the icon, the TV row or a channel
+             clears only the launcher's task and no longer destroys a running stream. -->
+        <activity android:name=".PlayerActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.player"
+            android:autoRemoveFromRecents="true"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"/>
+    </application>
+</manifest>

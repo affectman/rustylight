@@ -1,0 +1,32 @@
+[package]
+name = "rustylight-android"
+version = "1.5.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+[build-dependencies]
+cc = "1"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow = "1"
+getrandom = "0.4"
+hex = "0.4"
+jni = "0.21"
+opus = "0.4"
+rustylight-app = { path = "../../../core/app" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = { version = "0.15", default-features = false }
+libc = "0.2"
+log = "0.4"
+ndk-sys = { version = "0.6", features = ["audio", "media"] }
+rustylight-launcher = { path = "../../launcher" }
+
+[lints]
+workspace = true

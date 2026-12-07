@@ -1,0 +1,198 @@
+name: Android
+# Pull requests that touch the Android client or the code it builds, and manual runs
+# from the Actions tab or `gh workflow run`.
+on:
+  pull_request:
+    paths:
+      - clients/android/**
+      - clients/launcher/**
+      - clients/player-kit/**
+      - core/**
+      - Cargo.lock
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      unsigned-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Prepare local SDK, NDK and Rust target
+        run: |
+          rustup component add clippy
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - name: Format and host tests of the JNI crate
+        run: |
+          rustup component add rustfmt
+          cargo fmt --all -- --check
+          cargo test --locked -p rustylight-android
+      - name: Clippy for Android arm64
+        run: |
+          export ANDROID_NDK="$ANDROID_NDK_HOME"
+          tools="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$tools/aarch64-linux-android29-clang"
+          export CXX_aarch64_linux_android="$tools/aarch64-linux-android29-clang++"
+          export AR_aarch64_linux_android="$tools/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          cargo clippy --locked --release --target aarch64-linux-android -p rustylight-android -- -D warnings
+      - name: Test Android app and stage one APK per ABI
+        run: |
+          set -euo pipefail
+          gradle_args=()
+          if [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then
+            gradle_args+=(-Prustylight.unsignedPreview=true)
+          fi
+
+          bash clients/android/gradlew -p clients/android --no-daemon "${gradle_args[@]}" :app:testDebugUnitTest :app:assemblePreview
+          built=clients/android/app/build/outputs/apk/preview
+          if [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then
+            mkdir -p target/android-unsigned
+            for abi in arm64-v8a armeabi-v7a x86_64; do
+              cp "$built/app-$abi-preview-unsigned.apk" "target/android-unsigned/Rustylight-android-$abi-unsigned.apk"
+            done
+            exit 0
+          fi
+
+          mkdir -p target/package
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="Rustylight-android-$abi-preview.apk"
+            cp "$built/app-$abi-preview.apk" "target/package/$apk"
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "target/package/$apk"
+          done
+          cd target/package
+          sha256sum Rustylight-android-*.apk > Rustylight-android-preview.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
+        with:
+          name: Rustylight-Android
+          path: |
+            target/package/Rustylight-android-*-preview.apk
+            target/package/Rustylight-android-preview.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        id: upload-unsigned
+        with:
+          name: Rustylight-Android-unsigned
+          path: target/android-unsigned/Rustylight-android-*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 2
+
+  sign-android:
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    needs: android
+    environment: android-signing
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # This runner never checks out or builds the tagged sources.
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Prepare Android SDK build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+      - name: Require the unsigned artifact from the build job
+        env:
+          UNSIGNED_ARTIFACT_ID: ${{ needs.android.outputs.unsigned-artifact-id }}
+        run: '[[ "$UNSIGNED_ARTIFACT_ID" =~ ^[0-9]+$ ]]'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.android.outputs.unsigned-artifact-id }}
+          path: ${{ runner.temp }}/android-unsigned
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Validate and align the unsigned APKs
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          source_dir="$RUNNER_TEMP/android-unsigned"
+          shopt -s nullglob dotglob
+          entries=("$source_dir"/*)
+          [[ ${#entries[@]} == 3 ]]
+          mkdir "$RUNNER_TEMP/android-aligned"
+
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="$source_dir/Rustylight-android-$abi-unsigned.apk"
+            [[ -f "$apk" && ! -L "$apk" ]]
+            if "$tools/apksigner" verify "$apk" > /dev/null 2>&1; then
+              echo "The APK for $abi is already signed." >&2
+              exit 1
+            fi
+            "$tools/zipalign" -P 16 4 "$apk" "$RUNNER_TEMP/android-aligned/Rustylight-android-$abi.apk"
+          done
+      - name: Sign from the protected environment
+        env:
+          RUSTYLIGHT_ANDROID_KEYSTORE_BASE64: ${{ secrets.RUSTYLIGHT_ANDROID_KEYSTORE_BASE64 }}
+          RUSTYLIGHT_ANDROID_STORE_PASSWORD: ${{ secrets.RUSTYLIGHT_ANDROID_STORE_PASSWORD }}
+          RUSTYLIGHT_ANDROID_KEY_ALIAS: ${{ secrets.RUSTYLIGHT_ANDROID_KEY_ALIAS }}
+          RUSTYLIGHT_ANDROID_KEY_PASSWORD: ${{ secrets.RUSTYLIGHT_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${RUSTYLIGHT_ANDROID_KEYSTORE_BASE64:?Missing Android release keystore}"
+          : "${RUSTYLIGHT_ANDROID_STORE_PASSWORD:?Missing Android keystore password}"
+          : "${RUSTYLIGHT_ANDROID_KEY_ALIAS:?Missing Android signing key alias}"
+          : "${RUSTYLIGHT_ANDROID_KEY_PASSWORD:?Missing Android signing key password}"
+          umask 077
+          keystore="$(mktemp "$RUNNER_TEMP/rustylight-signing.XXXXXXXX")"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$RUSTYLIGHT_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset RUSTYLIGHT_ANDROID_KEYSTORE_BASE64
+
+          mkdir -p target/package
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+              --ks "$keystore" --ks-key-alias "$RUSTYLIGHT_ANDROID_KEY_ALIAS" \
+              --ks-pass env:RUSTYLIGHT_ANDROID_STORE_PASSWORD \
+              --key-pass env:RUSTYLIGHT_ANDROID_KEY_PASSWORD \
+              --v4-signing-enabled false \
+              --out "target/package/Rustylight-android-$abi-preview.apk" \
+              "$RUNNER_TEMP/android-aligned/Rustylight-android-$abi.apk"
+          done
+      - name: Verify the alignment and exact signer, then checksum APKs
+        env:
+          RUSTYLIGHT_ANDROID_CERT_SHA256: ${{ vars.RUSTYLIGHT_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          expected="${RUSTYLIGHT_ANDROID_CERT_SHA256//:/}"
+          expected="${expected,,}"
+          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Set RUSTYLIGHT_ANDROID_CERT_SHA256 in the android-signing environment." >&2
+            exit 1
+          fi
+
+          cd target/package
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="Rustylight-android-$abi-preview.apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            certificates="$("$tools/apksigner" verify --verbose --print-certs "$apk")"
+            actual="$(awk -F': ' '/^(V[1-4](\.[0-9]+)? Signer( #[0-9]+)?: |Signer #[0-9]+ )certificate SHA-256 digest: / { print tolower($NF) }' <<< "$certificates" | sort -u)"
+            if ! grep -Fxq 'Number of signers: 1' <<< "$certificates" || [[ "$actual" != "$expected" ]]; then
+              echo "The APK for $abi does not have the expected single signer." >&2
+              exit 1
+            fi
+          done
+          sha256sum Rustylight-android-*.apk > Rustylight-android-preview.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Rustylight-Android
+          path: |
+            target/package/Rustylight-android-*-preview.apk
+            target/package/Rustylight-android-preview.sha256
+          if-no-files-found: error

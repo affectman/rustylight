@@ -1,0 +1,2 @@
+# Functions longer than this are split; the few that remain carry #[expect] with a reason.
+too-many-lines-threshold = 150

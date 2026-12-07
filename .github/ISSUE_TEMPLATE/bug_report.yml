@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in the client does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please write in English if you can; another language is fine too.
+        Do not attach the client profile or keystores: they contain the client's key.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Rustylight version
+      description: Settings → About.
+      placeholder: Rustylight 1.5.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Client platform
+      options:
+        - Windows 11
+        - macOS on Apple Silicon
+        - Android phone or tablet
+        - Android TV
+        - LG webOS TV
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system version
+      placeholder: Nvidia Shield TV Pro, Android 11
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      placeholder: Rustyshine 1.5.0 on Windows 11 with an RTX 3080 Ti, or Sunshine 2025.x
+    validations:
+      required: true
+  - type: input
+    id: stream
+    attributes:
+      label: Stream profile
+      description: Resolution, frame rate, codec, HDR.
+      placeholder: 1920×1080 at 60 FPS, H.264, SDR
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: report
+    attributes:
+      label: Session report or log
+      description: Turn on Settings → Diagnostics → Save session metrics to a file, reproduce the problem, and attach the `rustylight-*.jsonl` file. It holds no keys, host address or input.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues.
+          required: true

@@ -1,0 +1,50 @@
+[package]
+name = "rustylight"
+default-run = "rustylight"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rustylight-cli"
+path = "src/cli_entry.rs"
+
+[dependencies]
+anyhow = "1"
+env_logger = { version = "0.11", default-features = false }
+rustylight-app = { path = "../../core/app" }
+rustylight-launcher = { path = "../launcher" }
+rustylight-player-kit = { path = "../player-kit" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+sdl2 = { version = "0.39", features = ["bundled", "static-link", "raw-window-handle", "hidapi"] }
+raw-window-handle = "0.6"
+opus = "0.4"
+rand = "0.9"
+dirs = "6"
+tempfile = "3"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+semver = "1"
+tokio = { version = "1.54", features = ["io-util", "net", "rt", "sync", "time"] }
+url = "2.5"
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+arboard = "3.7"
+# The TaskDialog backend shows custom button labels; the manifest loads Common Controls 6.
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography","Win32_System_Memory","Win32_Foundation","Win32_NetworkManagement_WiFi","Win32_System_Console","Win32_System_LibraryLoader","Win32_System_DataExchange","Win32_System_Threading","Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+
+[build-dependencies]
+cc = "1"
+# The application icon of rustylight.exe (packaging/windows/rustylight.rc).
+embed-resource = "3"
+
+[lints]
+workspace = true
