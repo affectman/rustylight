@@ -82,3 +82,5 @@ Rustylight — клиент GameStream для удалённого рабоче�
 ## Лицензия
 
 Rustylight — свободная программа под лицензией [GNU General Public License v3.0 only](LICENSE). Сторонние компоненты перечислены в [THIRD-PARTY.md](THIRD-PARTY.md). Rustylight — независимый проект, не связанный с NVIDIA, проектом Moonlight и проектом Sunshine.
+
+Как подписываются выпуски, кто подтверждает подпись и что программы передают по сети — [Политика подписи кода](https://affectman.github.io/rustyshine/ru/about/code-signing/) (Code signing policy).
