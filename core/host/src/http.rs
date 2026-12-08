@@ -135,8 +135,18 @@ pub(crate) struct Connection<'a> {
     live: Live<'a>,
     /// Longest silence of the peer: a stalled transfer fails, a slow launch does not.
     stall: Option<Duration>,
+    /// A clipboard or file transfer: when it started and the bytes it has moved. Every
+    /// byte moves the deadline (`transfer_deadline`).
+    transfer: Option<(Instant, u64)>,
 }
 impl Connection<'_> {
+    fn moved(&mut self, count: usize) {
+        if let Some((start, bytes)) = &mut self.transfer {
+            *bytes += count as u64;
+            self.deadline = transfer_deadline(*start, *bytes);
+        }
+    }
+
     fn wait(&self, since: Instant) -> std::io::Result<Duration> {
         if !self.live.check() {
             return Err(ErrorKind::ConnectionAborted.into());
@@ -166,6 +176,10 @@ impl Read for Connection<'_> {
                 Err(error)
                     if self.live.polled()
                         && matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                Ok(count) => {
+                    self.moved(count);
+                    return Ok(count);
+                }
                 result => return result,
             }
         }
@@ -186,7 +200,9 @@ impl Write for Connection<'_> {
             .filter(|d| !d.is_zero())
             .ok_or_else(|| std::io::Error::from(ErrorKind::TimedOut))?;
         self.socket.set_write_timeout(Some(remaining))?;
-        self.socket.write(buf)
+        let count = self.socket.write(buf)?;
+        self.moved(count);
+        Ok(count)
     }
     fn flush(&mut self) -> std::io::Result<()> {
         self.socket.flush()
@@ -261,6 +277,7 @@ fn request(
         deadline: now + timeout,
         live,
         stall: None,
+        transfer: None,
     };
     let mut query = form_urlencoded::Serializer::new(String::new());
     query.append_pair("uniqueid", id);
@@ -356,20 +373,46 @@ fn connect_any(
     Err(last_error.or_else(|| (!endpoints.is_empty()).then(|| ErrorKind::TimedOut.into())))
 }
 
+/// A transfer has this long plus one second for every `TRANSFER_MIN_RATE` bytes it has moved,
+/// as on the host. A link the stream itself works on (about 1 Mbit/s and up) finishes the
+/// largest file, however long that takes.
+const TRANSFER_GRACE: Duration = Duration::from_secs(30);
+const TRANSFER_MIN_RATE: f64 = (128 * 1024) as f64;
+
+/// When a transfer that started at `start` and has moved `bytes` runs out of time.
+fn transfer_deadline(start: Instant, bytes: u64) -> Instant {
+    start + TRANSFER_GRACE + Duration::from_secs_f64(bytes as f64 / TRANSFER_MIN_RATE)
+}
+
+/// How long a connection to the host may take.
+#[derive(Clone, Copy)]
+pub(crate) enum Budget {
+    /// A short exchange: this long in all.
+    Fixed(Duration),
+    /// Clipboard or file data: the time grows with the bytes moved.
+    Transfer,
+}
+
 /// A connection for clipboard and file transfers: cancelled with the stream, and failed when the
 /// host sends nothing for 8 s.
 pub(crate) fn connect_peer(
     peer: SocketAddr,
-    timeout: Duration,
+    budget: Budget,
     live: Arc<dyn Fn() -> bool + Send + Sync>,
 ) -> Result<Connection<'static>> {
-    let deadline = Instant::now() + timeout;
-    let socket = TcpStream::connect_timeout(&peer, timeout.min(Duration::from_secs(4)))?;
+    let start = Instant::now();
+    let (deadline, transfer) = match budget {
+        Budget::Fixed(timeout) => (start + timeout, None),
+        Budget::Transfer => (transfer_deadline(start, 0), Some((start, 0))),
+    };
+    let connect = deadline.saturating_duration_since(start);
+    let socket = TcpStream::connect_timeout(&peer, connect.min(Duration::from_secs(4)))?;
     Ok(Connection {
         socket,
         deadline,
         live: Live::Shared(live),
         stall: Some(Duration::from_secs(8)),
+        transfer,
     })
 }
 
@@ -494,6 +537,25 @@ fn endpoints_within(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_transfer_deadline_grows_with_the_bytes_moved() {
+        let start = Instant::now();
+        // The largest file over a 1.5 Mbit/s link: the deadline stays ahead all the way.
+        let link = 1_500_000 / 8;
+        for bytes in (0..=crate::clipboard::FILE_LIMIT).step_by(1 << 20) {
+            let now = start + Duration::from_secs_f64(bytes as f64 / f64::from(link));
+            assert!(now < transfer_deadline(start, bytes), "{bytes} bytes");
+        }
+        // A host that trickles 64 KiB a second runs out of time after a minute.
+        let trickle = 64 * 1024;
+        let expires = (0..)
+            .find(|&second: &u64| {
+                start + Duration::from_secs(second) >= transfer_deadline(start, second * trickle)
+            })
+            .unwrap();
+        assert_eq!(expires, 60);
+    }
 
     #[test]
     fn a_silent_first_address_does_not_hold_up_the_next() -> std::io::Result<()> {

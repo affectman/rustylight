@@ -14,8 +14,7 @@ use crate::{Address, Host, HostError, http};
 const OFFERS: &str = "/rustylight/clipboard/v1/offers";
 const DATA: &str = "/rustylight/clipboard/v1/data";
 const JSON_LIMIT: u64 = 32 * 1024;
-const CONTROL_TIMEOUT: Duration = Duration::from_secs(8);
-const DATA_TIMEOUT: Duration = Duration::from_secs(300);
+const CONTROL: http::Budget = http::Budget::Fixed(Duration::from_secs(8));
 const CHUNK: usize = 64 * 1024;
 const RATE: f64 = (2 * 1024 * 1024) as f64;
 pub const PNG_LIMIT: u64 = 32 * 1024 * 1024;
@@ -250,21 +249,21 @@ impl ClipboardChannel {
 
     fn connect(
         &self,
-        timeout: Duration,
+        budget: http::Budget,
     ) -> Result<rustls::StreamOwned<rustls::ClientConnection, http::Connection<'static>>> {
         ensure!(self.is_live(), "Сеанс обмена буфером закрыт");
-        let connection = http::connect_peer(self.peer, timeout, self.live.clone())?;
+        let connection = http::connect_peer(self.peer, budget, self.live.clone())?;
         http::open_tls(&self.address, &self.tls, connection)
     }
 
     fn exchange<T>(
         &self,
-        timeout: Duration,
+        budget: http::Budget,
         run: impl FnOnce(
             BufReader<rustls::StreamOwned<rustls::ClientConnection, http::Connection<'static>>>,
         ) -> Result<T>,
     ) -> Result<T> {
-        let connection = self.connect(timeout)?;
+        let connection = self.connect(budget)?;
         http::map_tls_error(run(BufReader::new(connection)))
     }
 
@@ -293,7 +292,7 @@ impl ClipboardChannel {
     }
 
     pub fn offers(&self) -> Result<Vec<ClipboardOffer>> {
-        self.exchange(CONTROL_TIMEOUT, |mut io| {
+        self.exchange(CONTROL, |mut io| {
             self.header(io.get_mut(), "GET", OFFERS, None, false)?;
             io.get_mut().flush()?;
             let reply = Reply::read(&mut io)?;
@@ -306,7 +305,7 @@ impl ClipboardChannel {
     pub fn offer(&self, kind: ClipboardKind, name: &str, size: u64) -> Result<String> {
         validate_offer(kind, name, size)?;
         let json = serde_json::to_vec(&OfferRequest { kind, name, size })?;
-        self.exchange(CONTROL_TIMEOUT, |mut io| {
+        self.exchange(CONTROL, |mut io| {
             self.header(
                 io.get_mut(),
                 "POST",
@@ -326,7 +325,7 @@ impl ClipboardChannel {
 
     pub fn reject(&self, id: &str) -> Result<()> {
         ensure!(valid_id(id), "Invalid clipboard offer ID");
-        self.exchange(CONTROL_TIMEOUT, |mut io| {
+        self.exchange(CONTROL, |mut io| {
             self.header(
                 io.get_mut(),
                 "DELETE",
@@ -352,7 +351,7 @@ impl ClipboardChannel {
                 && offer.status == ClipboardStatus::Approved,
             "Хост ещё не подтвердил получение"
         );
-        self.exchange(DATA_TIMEOUT, |mut io| {
+        self.exchange(http::Budget::Transfer, |mut io| {
             self.header(
                 io.get_mut(),
                 "POST",
@@ -378,7 +377,7 @@ impl ClipboardChannel {
             offer.direction == ClipboardDirection::Download,
             "Вложение недоступно для скачивания"
         );
-        self.exchange(DATA_TIMEOUT, |mut io| {
+        self.exchange(http::Budget::Transfer, |mut io| {
             self.header(
                 io.get_mut(),
                 "GET",
