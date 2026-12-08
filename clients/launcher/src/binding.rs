@@ -540,6 +540,14 @@ pub fn run(config: Config) -> Result<()> {
         }
     });
 
+    // The first rendered frame: the window is up and takes keys. The Android TV smoke test
+    // waits for this line; keys sent earlier reach a window that is not ready yet.
+    let first_frame = std::sync::Once::new();
+    let _ = ui.window().set_rendering_notifier(move |state, _| {
+        if matches!(state, slint::RenderingState::AfterRendering) {
+            first_frame.call_once(|| log::info!("Launcher ready"));
+        }
+    });
     ui.run()?;
     if let Some(shared) = SHARED.with(|slot| slot.borrow_mut().take()) {
         finish_saving(&shared);
