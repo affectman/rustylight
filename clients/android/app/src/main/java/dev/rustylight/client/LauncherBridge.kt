@@ -300,7 +300,10 @@ internal object LauncherBridge {
                 }
             }
         } else {
-            activity.runOnUiThread { pinShortcut(activity, token, title) }
+            // ShortcutManager talks to the home screen over binder and is a @WorkerThread API.
+            // addShortcut already runs on the launcher's native thread, and a refusal reaches
+            // the launcher as an error, as with every other bridge call.
+            pinShortcut(activity, token, title)
         }
     }
 }
