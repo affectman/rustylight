@@ -4526,7 +4526,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rustylight"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -4556,7 +4556,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-android"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "android_logger",
  "anyhow",
@@ -4576,7 +4576,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-app"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "rcgen",
@@ -4589,7 +4589,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-host"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "aes",
  "anyhow",
@@ -4615,7 +4615,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-launcher"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "i-slint-backend-testing",
@@ -4633,7 +4633,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-player-kit"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "rustylight-app",
@@ -4643,7 +4643,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-stream"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "aes",
  "anyhow",
@@ -4658,7 +4658,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-tv"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "log",
@@ -4671,7 +4671,7 @@ dependencies = [
 
 [[package]]
 name = "rustylight-webos"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "libc",
