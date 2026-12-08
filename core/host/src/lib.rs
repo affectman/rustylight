@@ -13,6 +13,7 @@ pub use clipboard::{
 };
 #[cfg(feature = "discovery")]
 pub use discovery::discover;
+pub use http::tls_provider;
 #[cfg(feature = "discovery")]
 use mdns_sd::ScopedIp;
 

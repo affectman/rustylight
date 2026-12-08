@@ -1,6 +1,6 @@
 use super::{audio::*, video::*};
 use crate::extensions::FrameLog;
-use aes::cipher::{BlockEncryptMut, KeyIvInit, block_padding::Pkcs7};
+use aes::cipher::{BlockModeEncrypt, KeyIvInit, block_padding::Pkcs7};
 use ring::aead::{self, Aad, LessSafeKey, Nonce, UnboundKey};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -353,7 +353,7 @@ fn audio_packets(base: u16, key: [u8; 16], id: u32) -> Vec<Vec<u8>> {
         iv[..4].copy_from_slice(&id.wrapping_add(seq as u32).to_be_bytes());
         let mut shard = [i; 16];
         let cipher = cbc::Encryptor::<aes::Aes128>::new(&key.into(), &iv.into());
-        packet.extend(cipher.encrypt_padded_mut::<Pkcs7>(&mut shard, 1).unwrap());
+        packet.extend(cipher.encrypt_padded::<Pkcs7>(&mut shard, 1).unwrap());
         data.push(packet);
     }
     for (row, coefs) in [[0x77, 0x40, 0x38, 0x0e], [0xc7, 0xa7, 0x0d, 0x6c]]

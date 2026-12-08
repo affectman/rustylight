@@ -4563,7 +4563,7 @@ dependencies = [
  "cc",
  "getrandom 0.4.3",
  "hex",
- "jni 0.22.4",
+ "jni 0.21.1",
  "libc",
  "log",
  "ndk-sys 0.6.0+11769913",
