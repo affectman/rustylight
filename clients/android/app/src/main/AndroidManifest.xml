@@ -35,7 +35,8 @@
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
             <!-- stateAlwaysHidden: the window looks like a text editor to Android (Slint's text
                  input), so opening the launcher would pop up the TV keyboard and route the remote
-                 to it. A focused text field still shows the keyboard explicitly. -->
+                 to it. A focused text field still shows the keyboard explicitly. NativeActivity's
+                 onCreate replaces this mode, so LauncherActivity.onCreate sets it again. -->
             <meta-data android:name="android.app.lib_name" android:value="rustylight_android"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
