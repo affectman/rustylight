@@ -1,7 +1,7 @@
 //! The audio receiver: RTP packets in order, with lost ones rebuilt from the FEC shards.
 use super::video::Block;
 use crate::fec::Code;
-use aes::cipher::{BlockDecryptMut, KeyIvInit, block_padding::Pkcs7};
+use aes::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -130,7 +130,7 @@ impl AudioReceiver {
             let mut iv = [0; 16];
             iv[..4].copy_from_slice(&id.wrapping_add(seq as u32).to_be_bytes());
             let clear = cbc::Decryptor::<aes::Aes128>::new(&key.into(), &iv.into())
-                .decrypt_padded_mut::<Pkcs7>(&mut data)
+                .decrypt_padded::<Pkcs7>(&mut data)
                 .ok()?;
             let length = clear.len();
             data.truncate(length);

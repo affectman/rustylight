@@ -1,4 +1,4 @@
-use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
+use aes::cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use anyhow::{Result, anyhow, ensure};
 use ring::{rand::SystemRandom, signature};
 use rsa::{PrivateKey, pkcs8::EncodePrivateKey};

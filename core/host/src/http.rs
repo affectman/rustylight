@@ -12,7 +12,7 @@ use rustls::{
         Resumption,
         danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
     },
-    crypto::{self, ring::default_provider},
+    crypto::{self, CryptoProvider},
     pki_types::{CertificateDer, PrivatePkcs8KeyDer, ServerName, UnixTime},
 };
 use url::form_urlencoded;
@@ -20,6 +20,14 @@ use url::form_urlencoded;
 use crate::{Address, HostError, Identity};
 
 const HEADER_LIMIT: usize = 16 * 1024;
+
+/// The ring crypto provider for every TLS connection to a host. rustls 0.23.48 deprecates
+/// it for lacking post-quantum key exchange; GameStream hosts do not negotiate that, and
+/// ring keeps the Android, webOS and macOS cross builds free of aws-lc's CMake and NASM.
+#[allow(deprecated)]
+pub fn tls_provider() -> CryptoProvider {
+    crypto::ring::default_provider()
+}
 pub(crate) const BODY_LIMIT: usize = 512 * 1024;
 
 #[derive(Debug, thiserror::Error)]
@@ -56,7 +64,7 @@ impl ServerCertVerifier for PinnedCert {
             message,
             cert,
             signature,
-            &default_provider().signature_verification_algorithms,
+            &tls_provider().signature_verification_algorithms,
         )
     }
 
@@ -70,12 +78,12 @@ impl ServerCertVerifier for PinnedCert {
             message,
             cert,
             signature,
-            &default_provider().signature_verification_algorithms,
+            &tls_provider().signature_verification_algorithms,
         )
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        default_provider()
+        tls_provider()
             .signature_verification_algorithms
             .supported_schemes()
     }
@@ -83,7 +91,7 @@ impl ServerCertVerifier for PinnedCert {
 
 pub(crate) fn tls(identity: &Identity, pinned: Vec<u8>) -> Result<Arc<ClientConfig>> {
     crate::pairing::certificate(&pinned)?;
-    let mut config = ClientConfig::builder_with_provider(Arc::new(default_provider()))
+    let mut config = ClientConfig::builder_with_provider(Arc::new(tls_provider()))
         .with_safe_default_protocol_versions()?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(PinnedCert(pinned)))

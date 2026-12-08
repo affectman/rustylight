@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, bail, ensure};
 use std::collections::HashMap;
-use xml::reader::{ParserConfig2, XmlEvent};
+use xml::reader::{ParserConfig, XmlEvent};
 
 use crate::{App, HostError};
 
@@ -25,7 +25,7 @@ impl Reply {
         let mut reply = Self::default();
         let mut app = HashMap::new();
         let mut value = String::new();
-        let parser = ParserConfig2::new()
+        let parser = ParserConfig::new()
             .allow_multiple_root_elements(false)
             .max_name_length(128)
             .max_attributes(32)
