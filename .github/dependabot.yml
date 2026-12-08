@@ -1,4 +1,7 @@
-# Weekly dependency updates, one grouped pull request per ecosystem.
+# Weekly dependency updates. Minor and patch updates come as one grouped pull request per
+# ecosystem; a major update comes in a pull request of its own, since it usually needs
+# code changes and should not hold back the safe ones. After any Cargo.lock update check
+# that bindgen still depends on syn 3 (CONTRIBUTING.md).
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -8,6 +11,7 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: gradle
     directory: /clients/android
     schedule:
@@ -15,6 +19,7 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -22,3 +27,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
