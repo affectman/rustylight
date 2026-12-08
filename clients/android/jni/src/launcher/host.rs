@@ -48,7 +48,9 @@ impl Host for AndroidHost {
     }
 
     fn load_prefs(&mut self) -> Result<Prefs> {
-        let read = lenient::from_slice::<Prefs>(self.bridge.string("readPrefs")?.as_bytes());
+        let read = lenient::from_slice::<Prefs>(
+            self.bridge.string(jni::jni_str!("readPrefs"))?.as_bytes(),
+        );
         if !read.is_clean() {
             log::warn!(
                 "Launcher preferences replaced by defaults: {}",
@@ -59,13 +61,13 @@ impl Host for AndroidHost {
     }
 
     fn reset_client(&mut self) -> Result<()> {
-        let copy = self.bridge.string("resetProfile")?;
+        let copy = self.bridge.string(jni::jni_str!("resetProfile"))?;
         log::warn!("Launcher profile reset, previous copy: {copy}");
         Ok(())
     }
 
     fn reset_prefs(&mut self) -> Result<()> {
-        let copies = self.bridge.string("resetPrefs")?;
+        let copies = self.bridge.string(jni::jni_str!("resetPrefs"))?;
         log::warn!("Launcher settings reset, copies in {copies}");
         Ok(())
     }
@@ -73,7 +75,7 @@ impl Host for AndroidHost {
     fn startup_notice(&mut self) -> Option<Notice> {
         let copy = self
             .bridge
-            .string("takeProfileNotice")
+            .string(jni::jni_str!("takeProfileNotice"))
             .inspect_err(|error| log::warn!("Could not read the profile notice: {error:#}"))
             .ok()?;
         (!copy.is_empty()).then_some(Notice {
@@ -84,7 +86,7 @@ impl Host for AndroidHost {
 
     fn save_prefs(&mut self, prefs: &Prefs) -> Result<()> {
         self.bridge
-            .put_string("writePrefs", &serde_json::to_string(prefs)?)
+            .put_string(jni::jni_str!("writePrefs"), &serde_json::to_string(prefs)?)
     }
 
     /// The stream runs in `PlayerActivity`; it reports back through `Native.sessionFinished`.

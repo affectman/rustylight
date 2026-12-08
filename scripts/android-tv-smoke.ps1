@@ -300,14 +300,17 @@ try {
     $null = Invoke-Device install -r $apkPath
     $null = Invoke-Device shell am force-stop $package
     $null = Invoke-Device shell am start -W -n "$package/.LauncherActivity"
-    Start-Sleep -Milliseconds 800
+    # The launcher logs its first rendered frame. Keys pressed before it reach a window that
+    # is not ready yet, and the soft keyboard opens instead of the remote moving focus.
+    Wait-Log 'Launcher ready' -TimeoutSeconds 30
     $null = Save-Screenshot '01-home'
 
     Press-Keys KEYCODE_CHANNEL_DOWN KEYCODE_CHANNEL_DOWN
     Wait-Log 'Launcher page: Settings'
-    # The page is logged before Slint has applied and focused the new form.
+    # The page is logged before Slint has applied and focused the new form. Focus starts on
+    # the first section (Display); since settings save as they change there is no Save
+    # button above it, so Right leads straight to its first control.
     Start-Sleep -Milliseconds 500
-    Press-Keys KEYCODE_DPAD_DOWN
     Press-Keys KEYCODE_DPAD_RIGHT
     Wait-Log 'Launcher setting focus: pacing'
     Press-Keys KEYCODE_DPAD_RIGHT

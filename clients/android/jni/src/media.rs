@@ -11,8 +11,9 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use jni::{
-    JNIEnv,
-    objects::{JByteArray, JIntArray, JObject, JObjectArray, JString, JValue},
+    Env, EnvUnowned, JValue, jni_sig, jni_str,
+    objects::{JByteArray, JIntArray, JObject, JObjectArray, JString},
+    refs::Global,
     sys::{jboolean, jint, jlong},
 };
 use ndk_sys::*;
@@ -37,10 +38,10 @@ pub(crate) fn native_result<T>(result: Result<T>) -> Result<T> {
     result.map_err(|error| NativeFailure(error).into())
 }
 
-fn native_boundary<T>(
-    env: &mut JNIEnv<'_>,
+fn native_boundary<'local, T>(
+    env: &mut EnvUnowned<'local>,
     fallback: T,
-    f: impl FnOnce(&mut JNIEnv<'_>) -> Result<T>,
+    f: impl FnOnce(&mut Env<'local>) -> Result<T>,
 ) -> T {
     boundary(env, fallback, |env| native_result(f(env)))
 }
@@ -673,7 +674,7 @@ impl Video {
     /// Returns whether to ask the host for a keyframe.
     fn video(
         &mut self,
-        env: &mut JNIEnv<'_>,
+        env: &mut Env<'_>,
         output: &JObject<'_>,
         mut bytes: Vec<u8>,
     ) -> Result<bool> {
@@ -702,21 +703,18 @@ impl Video {
                 let result = env
                     .call_method(
                         output,
-                        "videoConfig",
-                        "(Ljava/nio/ByteBuffer;Z)[[B",
-                        &[
-                            JValue::Object(&buffer),
-                            JValue::Bool(u8::from(needs_config)),
-                        ],
+                        jni_str!("videoConfig"),
+                        jni_sig!("(Ljava/nio/ByteBuffer;Z)[[B"),
+                        &[JValue::Object(&buffer), JValue::Bool(needs_config)],
                     )?
                     .l()?;
                 if result.is_null() {
                     return Ok(None);
                 }
-                let result = JObjectArray::from(result);
+                let result = env.cast_local::<JObjectArray<JByteArray>>(result)?;
                 let mut config = Vec::new();
-                for index in 0..env.get_array_length(&result)? {
-                    let part = JByteArray::from(env.get_object_array_element(&result, index)?);
+                for index in 0..result.len(env)? {
+                    let part = result.get_element(env, index)?;
                     config.push(env.convert_byte_array(part)?);
                 }
                 Ok(Some(config))
@@ -726,7 +724,7 @@ impl Video {
             };
             if needs_config {
                 self.decoder = Some(configure(self, &config, bytes.len())?);
-                env.call_method(output, "nativeVideoStarted", "()V", &[])?;
+                env.call_method(output, jni_str!("nativeVideoStarted"), jni_sig!("()V"), &[])?;
             }
             self.waiting_for_key = false;
         }
@@ -786,7 +784,7 @@ pub(crate) struct Audio {
 }
 
 impl Audio {
-    fn audio(&mut self, env: &mut JNIEnv<'_>, output: &JObject<'_>, bytes: &[u8]) -> Result<()> {
+    fn audio(&mut self, env: &mut Env<'_>, output: &JObject<'_>, bytes: &[u8]) -> Result<()> {
         if self.reopen_at.is_some_and(|at| Instant::now() < at) {
             return Ok(());
         }
@@ -794,10 +792,15 @@ impl Audio {
             let speaker = Speaker::open(&self.layout, self.effects)?;
             self.reopen_at = None;
             if let Some(session) = speaker.effect_session() {
-                env.call_method(output, "openAudioEffects", "(I)V", &[JValue::Int(session)])?;
+                env.call_method(
+                    output,
+                    jni_str!("openAudioEffects"),
+                    jni_sig!("(I)V"),
+                    &[JValue::Int(session)],
+                )?;
             }
             self.output = Some(speaker);
-            env.call_method(output, "nativeAudioStarted", "()V", &[])?;
+            env.call_method(output, jni_str!("nativeAudioStarted"), jni_sig!("()V"), &[])?;
         }
         let played = self.output.as_mut().context("Нет аудиовыхода")?.play(bytes);
         if let Err(error) = played {
@@ -855,7 +858,7 @@ impl Shared {
     /// A frame from the event queue: before the sinks took over, or never if they did.
     pub(crate) fn video(
         &self,
-        env: &mut JNIEnv<'_>,
+        env: &mut Env<'_>,
         output: &JObject<'_>,
         bytes: Vec<u8>,
     ) -> Result<bool> {
@@ -868,7 +871,7 @@ impl Shared {
 
     pub(crate) fn audio(
         &self,
-        env: &mut JNIEnv<'_>,
+        env: &mut Env<'_>,
         output: &JObject<'_>,
         bytes: &[u8],
     ) -> Result<()> {
@@ -904,9 +907,9 @@ impl Shared {
 
     /// Video and audio go straight from the stream's receiving threads to the codec and the
     /// speaker. Each thread joins the JVM once, for the Kotlin calls of the cold path.
-    fn attach(self: &Arc<Self>, env: &mut JNIEnv<'_>, output: &JObject<'_>) -> Result<()> {
+    fn attach(self: &Arc<Self>, env: &mut Env<'_>, output: &JObject<'_>) -> Result<()> {
         let vm = Arc::new(env.get_java_vm()?);
-        let target = Arc::new(env.new_global_ref(output)?);
+        let target: Arc<Global<JObject<'static>>> = Arc::new(env.new_global_ref(output)?);
         with_client(|client| {
             let stream = client.stream().context("Нет активного потока")?;
             let keyframes = stream.input_sender();
@@ -916,17 +919,14 @@ impl Shared {
                 if shared.failed() {
                     return true;
                 }
-                let outcome = jvm
-                    .attach_current_thread_permanently()
-                    .map_err(anyhow::Error::from)
-                    .and_then(|mut env| {
-                        let outcome =
-                            locked(&shared.video).video(&mut env, pipeline.as_obj(), bytes);
-                        if env.exception_check().unwrap_or(false) {
-                            let _ = env.exception_clear();
-                        }
-                        outcome
-                    });
+                // A permanent attachment, made once per receiving thread.
+                let outcome = jvm.attach_current_thread(|env| -> Result<bool> {
+                    let outcome = locked(&shared.video).video(env, pipeline.as_obj(), bytes);
+                    if env.exception_check() {
+                        env.exception_clear();
+                    }
+                    outcome
+                });
                 match outcome {
                     Ok(true) => {
                         let _ = keyframes.send(rustylight_app::Input::Idr);
@@ -941,17 +941,13 @@ impl Shared {
                 if shared.failed() {
                     return;
                 }
-                let outcome = vm
-                    .attach_current_thread_permanently()
-                    .map_err(anyhow::Error::from)
-                    .and_then(|mut env| {
-                        let outcome =
-                            locked(&shared.audio).audio(&mut env, target.as_obj(), &bytes);
-                        if env.exception_check().unwrap_or(false) {
-                            let _ = env.exception_clear();
-                        }
-                        outcome
-                    });
+                let outcome = vm.attach_current_thread(|env| -> Result<()> {
+                    let outcome = locked(&shared.audio).audio(env, target.as_obj(), &bytes);
+                    if env.exception_check() {
+                        env.exception_clear();
+                    }
+                    outcome
+                });
                 if let Err(error) = outcome {
                     shared.fail(error);
                 }
@@ -998,7 +994,7 @@ unsafe fn get_arc(handle: jlong) -> Arc<Shared> {
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     surface: JObject<'_>,
     name: JString<'_>,
@@ -1008,17 +1004,17 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
 ) -> jlong {
     native_boundary(&mut env, 0, |env| {
         let mut settings = [0; 6];
-        env.get_int_array_region(profile, 0, &mut settings)?;
+        profile.get_region(env, 0, &mut settings)?;
         let profile = Profile::parse(settings)?;
-        let name = CString::new(env.get_string(&name)?.to_str()?)?;
-        let mime = CString::new(env.get_string(&mime)?.to_str()?)?;
+        let name = CString::new(name.try_to_string(env)?)?;
+        let mime = CString::new(mime.try_to_string(env)?)?;
         let wake = JavaWake::new(env, &runnable)?;
         let layout =
             with_client(|client| Ok(client.audio_layout().context("Не согласован звук")?.clone()))?;
         // SAFETY: The caller provides a valid Android Surface local reference and JNIEnv.
         let surface = Surface(
             NonNull::new(unsafe {
-                ANativeWindow_fromSurface(env.get_native_interface(), surface.as_raw())
+                ANativeWindow_fromSurface(env.get_raw().cast(), surface.as_raw().cast())
             })
             .context("Поверхность видео недоступна")?,
         );
@@ -1067,7 +1063,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
 /// after `createMedia`; a failure leaves the executor path in place.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_attachMediaSinks(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     handle: jlong,
     output: JObject<'_>,
@@ -1081,7 +1077,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_attachMediaSinks(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_startMediaVsync(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     handle: jlong,
 ) {
@@ -1101,19 +1097,19 @@ pub extern "system" fn Java_dev_rustylight_client_Native_startMediaVsync(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_drainMedia(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     handle: jlong,
 ) -> jboolean {
-    native_boundary(&mut env, 0, |_| {
+    native_boundary(&mut env, false, |_| {
         // SAFETY: Kotlin holds the pipeline monitor during this call.
-        Ok(u8::from(unsafe { get(handle) }.drain()?))
+        unsafe { get(handle) }.drain()
     })
 }
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_mediaStat(
-    _: JNIEnv<'_>,
+    _: EnvUnowned<'_>,
     _: JObject<'_>,
     handle: jlong,
     kind: jint,
@@ -1142,7 +1138,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_mediaStat(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_closeMedia(
-    _: JNIEnv<'_>,
+    _: EnvUnowned<'_>,
     _: JObject<'_>,
     handle: jlong,
 ) {

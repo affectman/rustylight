@@ -1,7 +1,7 @@
 //! The Android part of the launcher's pages: the stream profile and the settings.
 use super::{bridge::*, settings::*};
 use anyhow::Result;
-use jni::objects::JValue;
+use jni::JValue;
 use rustylight_app::{Info, Profile};
 use rustylight_launcher::settings::{self as pages, Field, Options};
 use rustylight_launcher::{
@@ -198,7 +198,7 @@ pub(super) struct AndroidFront {
 
 impl AndroidFront {
     pub(super) fn new(bridge: Bridge) -> Self {
-        let stream = match bridge.string("readSettings") {
+        let stream = match bridge.string(jni::jni_str!("readSettings")) {
             Ok(json) => read_stream(&json),
             Err(error) => {
                 log::error!("Could not read the stream settings: {error:#}");
@@ -545,8 +545,8 @@ impl Front for AndroidFront {
             self.bridge.with(|env, class, activity| {
                 env.call_static_method(
                     class,
-                    "exportSessionReport",
-                    "(Landroid/app/Activity;)V",
+                    jni::jni_str!("exportSessionReport"),
+                    jni::jni_sig!("(Landroid/app/Activity;)V"),
                     &[JValue::Object(activity)],
                 )?;
                 Ok(())
@@ -570,13 +570,13 @@ impl Front for AndroidFront {
         self.pending = Some(self.draft.clone());
         Ok(Box::new(move |_, prefs| {
             prefs.language = language;
-            bridge.put_string("writeSettings", &json)
+            bridge.put_string(jni::jni_str!("writeSettings"), &json)
         }))
     }
 
     fn load(&mut self, _: Profile, _: bool, prefs: &Prefs) {
         let saving = self.pending.take();
-        if let Ok(json) = self.bridge.string("readSettings") {
+        if let Ok(json) = self.bridge.string(jni::jni_str!("readSettings")) {
             self.saved.0 = read_stream(&json);
         }
         self.saved.1 = prefs.language;
