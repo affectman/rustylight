@@ -84,3 +84,5 @@ LG 用のクライアントは webOS のネイティブアプリです。LG Cont
 ## ライセンス
 
 Rustylight は [GNU General Public License v3.0 only](LICENSE) のもとで配布されるフリーソフトウェアです。サードパーティのコンポーネントは [THIRD-PARTY.md](THIRD-PARTY.md) にあります。Rustylight は独立したプロジェクトで、NVIDIA、Moonlight プロジェクト、Sunshine プロジェクトとは関係ありません。
+
+リリースの署名方法、署名を承認する人、プログラムがネットワークに送るもの：[コード署名ポリシー](https://affectman.github.io/rustyshine/ja/about/code-signing/)（Code signing policy）。

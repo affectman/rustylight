@@ -84,3 +84,5 @@ Aufbau des Repositorys, Builds für jede Plattform, Android-Signatur und Prüfun
 ## Lizenz
 
 Rustylight ist freie Software unter der [GNU General Public License v3.0 only](LICENSE). Komponenten Dritter stehen in [THIRD-PARTY.md](THIRD-PARTY.md). Rustylight ist ein unabhängiges Projekt ohne Verbindung zu NVIDIA, dem Moonlight-Projekt oder dem Sunshine-Projekt.
+
+Wie Versionen signiert werden, wer eine Signatur freigibt und was die Programme über das Netzwerk senden: [Richtlinie zur Codesignatur](https://affectman.github.io/rustyshine/de/about/code-signing/) (Code signing policy).

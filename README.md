@@ -147,6 +147,8 @@ Bug reports, fixes and translations are welcome. Read [CONTRIBUTING.md](CONTRIBU
 
 Rustylight is free software under the [GNU General Public License v3.0 only](LICENSE). Third-party components and their licenses are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The interface is built with [Slint](https://slint.dev/) under its GPL-3.0-only option.
 
+Code signing policy: how releases are signed, who approves a signature, and what the programs send over the network — [Code signing policy](https://affectman.github.io/rustyshine/en/about/code-signing/).
+
 Rustylight is an independent project. It is not affiliated with or endorsed by NVIDIA, the Moonlight project or the Sunshine project. GameStream is a trademark of NVIDIA Corporation.
 
 ## Acknowledgements

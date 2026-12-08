@@ -84,3 +84,5 @@ LG 客户端是一个原生 webOS 应用。LG Content Store 中没有它：商�
 ## 许可证
 
 Rustylight 是自由软件，采用 [GNU General Public License v3.0 only](LICENSE) 许可证。第三方组件列在 [THIRD-PARTY.md](THIRD-PARTY.md) 中。Rustylight 是一个独立项目，与 NVIDIA、Moonlight 项目和 Sunshine 项目没有关联。
+
+发布版本如何签名、谁批准签名、程序通过网络发送什么——见[代码签名政策](https://affectman.github.io/rustyshine/zh/about/code-signing/)（Code signing policy）。
