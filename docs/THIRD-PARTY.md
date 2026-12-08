@@ -1,6 +1,6 @@
 # Third-party components
 
-Rustylight is licensed under the [GNU General Public License v3.0 only](LICENSE). The components below keep their own licenses.
+Rustylight is licensed under the [GNU General Public License v3.0 only](../LICENSE). The components below keep their own licenses.
 
 Rustylight is not affiliated with or endorsed by NVIDIA, the Moonlight project or the Sunshine project. GameStream is a trademark of NVIDIA Corporation; Moonlight and Sunshine are named only to describe compatibility.
 
@@ -16,7 +16,7 @@ The GameStream session, pairing, control channel and media handling are Rustylig
 
 - [Slint](https://slint.dev/) draws the launcher on every platform. Rustylight uses Slint under its GPL-3.0-only option. The **About Slint** entry in the settings stays as the Slint license asks.
 - [Skia](https://skia.org/) (BSD-3-Clause), through [rust-skia](https://github.com/rust-skia/rust-skia), is Slint's renderer on Android; the desktop and TV clients use Slint's own FemtoVG and software renderers. Skia bundles FreeType, HarfBuzz, ICU, libpng, zlib, libjpeg-turbo, libwebp, Expat and Wuffs, each under its own permissive license. Its license text is kept in `clients/android/skia/LICENSE-skia.txt`. For `armeabi-v7a` the Skia binaries come from this repository's `skia-binaries-<version>` release, built by `clients/android/skia/build-armv7.sh` from the same sources.
-- Fira Sans and Fira Sans Extra Condensed, [SIL Open Font License 1.1](clients/launcher/ui/fonts/OFL.txt).
+- Fira Sans and Fira Sans Extra Condensed, [SIL Open Font License 1.1](../clients/launcher/ui/fonts/OFL.txt).
 
 ## Player
 

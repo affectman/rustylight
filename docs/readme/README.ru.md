@@ -1,6 +1,6 @@
 # Rustylight
 
-[English](README.md) · **Русский** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md)
+[English](../../README.md) · **Русский** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md)
 
 Rustylight — клиент GameStream для удалённого рабочего стола и игр. Он подключается к [Rustyshine](https://github.com/affectman/rustyshine) и к Sunshine и работает на Windows, macOS, Android, Android TV и телевизорах LG. Сетевой протокол, сопряжение и сеанс написаны на Rust; один лаунчер на Slint обслуживает все платформы.
 
@@ -61,7 +61,7 @@ Rustylight — клиент GameStream для удалённого рабоче�
 
 Включите **Настройки → Диагностика → Записывать метрики сеанса в файл** и запустите сеанс. **Открыть папку отчётов** показывает файлы; на Mac это `~/Library/Application Support/Rustylight/logs`. Каждый сеанс пишет свой `rustylight-*.jsonl` с параметрами, измерениями раз в секунду, событиями и сводкой. Ключи, сертификаты, адрес хоста и ваш ввод в отчёт не попадают. На Android **Экспортировать последний отчёт сеанса** сохраняет файл через системный выбор файла.
 
-Как сравнить сеанс с Moonlight на том же устройстве: [docs/measurement.md](docs/measurement.md) (на английском).
+Как сравнить сеанс с Moonlight на том же устройстве: [docs/measurement.md](../measurement.md) (на английском).
 
 ## Телевизоры LG
 
@@ -77,10 +77,10 @@ Rustylight — клиент GameStream для удалённого рабоче�
 
 ## Разработка
 
-Устройство репозитория, сборка для каждой платформы, подпись Android и проверки описаны в [английском README](README.md#for-developers). Перед pull request прочитайте [CONTRIBUTING.md](CONTRIBUTING.md): коммиты, pull request и выпуски пишутся на английском.
+Устройство репозитория, сборка для каждой платформы, подпись Android и проверки описаны в [английском README](../../README.md#for-developers). Перед pull request прочитайте [CONTRIBUTING.md](../../.github/CONTRIBUTING.md): коммиты, pull request и выпуски пишутся на английском.
 
 ## Лицензия
 
-Rustylight — свободная программа под лицензией [GNU General Public License v3.0 only](LICENSE). Сторонние компоненты перечислены в [THIRD-PARTY.md](THIRD-PARTY.md). Rustylight — независимый проект, не связанный с NVIDIA, проектом Moonlight и проектом Sunshine.
+Rustylight — свободная программа под лицензией [GNU General Public License v3.0 only](../../LICENSE). Сторонние компоненты перечислены в [THIRD-PARTY.md](../THIRD-PARTY.md). Rustylight — независимый проект, не связанный с NVIDIA, проектом Moonlight и проектом Sunshine.
 
 Как подписываются выпуски, кто подтверждает подпись и что программы передают по сети — [Политика подписи кода](https://affectman.github.io/rustyshine/ru/about/code-signing/) (Code signing policy).

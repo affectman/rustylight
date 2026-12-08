@@ -1,6 +1,6 @@
 # Rustylight
 
-[English](README.md) · [Русский](README.ru.md) · **简体中文** · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md)
+[English](../../README.md) · [Русский](README.ru.md) · **简体中文** · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md)
 
 Rustylight 是一个用于远程桌面和游戏的 GameStream 客户端。它可以连接 [Rustyshine](https://github.com/affectman/rustyshine) 和 Sunshine，支持 Windows、macOS、Android、Android TV 和 LG 电视。网络协议、配对和会话都用 Rust 编写；同一个 Slint 启动器服务于所有平台。
 
@@ -63,7 +63,7 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 
 打开 **Settings → Diagnostics → Save session metrics to a file** 并开始会话。**Open reports folder** 会显示这些文件；在 Mac 上位于 `~/Library/Application Support/Rustylight/logs`。每次会话都会写入自己的 `rustylight-*.jsonl`，包含参数、每秒的测量、事件和摘要。密钥、证书、主机地址和你的输入都不会写入。在 Android 上，**Export latest session report** 通过系统文件选择器保存文件。
 
-如何在同一设备上把会话与 Moonlight 比较：[docs/measurement.md](docs/measurement.md)（英文）。
+如何在同一设备上把会话与 Moonlight 比较：[docs/measurement.md](../measurement.md)（英文）。
 
 ## LG 电视
 
@@ -79,10 +79,10 @@ LG 客户端是一个原生 webOS 应用。LG Content Store 中没有它：商�
 
 ## 开发
 
-仓库结构、各平台的构建、Android 签名和检查见[英文 README](README.md#for-developers)。提交 pull request 之前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：提交信息、pull request 和发布说明都用英语书写。
+仓库结构、各平台的构建、Android 签名和检查见[英文 README](../../README.md#for-developers)。提交 pull request 之前请阅读 [CONTRIBUTING.md](../../.github/CONTRIBUTING.md)：提交信息、pull request 和发布说明都用英语书写。
 
 ## 许可证
 
-Rustylight 是自由软件，采用 [GNU General Public License v3.0 only](LICENSE) 许可证。第三方组件列在 [THIRD-PARTY.md](THIRD-PARTY.md) 中。Rustylight 是一个独立项目，与 NVIDIA、Moonlight 项目和 Sunshine 项目没有关联。
+Rustylight 是自由软件，采用 [GNU General Public License v3.0 only](../../LICENSE) 许可证。第三方组件列在 [THIRD-PARTY.md](../THIRD-PARTY.md) 中。Rustylight 是一个独立项目，与 NVIDIA、Moonlight 项目和 Sunshine 项目没有关联。
 
 发布版本如何签名、谁批准签名、程序通过网络发送什么——见[代码签名政策](https://affectman.github.io/rustyshine/zh/about/code-signing/)（Code signing policy）。

@@ -1,6 +1,6 @@
 # Rustylight
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **日本語** · [Español](README.es.md) · [Deutsch](README.de.md)
+[English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **日本語** · [Español](README.es.md) · [Deutsch](README.de.md)
 
 Rustylight は、リモートデスクトップとゲームのための GameStream クライアントです。[Rustyshine](https://github.com/affectman/rustyshine) と Sunshine に接続し、Windows、macOS、Android、Android TV、LG のテレビで動きます。ネットワークプロトコル、ペアリング、セッションは Rust で書かれ、1 つの Slint のランチャーがすべてのプラットフォームで使われます。
 
@@ -63,7 +63,7 @@ Android では、ペンのホバー、タッチ、筆圧、傾き、消しゴム
 
 **Settings → Diagnostics → Save session metrics to a file** をオンにしてセッションを始めます。**Open reports folder** でファイルが表示されます。Mac では `~/Library/Application Support/Rustylight/logs` です。セッションごとに、パラメーター、1 秒ごとの測定、イベント、まとめを含む `rustylight-*.jsonl` が書かれます。鍵、証明書、ホストのアドレス、あなたの入力は書かれません。Android では **Export latest session report** がシステムのファイル選択でファイルを保存します。
 
-同じデバイスでセッションを Moonlight と比べる方法：[docs/measurement.md](docs/measurement.md)（英語）。
+同じデバイスでセッションを Moonlight と比べる方法：[docs/measurement.md](../measurement.md)（英語）。
 
 ## LG のテレビ
 
@@ -79,10 +79,10 @@ LG 用のクライアントは webOS のネイティブアプリです。LG Cont
 
 ## 開発
 
-リポジトリの構成、各プラットフォームのビルド、Android の署名、チェックは[英語の README](README.md#for-developers) にあります。pull request の前に [CONTRIBUTING.md](CONTRIBUTING.md) をお読みください。コミット、pull request、リリースは英語で書きます。
+リポジトリの構成、各プラットフォームのビルド、Android の署名、チェックは[英語の README](../../README.md#for-developers) にあります。pull request の前に [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) をお読みください。コミット、pull request、リリースは英語で書きます。
 
 ## ライセンス
 
-Rustylight は [GNU General Public License v3.0 only](LICENSE) のもとで配布されるフリーソフトウェアです。サードパーティのコンポーネントは [THIRD-PARTY.md](THIRD-PARTY.md) にあります。Rustylight は独立したプロジェクトで、NVIDIA、Moonlight プロジェクト、Sunshine プロジェクトとは関係ありません。
+Rustylight は [GNU General Public License v3.0 only](../../LICENSE) のもとで配布されるフリーソフトウェアです。サードパーティのコンポーネントは [THIRD-PARTY.md](../THIRD-PARTY.md) にあります。Rustylight は独立したプロジェクトで、NVIDIA、Moonlight プロジェクト、Sunshine プロジェクトとは関係ありません。
 
 リリースの署名方法、署名を承認する人、プログラムがネットワークに送るもの：[コード署名ポリシー](https://affectman.github.io/rustyshine/ja/about/code-signing/)（Code signing policy）。
