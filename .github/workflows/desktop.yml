@@ -29,7 +29,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runs on main too, so that main saves the build cache macOS pull requests start from.
+        # macOS runs on main too, so that main saves the build cache macOS pull requests
+        # start from; there it checks and does not package.
         os: [windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
@@ -65,10 +66,10 @@ jobs:
         shell: pwsh
         run: ./scripts/package-windows.ps1
       - name: Build and verify arm64 application and disk image
-        if: github.event_name != 'pull_request' && runner.os == 'macOS'
+        if: (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && runner.os == 'macOS'
         run: bash scripts/package-macos.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (runner.os == 'Windows' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
         with:
           name: Rustylight-${{ runner.os }}
           path: target/package/*
