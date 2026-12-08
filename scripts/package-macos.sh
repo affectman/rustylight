@@ -34,7 +34,7 @@ for size in 16 32 128 256 512; do
   test -s "$work/check.iconset/icon_${size}x${size}.png"
   test -s "$work/check.iconset/icon_${size}x${size}@2x.png"
 done
-lipo -verify_arch arm64 "$app/Contents/MacOS/rustylight"
+lipo "$app/Contents/MacOS/rustylight" -verify_arch arm64
 python3 scripts/check-macos-libraries.py "$app/Contents/MacOS/rustylight"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
@@ -56,7 +56,7 @@ test "$(xcrun GetFileInfo -aC "$mount")" = 1
 installed="$mount/Rustylight.app"
 test "$(plutil -extract CFBundleIconFile raw -o - "$installed/Contents/Info.plist")" = "$icon"
 test -x "$installed/Contents/MacOS/rustylight"
-lipo -verify_arch arm64 "$installed/Contents/MacOS/rustylight"
+lipo "$installed/Contents/MacOS/rustylight" -verify_arch arm64
 test "$(readlink "$mount/Applications")" = /Applications
 cmp "clients/desktop/packaging/macos/$icon" "$installed/Contents/Resources/$icon"
 cmp "clients/desktop/packaging/macos/$icon" "$mount/.VolumeIcon.icns"
