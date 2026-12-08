@@ -1,8 +1,14 @@
 name: Desktop
-# Every pull request and every push to main; packages are built and uploaded outside
-# pull requests. Also from the Actions tab or `gh workflow run`.
+# Every pull request that touches more than documentation, and every push to main;
+# packages are built and uploaded outside pull requests. Also from the Actions tab or
+# `gh workflow run`.
 on:
   pull_request:
+    paths-ignore:
+      - docs/**
+      - "*.md"
+      - .github/*.md
+      - .github/ISSUE_TEMPLATE/**
   push:
     branches: [main]
   workflow_dispatch:
@@ -23,7 +29,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/desktop-v')) && '["windows-2025", "macos-15"]' || '["windows-2025"]') }}
+        # macOS runs on main too, so that main saves the build cache macOS pull requests start from.
+        os: [windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
@@ -33,6 +40,11 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup component add rustfmt clippy
+      # The registry and the compiled dependencies. Only main saves it; pull requests
+      # start from main's and do not write their own.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: python -B -m unittest discover -s scripts/tests -v
         if: runner.os == 'Windows'
       - name: Check Windows client

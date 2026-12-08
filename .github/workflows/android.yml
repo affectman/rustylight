@@ -1,8 +1,18 @@
 name: Android
-# Pull requests that touch the Android client or the code it builds, and manual runs
-# from the Actions tab or `gh workflow run`.
+# Pull requests and pushes to main that touch the Android client or the code it builds,
+# and manual runs from the Actions tab or `gh workflow run`. The push to main saves the
+# build caches the pull requests start from.
 on:
   pull_request:
+    paths:
+      - clients/android/**
+      - clients/launcher/**
+      - clients/player-kit/**
+      - core/**
+      - Cargo.lock
+      - .github/workflows/android.yml
+  push:
+    branches: [main]
     paths:
       - clients/android/**
       - clients/launcher/**
@@ -29,6 +39,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            clients/android/**/*.gradle*
+            clients/android/**/gradle-wrapper.properties
+      # The host crates and the Rust library Gradle builds for each ABI (build_native.py).
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-directories: clients/android/app/build/rust-target
       - name: Prepare local SDK, NDK and Rust target
         run: |
           rustup component add clippy
