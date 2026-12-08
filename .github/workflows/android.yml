@@ -33,7 +33,8 @@ jobs:
         run: |
           rustup component add clippy
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          # From API 37 platform packages carry the minor level in their name: android-37.0.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - name: Format and host tests of the JNI crate
         run: |

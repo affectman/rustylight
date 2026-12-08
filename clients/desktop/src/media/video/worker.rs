@@ -651,6 +651,12 @@ mod tests {
         assert_eq!(next(&seen), (4, None));
         worker.push(unit(false, 5, 0));
         assert_eq!(next(&seen), (5, None));
+        // The worker counts a sample after decode returns, a moment after the scripted
+        // decoder reported the frame.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while worker.stats().0.samples < 3 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(5));
+        }
         assert_eq!(worker.stats().0.samples, 3);
     }
 
