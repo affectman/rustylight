@@ -7,7 +7,7 @@
 use super::boundary;
 use anyhow::{Context, Result, ensure};
 use jni::{
-    JNIEnv,
+    EnvUnowned,
     objects::{JObject, JString},
     sys::{jboolean, jfloat, jint},
 };
@@ -50,13 +50,13 @@ fn button_mask(bits: jint) -> u32 {
     u32::from_ne_bytes(bits.to_ne_bytes())
 }
 
-fn send(mut env: JNIEnv<'_>, create: impl FnOnce() -> Result<Input>) {
+fn send(mut env: EnvUnowned<'_>, create: impl FnOnce() -> Result<Input>) {
     boundary(&mut env, (), |_| deliver(|_| create()));
 }
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputKey(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     code: jint,
     down: jboolean,
@@ -64,14 +64,14 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputKey(
     send(env, || {
         Ok(Input::Key {
             code: checked(code, "key code")?,
-            down: down != 0,
+            down,
         })
     });
 }
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputMouse(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     dx: jint,
     dy: jint,
@@ -86,7 +86,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputMouse(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputAbsoluteMouse(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     x: jint,
     y: jint,
@@ -105,7 +105,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputAbsoluteMouse(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputButton(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     button: jint,
     down: jboolean,
@@ -113,21 +113,21 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputButton(
     send(env, || {
         Ok(Input::MouseButton {
             button: checked(button, "mouse button")?,
-            down: down != 0,
+            down,
         })
     });
 }
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputScroll(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     amount: jint,
     horizontal: jboolean,
 ) {
     send(env, || {
         let amount = checked(amount, "scroll amount")?;
-        Ok(if horizontal != 0 {
+        Ok(if horizontal {
             Input::ScrollHorizontal(amount)
         } else {
             Input::Scroll(amount)
@@ -137,12 +137,12 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputScroll(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputText(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     value: JString<'_>,
 ) {
     boundary(&mut env, (), |env| {
-        let value: String = env.get_string(&value)?.into();
+        let value = value.try_to_string(env)?;
         deliver(|utf8_text| {
             Ok(if utf8_text {
                 Input::Utf8Text(value)
@@ -155,7 +155,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputText(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputPen(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     action: jint,
     tool: jint,
@@ -192,7 +192,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputPen(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepad(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     slot: jint,
     buttons: jint,
@@ -219,7 +219,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepad(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepadDisconnect(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     slot: jint,
 ) {
@@ -233,7 +233,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepadDisconnect(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepadArrival(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     slot: jint,
     kind: jint,
@@ -252,7 +252,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepadArrival(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepadBattery(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
     slot: jint,
     state: jint,
@@ -269,7 +269,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_inputGamepadBattery(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_inputReset(
-    env: JNIEnv<'_>,
+    env: EnvUnowned<'_>,
     _: JObject<'_>,
 ) {
     send(env, || Ok(Input::Reset));

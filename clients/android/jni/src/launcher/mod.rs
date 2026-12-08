@@ -10,7 +10,7 @@ use bridge::Bridge;
 use front::AndroidFront;
 use host::AndroidHost;
 use jni::{
-    JNIEnv,
+    EnvUnowned, Outcome,
     objects::{JObject, JString},
 };
 use rustylight_launcher::{Command, Config};
@@ -24,19 +24,22 @@ static SESSION: SessionResult = Mutex::new(None);
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_sessionFinished(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     id: jni::sys::jlong,
     error: JString<'_>,
 ) -> jni::sys::jboolean {
-    let message = (!error.is_null()).then(|| match env.get_string(&error) {
-        Ok(text) => String::from(text),
-        Err(error) => {
-            log::error!("Could not read the player result: {error}");
-            "Не удалось прочитать результат сеанса".into()
+    let message = (!error.is_null()).then(|| {
+        match env.with_env(|env| error.try_to_string(env)).into_outcome() {
+            Outcome::Ok(text) => text,
+            Outcome::Err(error) => {
+                log::error!("Could not read the player result: {error}");
+                "Не удалось прочитать результат сеанса".into()
+            }
+            Outcome::Panic(_) => "Не удалось прочитать результат сеанса".into(),
         }
     });
-    u8::from(finish_session(&SESSION, id, message))
+    finish_session(&SESSION, id, message)
 }
 
 static BRIDGE: Mutex<Option<Bridge>> = Mutex::new(None);
@@ -45,7 +48,7 @@ static BRIDGE: Mutex<Option<Bridge>> = Mutex::new(None);
 /// `LauncherActivity` forwards it here.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_launcherBack(
-    _: JNIEnv<'_>,
+    _: EnvUnowned<'_>,
     _: JObject<'_>,
 ) {
     let _ = rustylight_launcher::slint::invoke_from_event_loop(|| {
@@ -60,7 +63,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_launcherBack(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_launcherKey(
-    _: JNIEnv<'_>,
+    _: EnvUnowned<'_>,
     _: JObject<'_>,
     key: jni::sys::jint,
 ) {

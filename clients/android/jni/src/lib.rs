@@ -37,8 +37,9 @@ fn init_android_logging() {
 
 use anyhow::{Context, Result};
 use jni::{
-    JNIEnv,
-    objects::{JByteArray, JObject, JShortArray, JString, JValue},
+    Env, EnvUnowned, JValue, Outcome, jni_sig, jni_str,
+    objects::{JByteArray, JObject, JShortArray, JString},
+    strings::JNIString,
     sys::{jboolean, jbyteArray, jlong, jstring},
 };
 use rustylight_app::{
@@ -81,17 +82,14 @@ impl MicrophoneEncoder {
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_sendMicrophone(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     samples: JShortArray<'_>,
 ) {
     boundary(&mut env, (), |env| {
         let mut pcm = [0; 480];
-        anyhow::ensure!(
-            env.get_array_length(&samples)? == 480,
-            "Invalid microphone frame size"
-        );
-        env.get_short_array_region(&samples, 0, &mut pcm)?;
+        anyhow::ensure!(samples.len(env)? == 480, "Invalid microphone frame size");
+        samples.get_region(env, 0, &mut pcm)?;
         with_client(|client| {
             let stream = client.stream().context("Нет активного потока")?;
             anyhow::ensure!(
@@ -117,49 +115,70 @@ fn with_client<T>(f: impl FnOnce(&mut Client) -> Result<T>) -> Result<T> {
 }
 
 /// Every JNI entry point runs here. A Rust error becomes a Java exception; so does a panic,
-/// which would otherwise abort the whole app at the `extern "system"` boundary.
-fn boundary<T>(
-    env: &mut JNIEnv<'_>,
+/// which would otherwise abort the whole app at the `extern "system"` boundary. The error
+/// is thrown inside the attachment, while an `Env` exists; the entry point then returns
+/// `fallback`, which Java ignores because an exception is pending.
+fn boundary<'local, T>(
+    env: &mut EnvUnowned<'local>,
     fallback: T,
-    f: impl FnOnce(&mut JNIEnv<'_>) -> Result<T>,
+    f: impl FnOnce(&mut Env<'local>) -> Result<T>,
 ) -> T {
-    let outcome =
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(env))).unwrap_or_else(|panic| {
-            let message = panic
-                .downcast_ref::<&str>()
-                .map(|text| (*text).to_owned())
-                .or_else(|| panic.downcast_ref::<String>().cloned())
-                .unwrap_or_else(|| "unknown panic".into());
-            #[cfg(target_os = "android")]
-            log::error!("Native panic at the JNI boundary: {message}");
-            Err(anyhow::anyhow!("Внутренняя ошибка клиента: {message}"))
-        });
-    match outcome {
-        Ok(value) => value,
-        Err(error) => {
-            if !env.exception_check().unwrap_or(true) {
-                let class = match error.downcast_ref::<HostError>() {
-                    Some(HostError::Revoked | HostError::Unpaired) => {
-                        "dev/rustylight/client/PairingRequired"
-                    }
-                    Some(HostError::CertificateChanged) => "dev/rustylight/client/TrustChanged",
-                    #[cfg(target_os = "android")]
-                    _ if error.downcast_ref::<media::NativeFailure>().is_some() => {
-                        "dev/rustylight/client/NativeMediaFailure"
-                    }
-                    _ if terminal_resume_error(&error) => "dev/rustylight/client/HostRejected",
-                    _ => "java/lang/IllegalStateException",
-                };
-                let _ = env.throw_new(class, user_error(&error));
+    let outcome = env.with_env_no_catch(|env| -> jni::errors::Result<Option<T>> {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(env)))
+            .unwrap_or_else(|panic| {
+                let message = panic
+                    .downcast_ref::<&str>()
+                    .map(|text| (*text).to_owned())
+                    .or_else(|| panic.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "unknown panic".into());
+                #[cfg(target_os = "android")]
+                log::error!("Native panic at the JNI boundary: {message}");
+                Err(anyhow::anyhow!("Внутренняя ошибка клиента: {message}"))
+            });
+        match result {
+            Ok(value) => Ok(Some(value)),
+            Err(error) => {
+                if !env.exception_check() {
+                    let class = match error.downcast_ref::<HostError>() {
+                        Some(HostError::Revoked | HostError::Unpaired) => {
+                            jni_str!("dev/rustylight/client/PairingRequired")
+                        }
+                        Some(HostError::CertificateChanged) => {
+                            jni_str!("dev/rustylight/client/TrustChanged")
+                        }
+                        #[cfg(target_os = "android")]
+                        _ if error.downcast_ref::<media::NativeFailure>().is_some() => {
+                            jni_str!("dev/rustylight/client/NativeMediaFailure")
+                        }
+                        _ if terminal_resume_error(&error) => {
+                            jni_str!("dev/rustylight/client/HostRejected")
+                        }
+                        _ => jni_str!("java/lang/IllegalStateException"),
+                    };
+                    // Returns Err(JavaException) once the exception is pending.
+                    let _ = env.throw_new(class, JNIString::from(user_error(&error)));
+                }
+                Ok(None)
             }
-            fallback
         }
+    });
+    match outcome.into_outcome() {
+        Outcome::Ok(Some(value)) => value,
+        Outcome::Ok(None) | Outcome::Err(_) | Outcome::Panic(_) => fallback,
+    }
+}
+
+/// Throws a Java exception of `class` with `message`, which the entry point then reports.
+fn throw(env: &mut Env<'_>, class: &jni::strings::JNIStr, message: impl AsRef<str>) -> Result<()> {
+    match env.throw_new(class, JNIString::from(message.as_ref())) {
+        Ok(()) | Err(jni::errors::Error::JavaException) => Ok(()),
+        Err(error) => Err(error.into()),
     }
 }
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_init(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     state: JByteArray<'_>,
 ) {
@@ -177,7 +196,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_init(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_snapshot(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
 ) -> jbyteArray {
     boundary(&mut env, ptr::null_mut(), |env| {
@@ -189,7 +208,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_snapshot(
 /// The session's profile laid over one the launcher saved since (`Client::snapshot_over`).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_snapshotOver(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     newer: JByteArray<'_>,
 ) -> jbyteArray {
@@ -357,12 +376,12 @@ impl Request {
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_command(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     command: JString<'_>,
 ) -> jstring {
     boundary(&mut env, ptr::null_mut(), |env| {
-        let request: String = env.get_string(&command)?.into();
+        let request = command.try_to_string(env)?;
         let command: Request = serde_json::from_str(&request)?;
         let result = with_client(|c| command.execute(c))?;
         Ok(env.new_string(result.to_string())?.into_raw())
@@ -371,25 +390,29 @@ pub extern "system" fn Java_dev_rustylight_client_Native_command(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_pump(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     output: JObject<'_>,
     media_handle: jlong,
 ) -> jboolean {
     #[cfg(not(target_os = "android"))]
     let _ = media_handle;
-    boundary(&mut env, 0, |env| {
+    boundary(&mut env, false, |env| {
         let event = match with_client(|c| c.poll(Duration::ZERO)) {
             Ok(Some(event)) => event,
-            Ok(None) => return Ok(0),
+            Ok(None) => return Ok(false),
             Err(error) => {
-                env.throw_new("dev/rustylight/client/StreamInterrupted", error.to_string())?;
-                return Ok(0);
+                throw(
+                    env,
+                    jni_str!("dev/rustylight/client/StreamInterrupted"),
+                    error.to_string(),
+                )?;
+                return Ok(false);
             }
         };
         match event {
             Event::Video(mut bytes) => {
-                if bytes.is_empty() { return Ok(1); }
+                if bytes.is_empty() { return Ok(true); }
                 #[cfg(target_os = "android")]
                 if media_handle != 0 {
                     // SAFETY: Kotlin holds the media monitor throughout pump().
@@ -397,12 +420,12 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
                     if media::native_result(media.video(env, &output, bytes))? {
                         with_client(|client| client.send(Input::Idr))?;
                     }
-                    return Ok(1);
+                    return Ok(true);
                 }
                 // SAFETY: The Kotlin fallback copies from the borrowed ByteBuffer synchronously.
                 let buffer = unsafe { env.new_direct_byte_buffer(bytes.as_mut_ptr(), bytes.len()) }?;
-                env.call_method(&output, "video", "(Ljava/nio/ByteBuffer;)V", &[JValue::Object(&buffer)])?;
-                Ok(1)
+                env.call_method(&output, jni_str!("video"), jni_sig!("(Ljava/nio/ByteBuffer;)V"), &[JValue::Object(&buffer)])?;
+                Ok(true)
             }
             Event::Audio(bytes) => {
                 #[cfg(target_os = "android")]
@@ -411,15 +434,15 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
                     // SAFETY: Kotlin holds the media monitor throughout pump().
                     let media = unsafe { media::get(media_handle) };
                     media::native_result(media.audio(env, &output, &bytes))?;
-                    return Ok(1);
+                    return Ok(true);
                 }
                 // MediaCodec's Opus decoder has no concealment for an empty buffer.
                 if bytes.is_empty() {
-                    return Ok(1);
+                    return Ok(true);
                 }
                 let array = env.byte_array_from_slice(&bytes)?;
-                env.call_method(&output, "audio", "([B)V", &[JValue::Object(&array)])?;
-                Ok(1)
+                env.call_method(&output, jni_str!("audio"), jni_sig!("([B)V"), &[JValue::Object(&array)])?;
+                Ok(true)
             }
             Event::HdrMode(mode) => {
                 let info = mode.metadata.map(android_hdr_info);
@@ -430,8 +453,8 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
                         .hdr(mode.enabled, info)?;
                 }
                 let array = env.byte_array_from_slice(info.as_ref().map_or(&[], |info| info.as_slice()))?;
-                env.call_method(&output, "hdrMode", "(Z[B)V", &[JValue::Bool(u8::from(mode.enabled)), JValue::Object(&array)])?;
-                Ok(1)
+                env.call_method(&output, jni_str!("hdrMode"), jni_sig!("(Z[B)V"), &[JValue::Bool(mode.enabled), JValue::Object(&array)])?;
+                Ok(true)
             }
             event @ (Event::GamepadRumble { slot, low, high }
             | Event::GamepadTriggerRumble {
@@ -440,21 +463,21 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
                 right: high,
             }) => {
                 let method = if matches!(event, Event::GamepadTriggerRumble { .. }) {
-                    "rumbleTriggers"
+                    jni_str!("rumbleTriggers")
                 } else {
-                    "rumble"
+                    jni_str!("rumble")
                 };
                 env.call_method(
                     &output,
                     method,
-                    "(III)V",
+                    jni_sig!("(III)V"),
                     &[
                         JValue::Int(i32::from(slot)),
                         JValue::Int(i32::from(low)),
                         JValue::Int(i32::from(high)),
                     ],
                 )?;
-                Ok(1)
+                Ok(true)
             }
             Event::GamepadMotionRequest { .. }
             | Event::GamepadLed { .. }
@@ -462,39 +485,39 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
             | Event::HostCursor(_)
             // Counted in the stream metrics.
             | Event::HostBitrate(_)
-            | Event::Latency(_) => Ok(1),
+            | Event::Latency(_) => Ok(true),
             Event::Clipboard(text) => {
                 let text = env.new_string(text)?;
                 env.call_method(
                     &output,
-                    "clipboard",
-                    "(Ljava/lang/String;)V",
+                    jni_str!("clipboard"),
+                    jni_sig!("(Ljava/lang/String;)V"),
                     &[JValue::Object(&text)],
                 )?;
-                Ok(1)
+                Ok(true)
             }
             Event::Displays(list) => {
                 let list = env.new_string(serde_json::to_string(&list)?)?;
                 env.call_method(
                     &output,
-                    "displays",
-                    "(Ljava/lang/String;)V",
+                    jni_str!("displays"),
+                    jni_sig!("(Ljava/lang/String;)V"),
                     &[JValue::Object(&list)],
                 )?;
-                Ok(1)
+                Ok(true)
             }
             Event::SessionMoved => {
-                env.call_method(&output, "sessionMoved", "()V", &[])?;
-                Ok(1)
+                env.call_method(&output, jni_str!("sessionMoved"), jni_sig!("()V"), &[])?;
+                Ok(true)
             }
             // A stream broken by a takeover ends like one: resuming would take the game back.
             Event::Error(_) if with_client(|c| Ok(c.stream().is_some_and(|s| s.moved())))? => {
-                env.call_method(&output, "sessionMoved", "()V", &[])?;
-                Ok(1)
+                env.call_method(&output, jni_str!("sessionMoved"), jni_sig!("()V"), &[])?;
+                Ok(true)
             }
             Event::Error(message) => {
-                env.throw_new("dev/rustylight/client/StreamInterrupted", message)?;
-                Ok(0)
+                throw(env, jni_str!("dev/rustylight/client/StreamInterrupted"), message)?;
+                Ok(false)
             }
             // `boundary` turns this into HostRejected: the player ends without resuming.
             Event::HostEnded(termination) => Err(anyhow::Error::new(termination)),
@@ -504,7 +527,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_rustylight_client_Native_setStreamWake(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _: JObject<'_>,
     runnable: JObject<'_>,
 ) {
@@ -534,7 +557,7 @@ fn android_hdr_info(metadata: rustylight_app::HdrMetadata) -> [u8; 25] {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_rustylight_client_Native_close(_: JNIEnv<'_>, _: JObject<'_>) {
+pub extern "system" fn Java_dev_rustylight_client_Native_close(_: EnvUnowned<'_>, _: JObject<'_>) {
     input::detach();
     MICROPHONE.with_borrow_mut(|slot| *slot = None);
     CLIENT.with_borrow_mut(|slot| {
