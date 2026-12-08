@@ -32,7 +32,7 @@ git config core.hooksPath .githooks
 
 ## Building and checking
 
-The tools for each platform are in the [README](README.md#build). Before opening a pull request run the checks and list the result in the pull request:
+The tools for each platform are in the [README](../README.md#build). Before opening a pull request run the checks and list the result in the pull request:
 
 ```powershell
 pwsh -File scripts/check.ps1
@@ -48,7 +48,7 @@ A new interface language is a new `.po` file in `clients/launcher/locales/<langu
 
 ## License
 
-Rustylight is licensed under the [GNU General Public License v3.0 only](LICENSE). By submitting a contribution you agree that it is licensed under the same terms. Code copied from another project must have a compatible license and keep its notice; mention it in the pull request and in [THIRD-PARTY.md](THIRD-PARTY.md).
+Rustylight is licensed under the [GNU General Public License v3.0 only](../LICENSE). By submitting a contribution you agree that it is licensed under the same terms. Code copied from another project must have a compatible license and keep its notice; mention it in the pull request and in [THIRD-PARTY.md](../docs/THIRD-PARTY.md).
 
 ## Code of conduct
 

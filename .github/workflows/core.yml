@@ -18,7 +18,7 @@ env:
 
 jobs:
   commit-language:
-    # Commit messages and the pull request title are written in English (CONTRIBUTING.md).
+    # Commit messages and the pull request title are written in English (.github/CONTRIBUTING.md).
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -1,6 +1,6 @@
 # Rustylight
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Español** · [Deutsch](README.de.md)
+[English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Español** · [Deutsch](README.de.md)
 
 Rustylight es un cliente GameStream para escritorio remoto y juegos. Se conecta a [Rustyshine](https://github.com/affectman/rustyshine) y a Sunshine, en Windows, macOS, Android, Android TV y televisores LG. El protocolo de red, el emparejamiento y la sesión están escritos en Rust; un mismo lanzador en Slint sirve a todas las plataformas.
 
@@ -63,7 +63,7 @@ En la pantalla de inicio, escribir busca aplicaciones por nombre, Retroceso acor
 
 Activa **Settings → Diagnostics → Save session metrics to a file** e inicia una sesión. **Open reports folder** muestra los archivos; en el Mac están en `~/Library/Application Support/Rustylight/logs`. Cada sesión escribe su propio `rustylight-*.jsonl` con los parámetros, mediciones por segundo, eventos y un resumen. Nunca se escriben claves, certificados, la dirección del host ni tu entrada. En Android, **Export latest session report** guarda el archivo con el selector de archivos del sistema.
 
-Cómo comparar una sesión con Moonlight en el mismo dispositivo: [docs/measurement.md](docs/measurement.md) (en inglés).
+Cómo comparar una sesión con Moonlight en el mismo dispositivo: [docs/measurement.md](../measurement.md) (en inglés).
 
 ## Televisores LG
 
@@ -79,10 +79,10 @@ Mando a distancia: las flechas y OK se mueven por el lanzador, el puntero del Ma
 
 ## Desarrollo
 
-La estructura del repositorio, la compilación para cada plataforma, la firma de Android y las comprobaciones están en el [README en inglés](README.md#for-developers). Antes de un pull request lee [CONTRIBUTING.md](CONTRIBUTING.md): los commits, los pull requests y las versiones se escriben en inglés.
+La estructura del repositorio, la compilación para cada plataforma, la firma de Android y las comprobaciones están en el [README en inglés](../../README.md#for-developers). Antes de un pull request lee [CONTRIBUTING.md](../../.github/CONTRIBUTING.md): los commits, los pull requests y las versiones se escriben en inglés.
 
 ## Licencia
 
-Rustylight es software libre bajo la [GNU General Public License v3.0 only](LICENSE). Los componentes de terceros están en [THIRD-PARTY.md](THIRD-PARTY.md). Rustylight es un proyecto independiente, sin relación con NVIDIA, el proyecto Moonlight ni el proyecto Sunshine.
+Rustylight es software libre bajo la [GNU General Public License v3.0 only](../../LICENSE). Los componentes de terceros están en [THIRD-PARTY.md](../THIRD-PARTY.md). Rustylight es un proyecto independiente, sin relación con NVIDIA, el proyecto Moonlight ni el proyecto Sunshine.
 
 Cómo se firman las versiones, quién aprueba una firma y qué envían los programas por la red: [Política de firma de código](https://affectman.github.io/rustyshine/es/about/code-signing/) (Code signing policy).

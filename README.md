@@ -1,6 +1,6 @@
 # Rustylight
 
-**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md)
+**English** · [Русский](docs/readme/README.ru.md) · [简体中文](docs/readme/README.zh-CN.md) · [日本語](docs/readme/README.ja.md) · [Español](docs/readme/README.es.md) · [Deutsch](docs/readme/README.de.md)
 
 Rustylight is a GameStream client for remote desktop and games. It connects to [Rustyshine](https://github.com/affectman/rustyshine) and to Sunshine, on Windows, macOS, Android, Android TV and LG TVs. The network protocol, pairing and the session are written in Rust; one Slint launcher serves every platform.
 
@@ -141,11 +141,11 @@ Debug switches: `RUSTYLIGHT_RFI=1` or `0` forces loss recovery through reference
 
 ## Contributing
 
-Bug reports, fixes and translations are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: commits, pull requests and releases are written in English. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Bug reports, fixes and translations are welcome. Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first: commits, pull requests and releases are written in English. Report vulnerabilities privately as described in [SECURITY.md](.github/SECURITY.md). Everyone taking part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 ## License
 
-Rustylight is free software under the [GNU General Public License v3.0 only](LICENSE). Third-party components and their licenses are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The interface is built with [Slint](https://slint.dev/) under its GPL-3.0-only option.
+Rustylight is free software under the [GNU General Public License v3.0 only](LICENSE). Third-party components and their licenses are listed in [THIRD-PARTY.md](docs/THIRD-PARTY.md). The interface is built with [Slint](https://slint.dev/) under its GPL-3.0-only option.
 
 Code signing policy: how releases are signed, who approves a signature, and what the programs send over the network — [Code signing policy](https://affectman.github.io/rustyshine/en/about/code-signing/).
 
