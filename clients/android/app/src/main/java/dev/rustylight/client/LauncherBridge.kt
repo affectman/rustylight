@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -88,6 +89,14 @@ class LauncherActivity : NativeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         exportReportHeader = savedInstanceState?.getString(EXPORT_REPORT_HEADER)
         super.onCreate(savedInstanceState)
+        // NativeActivity.onCreate sets STATE_UNSPECIFIED | ADJUST_RESIZE and so drops the
+        // manifest's stateAlwaysHidden. The window looks like a text editor to Android (Slint's
+        // input view), so a remote key during start-up could pop up the TV keyboard and take the
+        // remote. A focused text field still opens the keyboard explicitly.
+        window.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
         Tr.use(this)
         if (Build.VERSION.SDK_INT >= 37 &&
             checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {

@@ -300,9 +300,16 @@ try {
     $null = Invoke-Device install -r $apkPath
     $null = Invoke-Device shell am force-stop $package
     $null = Invoke-Device shell am start -W -n "$package/.LauncherActivity"
-    # The launcher logs its first rendered frame. Keys pressed before it reach a window that
-    # is not ready yet, and the soft keyboard opens instead of the remote moving focus.
+    # A remote key while the launcher is still coming up must not open the soft keyboard: the
+    # window looks like a text editor to Android, and NativeActivity drops the manifest's
+    # stateAlwaysHidden unless LauncherActivity sets it again.
+    Press-Keys KEYCODE_DPAD_DOWN
+    # The launcher logs its first rendered frame; the remaining keys wait for it.
     Wait-Log 'Launcher ready' -TimeoutSeconds 30
+    Start-Sleep -Milliseconds 500
+    if ((Invoke-Device shell dumpsys input_method) -match 'mInputShown=true') {
+        throw 'The soft keyboard opened while the launcher started.'
+    }
     $null = Save-Screenshot '01-home'
 
     Press-Keys KEYCODE_CHANNEL_DOWN KEYCODE_CHANNEL_DOWN
@@ -331,6 +338,12 @@ try {
     Wait-Log 'Launcher setting edited: resolution' 1
     Press-Keys KEYCODE_CHANNEL_UP KEYCODE_DPAD_CENTER
     Wait-Log 'Launcher dialog: address'
+    # The address field takes focus with the dialog, and a TV has no other way to type.
+    $keyboard = [Diagnostics.Stopwatch]::StartNew()
+    while (!((Invoke-Device shell dumpsys input_method) -match 'mInputShown=true')) {
+        if ($keyboard.Elapsed.TotalSeconds -gt 5) { throw 'The soft keyboard did not open for the address field.' }
+        Start-Sleep -Milliseconds 250
+    }
     $null = Save-Screenshot '04-address'
     $null = Invoke-Device shell input text "10.0.2.2:$LabPort"
     Press-Keys KEYCODE_ENTER
