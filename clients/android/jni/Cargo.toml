@@ -15,7 +15,7 @@ crate-type = ["cdylib", "rlib"]
 anyhow = "1"
 getrandom = "0.4"
 hex = "0.4"
-jni = "0.21"
+jni = "0.22"
 opus = "0.4"
 rustylight-app = { path = "../../../core/app" }
 serde = { version = "1", features = ["derive"] }
