@@ -52,8 +52,10 @@ jobs:
       - run: cargo test --locked -p rustylight-host -p rustylight-stream -p rustylight-app
 
   interop:
-    # The loopback run against the paired Rustyshine release takes a Windows runner for
-    # about half an hour, so it runs for main only.
+    # The loopback run against the paired Rustyshine host takes a Windows runner for
+    # about half an hour, so it runs for main only. The host is a release tag, or the host
+    # commit the client already needs until that release: session reports (bit 9) came
+    # with affectman/rustyshine#33.
     if: github.ref_name == github.event.repository.default_branch
     runs-on: windows-2025
     timeout-minutes: 45
@@ -61,11 +63,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Check out the paired Rustyshine release for loopback tests
+      - name: Check out the paired Rustyshine host for loopback tests
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: affectman/rustyshine
-          ref: v1.5.1
+          ref: 61b462dc54240bb335cdc06b66165217af278062
           path: target/reference-host
           persist-credentials: false
       - name: Exercise pairing, input, media and resume in both transport modes
