@@ -1,5 +1,6 @@
-<!-- The family mark: Rustyshine's amber chevron on a graphite tile, the geometry of
-     rustyshine/scripts/render-mark.py (chevron 58% of the tile, 3.6-unit stroke). -->
+<!-- The family mark on a graphite tile, the geometry and colours of
+     rustyshine/scripts/render-mark.py (chevron 58% of the tile, 3.6-unit stroke).
+     Rustylight's chevron is moonlight: #EEF3FF at the apex to #7DA2FF at the feet. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="48dp" android:height="48dp"
@@ -13,7 +14,13 @@
     </path>
     <path android:fillColor="#00000000" android:strokeColor="#2A3140" android:strokeWidth="0.3"
         android:pathData="M9.6,0.15h28.8a9.45,9.45 0,0 1,9.45 9.45v28.8a9.45,9.45 0,0 1,-9.45 9.45h-28.8a9.45,9.45 0,0 1,-9.45 -9.45v-28.8a9.45,9.45 0,0 1,9.45 -9.45z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#FFB547" android:strokeWidth="3.92"
+    <path android:fillColor="#00000000" android:strokeWidth="3.92"
         android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M12.04,34.14L24,16.74L35.96,34.14"/>
+        android:pathData="M12.04,34.14L24,16.74L35.96,34.14">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="24" android:startY="16.74"
+                android:endX="24" android:endY="34.14"
+                android:startColor="#EEF3FF" android:endColor="#7DA2FF"/>
+        </aapt:attr>
+    </path>
 </vector>
