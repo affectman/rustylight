@@ -16,6 +16,14 @@ pub struct Client {
     pub(crate) clipboard: Option<ClipboardChannel>,
 }
 
+/// What became of a session report: the computer keeps it, or it does not take reports
+/// (Sunshine, an older Rustyshine) and the report stays with the client.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReportDelivery {
+    Sent,
+    Unsupported,
+}
+
 pub fn discover_hosts(timeout: Duration) -> Result<Vec<(String, String)>> {
     Ok(rustylight_host::discover(timeout)?
         .into_iter()
@@ -319,6 +327,29 @@ impl Client {
     pub fn asset_loader(&self) -> Result<impl Fn(i32) -> Result<Option<Vec<u8>>> + Send + use<>> {
         let host = self.selected()?.host.clone();
         Ok(move |app| host.app_asset(app))
+    }
+
+    /// Hand a session report to the saved computer with this id, if it keeps them (Rustyshine).
+    /// The computer is asked at its current address, so a report recorded before the computer
+    /// moved still reaches it.
+    pub fn send_report(&mut self, host_id: &str, report: &[u8]) -> Result<ReportDelivery> {
+        let address = self
+            .state
+            .hosts
+            .iter()
+            .find(|host| host.id == host_id)
+            .map(|host| host.address.clone())
+            .context("Компьютер этого отчёта больше не сохранён")?;
+        let info = self.inspect(&address)?;
+        ensure!(
+            info.id == host_id,
+            "По адресу компьютера {address} теперь отвечает другой компьютер"
+        );
+        if !info.offers_reports() {
+            return Ok(ReportDelivery::Unsupported);
+        }
+        self.selected()?.host.send_report(report)?;
+        Ok(ReportDelivery::Sent)
     }
 
     pub fn wake_host(&self, address: &str) -> Result<()> {

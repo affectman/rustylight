@@ -16,11 +16,12 @@ internal class SessionReporter(private val application: Application, private val
 
     val active get() = report != null
 
-    fun start(enabled: Boolean, profile: VideoProfile) {
+    /** [hostId] names the computer the report is later sent to; null leaves it to the user. */
+    fun start(enabled: Boolean, profile: VideoProfile, hostId: String?) {
         if (!enabled) return
         start = SystemClock.elapsedRealtime()
         try {
-            report = SessionReport.open(application.filesDir, profile, System.currentTimeMillis())
+            report = SessionReport.open(application.filesDir, profile, System.currentTimeMillis(), hostId)
             event(SessionReport.Event.STARTING)
         } catch (e: Exception) {
             failed(e)

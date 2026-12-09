@@ -7,6 +7,7 @@ mod extensions;
 #[cfg(feature = "loss")]
 mod loss;
 mod media;
+mod reports;
 #[cfg(all(windows, feature = "rfi"))]
 mod rfi;
 #[cfg(feature = "surround")]
@@ -196,6 +197,7 @@ fn main() -> Result<()> {
     ensure!(stale_client.last().is_some_and(|(_, app, _)| app == first));
     ensure!(app_client.inspect(&address.to_string())?.current_game == second);
     app_client.cancel_expected(second)?;
+    reports::run(&host, &mut app_client, &address.to_string())?;
     println!(
         "Verified a rejected switch preserves the active game and an accepted switch starts the selected game."
     );

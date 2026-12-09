@@ -25,7 +25,7 @@ class JniBridgeTest {
         "startSession" to "(Landroid/app/Activity;JLjava/lang/String;ILjava/lang/String;Ljava/lang/String;)V",
         "multicast" to "(Landroid/content/Context;Z)V",
         "addShortcut" to "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)V",
-        "exportSessionReport" to "(Landroid/app/Activity;)V",
+        "sendSessionReports" to "(Landroid/app/Activity;)V",
     )
 
     private fun descriptor(type: Class<*>): String = when (type) {

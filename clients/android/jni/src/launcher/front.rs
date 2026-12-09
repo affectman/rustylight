@@ -168,8 +168,8 @@ const FIELDS: &[Field<AndroidFront>] = &[
     ),
     Entry::button(
         "session",
-        "export-session-report",
-        "Экспортировать последний отчёт сеанса",
+        "send-session-reports",
+        "Отправить отчёты сеансов",
     ),
     Entry::toggle(
         "session",
@@ -541,11 +541,11 @@ impl Front for AndroidFront {
     }
 
     fn action(&mut self, key: &str, _: &Context) -> Result<()> {
-        if key == "export-session-report" {
+        if key == "send-session-reports" {
             self.bridge.with(|env, class, activity| {
                 env.call_static_method(
                     class,
-                    jni::jni_str!("exportSessionReport"),
+                    jni::jni_str!("sendSessionReports"),
                     jni::jni_sig!("(Landroid/app/Activity;)V"),
                     &[JValue::Object(activity)],
                 )?;

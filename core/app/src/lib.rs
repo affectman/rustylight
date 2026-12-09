@@ -10,7 +10,7 @@ mod state;
 #[cfg(test)]
 mod tests;
 
-pub use client::{Client, discover_hosts};
+pub use client::{Client, ReportDelivery, discover_hosts};
 pub use errors::{terminal_resume_error, user_error};
 pub use profile::{Profile, select_video, supports_video};
 pub use rustylight_host::{

@@ -15,6 +15,12 @@ internal object Native {
     /** [snapshot] laid over a profile another writer saved since: theirs, with this session's record. */
     external fun snapshotOver(newer: ByteArray): ByteArray
     external fun command(request: String): String
+    /**
+     * Hands a session report to the saved computer [hostId] with a client read from [profile];
+     * "sent", or "unsupported" when that computer does not keep reports. Not the session's
+     * client: call it from a launcher thread while no stream runs.
+     */
+    external fun sendSessionReport(profile: ByteArray, hostId: String, report: ByteArray): String
     /** After every connect: wakes the executor for stream events, and points input at the new stream. */
     external fun setStreamWake(wake: Runnable)
     external fun pump(output: MediaPipeline, mediaHandle: Long): Boolean

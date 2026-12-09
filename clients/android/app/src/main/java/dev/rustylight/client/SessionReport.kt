@@ -1,20 +1,27 @@
 package dev.rustylight.client
 
+import android.os.Build
 import java.io.BufferedWriter
 import java.io.File
-import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.UUID
 
-/** Records one stream on the session worker. The last completed report is published atomically. */
+/**
+ * Records one stream on the session worker. Each finished report is published atomically as
+ * its own file, in a folder named after the computer the session ran on, and waits there until
+ * the launcher sends it to that computer. The computer's address is never written.
+ */
 internal class SessionReport private constructor(
     private val temporary: File,
     private val destination: File,
     private val output: BufferedWriter,
 ) : AutoCloseable {
     enum class Event { STARTING, STREAM_STARTED, RECONNECTING, RESUMED, ERROR, STOPPED }
+
+    /** Characters written so far; the text is ASCII but for the device's name. */
+    private var written = 0L
 
     data class Sample(
         val elapsedSeconds: Double,
@@ -26,28 +33,42 @@ internal class SessionReport private constructor(
         val controlJitterMs: Double? = null,
         val videoQueueDrops: Long? = null,
         val submitted: Long = 0,
+        val latencyMs: Double? = null,
+        val hostBitrateMbps: Double? = null,
+        val videoQueueMs: Double? = null,
+        val audioDrops: Long? = null,
     ) {
         fun json(type: String): String {
             val seconds = elapsedSeconds.coerceAtLeast(0.001)
-            return """{"type":"$type","elapsed_s":$elapsedSeconds,"video_received_fps":${received / seconds},"video_rendered_callback_fps":${renderedCallbacks / seconds},"video_submitted_fps":${submitted / seconds},"video_decoder_drops":$decoderDrops,"reconnect_count":$reconnects,"control_rtt_ms":$controlRttMs,"control_jitter_ms":$controlJitterMs,"video_queue_drops":$videoQueueDrops}"""
+            return """{"type":"$type","elapsed_s":$elapsedSeconds,"video_received_fps":${received / seconds},"video_rendered_callback_fps":${renderedCallbacks / seconds},"video_submitted_fps":${submitted / seconds},"video_decoder_drops":$decoderDrops,"reconnect_count":$reconnects,"control_rtt_ms":$controlRttMs,"control_jitter_ms":$controlJitterMs,"video_queue_drops":$videoQueueDrops,"latency_ms":$latencyMs,"host_bitrate_mbps":$hostBitrateMbps,"video_queue_ms":$videoQueueMs,"audio_drops":$audioDrops}"""
         }
     }
+
+    /** A finished report waiting to be sent: [hostId] is null when the computer is not known. */
+    data class Pending(val file: File, val hostId: String?)
 
     fun event(event: Event, elapsedSeconds: Double) {
         line("""{"type":"event","event":"${event.name.lowercase(Locale.ROOT)}","elapsed_s":$elapsedSeconds}""")
     }
 
-    fun sample(sample: Sample) = line(sample.json("sample"))
+    /** Samples stop at [SAMPLE_LIMIT], so even a very long session stays one report the host takes. */
+    fun sample(sample: Sample) {
+        if (written < SAMPLE_LIMIT) line(sample.json("sample"))
+    }
 
     fun finish(sample: Sample) {
         line(sample.json("summary"))
         output.close()
         Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        // The reports folder is two levels up: session-reports/<computer>/<report>.
+        destination.parentFile?.parentFile?.let(::prune)
     }
 
     private fun line(json: String) {
+        // A plain line feed on every system, so the count is exact and every report reads the same.
         output.write(json)
-        output.newLine()
+        output.write("\n")
+        written += json.length + 1
     }
 
     override fun close() {
@@ -59,18 +80,37 @@ internal class SessionReport private constructor(
     }
 
     companion object {
-        fun latest(filesDir: File) = File(filesDir, "session-reports/rustylight-session.jsonl")
+        /** Finished reports kept on the device; older ones go when a new one is published. */
+        const val MAX_REPORTS = 20
+        /** Rustyshine takes reports up to 8 MiB; summary and events still fit after this. */
+        const val SAMPLE_LIMIT = 6L * 1024 * 1024
+        private const val FOLDER = "session-reports"
+        /** Reports of a session whose computer the client could not name. */
+        private const val NO_HOST = "_unknown"
+        /** The one report versions before 1.6 kept, straight in the reports folder. */
+        private const val LEGACY = "rustylight-session.jsonl"
 
-        fun open(filesDir: File, profile: VideoProfile, startedUnixMs: Long): SessionReport {
-            val destination = latest(filesDir)
-            val directory = requireNotNull(destination.parentFile)
+        fun folder(filesDir: File) = File(filesDir, FOLDER)
+
+        /** The folder of a computer's reports. A host id is a UUID; anything else is reduced. */
+        fun hostFolder(hostId: String?): String =
+            hostId?.filter { it.isLetterOrDigit() || it == '-' }?.take(64)?.takeIf { it.isNotEmpty() && it != NO_HOST }
+                ?: NO_HOST
+
+        fun open(filesDir: File, profile: VideoProfile, startedUnixMs: Long, hostId: String? = null): SessionReport {
+            val directory = File(folder(filesDir), hostFolder(hostId))
             Files.createDirectories(directory.toPath())
+            var destination = File(directory, "rustylight-session-$startedUnixMs.jsonl")
+            var again = 1
+            while (destination.exists()) destination = File(directory, "rustylight-session-$startedUnixMs-${again++}.jsonl")
             val temporary = File.createTempFile("session-", ".tmp", directory)
             try {
                 val report = SessionReport(temporary, destination, temporary.bufferedWriter())
                 try {
                     val codec = profile.codec.name.lowercase(Locale.ROOT)
-                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume."}}""")
+                    // org.json is a stub in unit tests, so the header is written by hand.
+                    val device = """{"manufacturer":${quote(Build.MANUFACTURER)},"model":${quote(Build.MODEL)},"android":${quote(Build.VERSION.RELEASE)},"sdk":${Build.VERSION.SDK_INT}}"""
+                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":$device,"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started."}}""")
                     return report
                 } catch (error: Exception) {
                     try { report.close() } catch (cleanup: Exception) { error.addSuppressed(cleanup) }
@@ -82,18 +122,48 @@ internal class SessionReport private constructor(
             }
         }
 
-        fun latestHeader(filesDir: File): String? =
-            latest(filesDir).takeIf { it.isFile }?.bufferedReader()?.use { it.readLine() }
-
-        fun exportLatest(filesDir: File, expectedHeader: String, destination: () -> OutputStream) {
-            latest(filesDir).bufferedReader().use { source ->
-                check(source.readLine() == expectedHeader) { "The selected report was replaced" }
-                destination().bufferedWriter().use {
-                    it.write(expectedHeader)
-                    it.newLine()
-                    source.copyTo(it)
+        /** A JSON string of a text the device reports about itself; null when it has none. */
+        internal fun quote(text: String?): String {
+            if (text == null) return "null"
+            val out = StringBuilder("\"")
+            for (char in text) {
+                when {
+                    char == '"' -> out.append("\\\"")
+                    char == '\\' -> out.append("\\\\")
+                    char < ' ' -> out.append(String.format(Locale.ROOT, "\\u%04x", char.code))
+                    else -> out.append(char)
                 }
             }
+            return out.append('"').toString()
+        }
+
+        /** Every finished report on the device, newest first. */
+        fun pending(filesDir: File): List<Pending> = pendingIn(folder(filesDir))
+
+        private fun pendingIn(root: File): List<Pending> {
+            val found = mutableListOf<Pending>()
+            File(root, LEGACY).takeIf { it.isFile }?.let { found += Pending(it, null) }
+            for (directory in root.listFiles { file -> file.isDirectory }.orEmpty()) {
+                val hostId = directory.name.takeIf { it != NO_HOST }
+                for (file in directory.listFiles { file -> file.isFile && file.name.endsWith(".jsonl") }.orEmpty()) {
+                    found += Pending(file, hostId)
+                }
+            }
+            return found.sortedWith(compareByDescending<Pending> { it.file.lastModified() }.thenByDescending { it.file.name })
+        }
+
+        /** Keep the newest [MAX_REPORTS] reports, and drop computer folders left empty. */
+        private fun prune(root: File) {
+            pendingIn(root).drop(MAX_REPORTS).forEach { it.file.delete() }
+            root.listFiles { file -> file.isDirectory }.orEmpty().forEach { directory ->
+                if (directory.list().isNullOrEmpty()) directory.delete()
+            }
+        }
+
+        /** Remove a report once its computer has it, and its folder when it was the last one. */
+        fun remove(report: Pending) {
+            report.file.delete()
+            report.file.parentFile?.takeIf { it.name != FOLDER && it.list().isNullOrEmpty() }?.delete()
         }
     }
 }

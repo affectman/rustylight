@@ -121,11 +121,12 @@ pub fn run(
     }
     ensure!(started);
     host.set_extensions(0);
-    // The restart of the host computer is asked over HTTPS, outside a stream: the
-    // viewer never announces it.
+    // The restart of the host computer and the session reports go over HTTPS, outside a
+    // stream: the viewer never announces them.
     let streamed = rustyshine_protocol::extensions::KNOWN
         & !(rustyshine_protocol::extensions::MICROPHONE
-            | rustyshine_protocol::extensions::REMOTE_RESTART);
+            | rustyshine_protocol::extensions::REMOTE_RESTART
+            | rustyshine_protocol::extensions::CLIENT_REPORTS);
     ensure!(
         negotiated == streamed,
         "viewer negotiated extensions {negotiated:#x}"

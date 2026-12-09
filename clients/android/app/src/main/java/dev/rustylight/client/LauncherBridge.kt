@@ -16,6 +16,8 @@ import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import org.json.JSONArray
+import java.io.File
+import java.io.OutputStream
 import org.json.JSONObject
 
 /**
@@ -24,62 +26,111 @@ import org.json.JSONObject
  */
 class LauncherActivity : NativeActivity() {
     private companion object {
-        const val EXPORT_REPORT = 416
-        const val EXPORT_REPORT_HEADER = "exportReportHeader"
+        const val SAVE_REPORT = 416
+        const val SAVE_REPORT_PATH = "saveReportPath"
     }
-    private var exportReportHeader: String? = null
+    /** The report the system file picker is saving; kept when the activity is recreated. */
+    private var saveReportPath: String? = null
+    private var sendingReports = false
 
-    @Suppress("DEPRECATION") // NativeActivity does not implement ActivityResultRegistryOwner.
-    internal fun exportSessionReport() {
-        if (isFinishing || isDestroyed || exportReportHeader != null) return
-        val header = try { SessionReport.latestHeader(filesDir) }
+    /**
+     * Sends every finished session report to the computer it was recorded on and removes the
+     * ones the computer took. A computer that does not take reports (Sunshine, an older
+     * Rustyshine) leaves them on the device, and the newest of them is saved as a file.
+     */
+    internal fun sendSessionReports() {
+        if (isFinishing || isDestroyed || sendingReports || saveReportPath != null) return
+        val reports = try { SessionReport.pending(filesDir) }
         catch (error: Exception) {
-            Log.w("RustylightStats", "Could not read report header", error)
-            Toast.makeText(this, tr("Не удалось открыть отчёт сеанса"), Toast.LENGTH_SHORT).show()
+            Log.w("RustylightStats", "Could not list the session reports", error)
+            toast(tr("Не удалось открыть отчёты сеансов"))
             return
         }
-        if (header == null) {
-            Toast.makeText(this, tr("Нет завершённого отчёта сеанса"), Toast.LENGTH_SHORT).show()
+        if (reports.isEmpty()) {
+            toast(tr("Нет завершённых отчётов сеанса"))
             return
         }
+        sendingReports = true
+        toast(tr("Отправляем отчёты сеансов…"))
+        val context = applicationContext
+        Thread({
+            val result = ReportUpload.send(reports, { ProfileStore(context).read() }) { profile, hostId, report ->
+                Native.sendSessionReport(profile, hostId, report)
+            }
+            runOnUiThread {
+                sendingReports = false
+                reportsSent(result)
+            }
+        }, "Rustylight report upload").start()
+    }
+
+    private fun reportsSent(result: ReportUpload.Result) {
+        if (result.sent > 0) toast(Tr.format("Отчётов отправлено на компьютер: {}", result.sent))
+        if (result.failure != null) {
+            toast(Tr.format("Не удалось отправить отчёты: {}", result.failure))
+            return
+        }
+        val newest = result.unsupported.firstOrNull() ?: return
+        if (isFinishing || isDestroyed) return
+        toast(tr("Компьютер не принимает отчёты. Сохраните отчёт файлом"))
+        saveReportCopy(newest.file)
+    }
+
+    /** Saves one report as a file: with the system file picker, or into Downloads on a TV without one. */
+    @Suppress("DEPRECATION") // NativeActivity does not implement ActivityResultRegistryOwner.
+    private fun saveReportCopy(report: File) {
         val request = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/octet-stream"
-            putExtra(Intent.EXTRA_TITLE, "rustylight-session.jsonl")
+            putExtra(Intent.EXTRA_TITLE, report.name)
         }
         try {
-            exportReportHeader = header
-            startActivityForResult(request, EXPORT_REPORT)
+            saveReportPath = report.absolutePath
+            startActivityForResult(request, SAVE_REPORT)
         } catch (error: ActivityNotFoundException) {
-            exportReportHeader = null
-            Log.w("RustylightStats", "Document picker unavailable", error)
-            Toast.makeText(this, tr("Системный выбор файла недоступен"), Toast.LENGTH_SHORT).show()
+            saveReportPath = null
+            Log.i("RustylightStats", "No document picker; the session report goes to Downloads", error)
+            copyReport(report, Tr.format("Отчёт сохранён в «Загрузки»: {}", report.name)) {
+                ReportUpload.openDownload(contentResolver, report.name)
+            }
         }
     }
 
     @Deprecated("NativeActivity does not implement ActivityResultRegistryOwner")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != EXPORT_REPORT) return
-        val expectedHeader = exportReportHeader
-        exportReportHeader = null
-        if (expectedHeader == null || resultCode != Activity.RESULT_OK) return
+        if (requestCode != SAVE_REPORT) return
+        val path = saveReportPath
+        saveReportPath = null
+        if (path == null || resultCode != Activity.RESULT_OK) return
         val destination = data?.data ?: return
         if (destination.scheme != "content") return
+        copyReport(File(path), tr("Отчёт сеанса сохранён")) {
+            checkNotNull(contentResolver.openOutputStream(destination, "wt")) to {}
+        }
+    }
+
+    /**
+     * Copies a report off the UI thread. [open] gives the stream to write and what to do once it
+     * is whole (Downloads clears its pending mark then).
+     */
+    private fun copyReport(report: File, done: String, open: () -> Pair<OutputStream, () -> Unit>) {
         val context = applicationContext
         Thread({
             val message = try {
-                SessionReport.exportLatest(context.filesDir, expectedHeader) {
-                    checkNotNull(context.contentResolver.openOutputStream(destination, "wt"))
-                }
-                "Отчёт сеанса сохранён"
+                val (output, commit) = open()
+                output.use { out -> report.inputStream().use { it.copyTo(out) } }
+                commit()
+                done
             } catch (error: Exception) {
                 Log.w("RustylightStats", "Session report export failed", error)
-                "Не удалось экспортировать отчёт сеанса"
+                tr("Не удалось экспортировать отчёт сеанса")
             }
-            runOnUiThread { Toast.makeText(context, tr(message), Toast.LENGTH_SHORT).show() }
+            runOnUiThread { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
         }, "Rustylight report export").start()
     }
+
+    private fun toast(text: String) = Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show()
 
     @Deprecated("Back on API < 33 and with predictive back disabled")
     override fun onBackPressed() {
@@ -87,7 +138,7 @@ class LauncherActivity : NativeActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        exportReportHeader = savedInstanceState?.getString(EXPORT_REPORT_HEADER)
+        saveReportPath = savedInstanceState?.getString(SAVE_REPORT_PATH)
         super.onCreate(savedInstanceState)
         // NativeActivity.onCreate sets STATE_UNSPECIFIED | ADJUST_RESIZE and so drops the
         // manifest's stateAlwaysHidden. The window looks like a text editor to Android (Slint's
@@ -105,7 +156,7 @@ class LauncherActivity : NativeActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString(EXPORT_REPORT_HEADER, exportReportHeader)
+        outState.putString(SAVE_REPORT_PATH, saveReportPath)
         super.onSaveInstanceState(outState)
     }
 
@@ -234,8 +285,8 @@ internal object LauncherBridge {
 
     @JvmStatic fun readSettings(context: Context): String = AndroidSettingsStore(context).read().toJson()
 
-    @JvmStatic fun exportSessionReport(activity: Activity) {
-        activity.runOnUiThread { (activity as LauncherActivity).exportSessionReport() }
+    @JvmStatic fun sendSessionReports(activity: Activity) {
+        activity.runOnUiThread { (activity as LauncherActivity).sendSessionReports() }
     }
 
     @JvmStatic fun writeSettings(context: Context, json: String) {
