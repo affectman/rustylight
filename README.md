@@ -59,7 +59,7 @@ On the home screen typing searches apps by name, Backspace shortens the query an
 
 ## Session reports
 
-Turn on **Settings → Diagnostics → Save session metrics to a file** and start a session. **Open reports folder** shows the files; on the Mac it is `~/Library/Application Support/Rustylight/logs`. Each session writes its own `rustylight-*.jsonl` with the parameters, per-second measurements, events and a summary. Keys, certificates, the host address and your input are never written. On Android **Export latest session report** saves the file through the system file picker.
+Turn on **Settings → Diagnostics → Save session metrics to a file** and start a session. **Open reports folder** shows the files; on the Mac it is `~/Library/Application Support/Rustylight/logs`. Each session writes its own `rustylight-*.jsonl` with the parameters, per-second measurements, events and a summary. Keys, certificates, the host address and your input are never written. On Android and Android TV **Send session reports** hands every finished report to the computer its session ran on; Rustyshine keeps it next to its logs, and its diagnostics archive carries it under `client-reports/`. Sent reports are removed from the device, and at most the 20 newest are kept until then. A computer that does not take reports (Sunshine, an older Rustyshine) leaves them on the device, and the newest is saved as a file instead: through the system file picker, or into Downloads on a TV without one.
 
 How to compare a session with Moonlight on the same device: [docs/measurement.md](docs/measurement.md).
 

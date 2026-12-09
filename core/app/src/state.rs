@@ -9,11 +9,19 @@ use serde::{Deserialize, Serialize};
 /// The bit of [`Info::extensions`] with which Rustyshine lets this paired client restart
 /// its computer (`/restart`). Not a stream feature: the client never announces it.
 const REMOTE_RESTART: u32 = 1 << 7;
+/// The bit with which Rustyshine takes this paired client's session reports
+/// (`/rustylight/report/v1`). Not a stream feature either.
+const CLIENT_REPORTS: u32 = 1 << 9;
 
 impl Info {
     /// The host restarts its computer when this paired client asks.
     pub fn offers_restart(&self) -> bool {
         self.paired && self.extensions & REMOTE_RESTART != 0
+    }
+
+    /// The host keeps the session reports this paired client sends it.
+    pub fn offers_reports(&self) -> bool {
+        self.paired && self.extensions & CLIENT_REPORTS != 0
     }
 }
 

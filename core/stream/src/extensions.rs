@@ -17,7 +17,8 @@ pub const DISPLAY_SELECT: u32 = 1 << 4;
 pub const MICROPHONE: u32 = 1 << 5;
 pub const CLIPBOARD_BINARY: u32 = 1 << 6;
 /// The client draws the host's pointer as its own cursor, with the shape the host sends.
-/// Bit 7 is the host's restart offer, which is not a stream feature.
+/// Bit 7 is the host's restart offer and bit 9 its offer to keep session reports; neither
+/// is a stream feature, so the client never announces them.
 pub const CLIENT_CURSOR: u32 = 1 << 8;
 pub const KNOWN: u32 = 0x17f;
 

@@ -43,8 +43,8 @@ use jni::{
     sys::{jboolean, jbyteArray, jlong, jstring},
 };
 use rustylight_app::{
-    Client, Event, HostError, Input, Profile, StreamOptions, VideoCodec, terminal_resume_error,
-    user_error,
+    Client, Event, HostError, Input, Profile, ReportDelivery, StreamOptions, VideoCodec,
+    terminal_resume_error, user_error,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -219,6 +219,31 @@ pub extern "system" fn Java_dev_rustylight_client_Native_snapshotOver(
     })
 }
 
+/// Hands one session report to the saved computer it was recorded on, with a client read
+/// from `profile` (the stored client profile). The launcher sends reports while no stream
+/// runs, so this client is the caller's own and not the session worker's. Answers "sent", or
+/// "unsupported" when the computer does not keep reports; failures throw.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_rustylight_client_Native_sendSessionReport(
+    mut env: EnvUnowned<'_>,
+    _: JObject<'_>,
+    profile: JByteArray<'_>,
+    host_id: JString<'_>,
+    report: JByteArray<'_>,
+) -> jstring {
+    boundary(&mut env, ptr::null_mut(), |env| {
+        let profile = env.convert_byte_array(profile)?;
+        let host_id = host_id.try_to_string(env)?;
+        let report = env.convert_byte_array(report)?;
+        let mut client = Client::new(Some(&profile))?;
+        let answer = match client.send_report(&host_id, &report)? {
+            ReportDelivery::Sent => "sent",
+            ReportDelivery::Unsupported => "unsupported",
+        };
+        Ok(env.new_string(answer)?.into_raw())
+    })
+}
+
 #[derive(Deserialize)]
 struct RequestedProfile {
     #[serde(flatten)]
@@ -235,6 +260,10 @@ enum Request {
     Saved,
     Last,
     Inspect {
+        address: String,
+    },
+    /// The id of the saved computer at this address, or null.
+    HostId {
         address: String,
     },
     Forget {
@@ -304,6 +333,7 @@ impl Request {
                 Ok(json!([address, app, profile]))
             }
             Self::Inspect { address } => Ok(json!(c.inspect(&address)?)),
+            Self::HostId { address } => Ok(json!(c.host_id(&address))),
             Self::Forget { address } => {
                 c.forget(&address)?;
                 Ok(Value::Null)

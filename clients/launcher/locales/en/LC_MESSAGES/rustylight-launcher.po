@@ -289,8 +289,8 @@ msgstr "Open"
 msgid "Открыть папку отчётов"
 msgstr "Open reports folder"
 
-msgid "Экспортировать последний отчёт сеанса"
-msgstr "Export latest session report"
+msgid "Отправить отчёты сеансов"
+msgstr "Send session reports"
 
 msgid "Открыть страницу выпуска"
 msgstr "Open release page"
@@ -1498,14 +1498,35 @@ msgstr "The app's saved data is unavailable"
 msgid "Автоматически"
 msgstr "Automatic"
 
-msgid "Не удалось открыть отчёт сеанса"
-msgstr "Could not open the session report"
+msgid "Не удалось открыть отчёты сеансов"
+msgstr "Could not open the session reports"
 
-msgid "Нет завершённого отчёта сеанса"
-msgstr "No finished session report"
+msgid "Нет завершённых отчётов сеанса"
+msgstr "No finished session reports"
 
-msgid "Системный выбор файла недоступен"
-msgstr "The system file picker is unavailable"
+msgid "Отправляем отчёты сеансов…"
+msgstr "Sending session reports…"
+
+msgid "Отчётов отправлено на компьютер: {}"
+msgstr "Session reports sent to the computer: {}"
+
+msgid "Не удалось отправить отчёты: {}"
+msgstr "Could not send the session reports: {}"
+
+msgid "Компьютер не принимает отчёты. Сохраните отчёт файлом"
+msgstr "The computer does not take session reports. Save the report as a file"
+
+msgid "Отчёт сохранён в «Загрузки»: {}"
+msgstr "Report saved to Downloads: {}"
+
+msgid "Компьютер этого отчёта больше не сохранён"
+msgstr "The computer of this report is no longer saved"
+
+msgid "По адресу компьютера {} теперь отвечает другой компьютер"
+msgstr "Another computer now answers at {}"
+
+msgid "Компьютер не подтвердил получение отчёта"
+msgstr "The computer did not confirm it received the report"
 
 msgid "Отчёт сеанса сохранён"
 msgstr "Session report saved"

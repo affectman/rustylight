@@ -38,6 +38,8 @@ use xml::Reply;
 
 const DEFAULT_PORT: u16 = 47989;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(12);
+/// A session report of several megabytes over a slow Wi-Fi link.
+const REPORT_TIMEOUT: Duration = Duration::from_secs(60);
 const LAUNCH_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Error)]
@@ -546,6 +548,25 @@ impl Host {
         ensure!(
             self.private("/restart", &[])?.field("restart")? == "1",
             "Host did not confirm the restart"
+        );
+        Ok(())
+    }
+
+    /// Hand a session report to the host (Rustyshine `CLIENT_REPORTS`): JSON Lines, as the
+    /// client recorded it. The host keeps it with its logs.
+    pub fn send_report(&self, report: &[u8]) -> Result<()> {
+        let tls = self.tls.as_ref().ok_or(HostError::Unpaired)?;
+        let body = http::post(
+            &self.address,
+            tls,
+            &self.identity.id,
+            "/rustylight/report/v1",
+            ("application/x-ndjson", report),
+            REPORT_TIMEOUT,
+        )?;
+        ensure!(
+            Reply::parse(&body)?.field("report")? == "1",
+            "Компьютер не подтвердил получение отчёта"
         );
         Ok(())
     }

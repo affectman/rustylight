@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 
 internal data class HostItem(val name: String, val address: String, val saved: Boolean = false)
 internal data class AppItem(val id: Int, val title: String)
@@ -370,7 +371,7 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
                 totalReceived = 0; totalRendered = 0; totalSubmitted = 0; totalDrops = 0; reconnects = 0
                 runStart = SystemClock.elapsedRealtime(); lastLog = runStart
             }
-            reporter.start(settings.sessionReports, session.profile)
+            reporter.start(settings.sessionReports, session.profile, if (settings.sessionReports) hostId(session.address) else null)
             try {
                 active = connect(session, resume, replace, takeover)
             } catch (e: Exception) {
@@ -485,7 +486,9 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
                 val queueDrops = stats?.optLong("video_queue_drops")
                 if (reporter.active) {
                     reportSample = reportSample(now).copy(controlRttMs = controlRtt, controlJitterMs = controlJitter,
-                        videoQueueDrops = queueDrops)
+                        videoQueueDrops = queueDrops, latencyMs = latencyMs, hostBitrateMbps = hostBitrateMbps,
+                        videoQueueMs = if (videoDequeued == 0L) null else milliseconds("video_queue_total_us")?.div(videoDequeued),
+                        audioDrops = player.audioDrops + (stats?.optLong("audio_queue_drops") ?: 0))
                 }
                 change { copy(fps = fps, drops = player.decodeDrops, rttMs = controlRtt,
                     latencyMs = latencyMs, hostBitrateMbps = hostBitrateMbps,
@@ -497,6 +500,14 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         }
         reportSample?.let(reporter::sample)
         if (moved) finishMoved()
+    }
+
+    /** The saved computer at this address, for the folder its session reports wait in. */
+    private fun hostId(address: String): String? = try {
+        (JSONTokener(command("host_id", "address" to address)).nextValue() as? String)?.takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        Log.w(SESSION_LOG_TAG, "Could not name the computer for the session report", e)
+        null
     }
 
     private fun finishReport(event: SessionReport.Event) =

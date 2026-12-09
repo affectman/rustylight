@@ -217,7 +217,29 @@ pub(crate) fn get(
     params: &[(&str, String)],
     timeout: Duration,
 ) -> Result<Vec<u8>> {
-    request(address, tls, id, route, params, timeout, Live::Always).map(|(body, _)| body)
+    request(address, tls, id, route, params, None, timeout, Live::Always).map(|(body, _)| body)
+}
+
+/// A paired request that carries a body: `content` is its type and bytes.
+pub(crate) fn post(
+    address: &Address,
+    tls: &Arc<ClientConfig>,
+    id: &str,
+    route: &str,
+    content: (&str, &[u8]),
+    timeout: Duration,
+) -> Result<Vec<u8>> {
+    request(
+        address,
+        Some(tls),
+        id,
+        route,
+        &[],
+        Some(content),
+        timeout,
+        Live::Always,
+    )
+    .map(|(body, _)| body)
 }
 
 /// A request the caller can abandon: `live` is checked while connecting and while waiting for
@@ -237,17 +259,20 @@ pub(crate) fn get_routed(
         id,
         route,
         params,
+        None,
         timeout,
         Live::Borrowed(live),
     )
 }
 
+#[allow(clippy::too_many_arguments)] // The request line, its body and how long to wait.
 fn request(
     address: &Address,
     tls: Option<&Arc<ClientConfig>>,
     id: &str,
     route: &str,
     params: &[(&str, String)],
+    content: Option<(&str, &[u8])>,
     timeout: Duration,
     live: Live<'_>,
 ) -> Result<(Vec<u8>, SocketAddr)> {
@@ -284,8 +309,16 @@ fn request(
     for (name, value) in params {
         query.append_pair(name, value);
     }
+    let (method, body, fields) = match content {
+        Some((kind, body)) => (
+            "POST",
+            body,
+            format!("Content-Type: {kind}\r\nContent-Length: {}\r\n", body.len()),
+        ),
+        None => ("GET", &[][..], String::new()),
+    };
     let request = format!(
-        "GET {route}?{} HTTP/1.1\r\nHost: {}:{port}\r\nConnection: close\r\n\r\n",
+        "{method} {route}?{} HTTP/1.1\r\nHost: {}:{port}\r\n{fields}Connection: close\r\n\r\n",
         query.finish(),
         address.authority(false)
     );
@@ -299,11 +332,12 @@ fn request(
         map_tls_error(exchange(
             open_tls(address, config, socket)?,
             &request,
+            body,
             limit,
         ))
         .map(|body| (body, peer))
     } else {
-        exchange(socket, &request, limit).map(|body| (body, peer))
+        exchange(socket, &request, body, limit).map(|body| (body, peer))
     }
 }
 
@@ -454,8 +488,14 @@ pub(crate) fn read_header(input: &mut impl BufRead) -> Result<Vec<u8>> {
     Ok(header)
 }
 
-fn exchange(mut io: impl Read + Write, request: &str, limit: usize) -> Result<Vec<u8>> {
+fn exchange(
+    mut io: impl Read + Write,
+    request: &str,
+    body: &[u8],
+    limit: usize,
+) -> Result<Vec<u8>> {
     io.write_all(request.as_bytes())?;
+    io.write_all(body)?;
     io.flush()?;
     let mut input = BufReader::new(io);
     let header = read_header(&mut input)?;
