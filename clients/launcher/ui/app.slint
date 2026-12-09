@@ -468,7 +468,9 @@ export component AppWindow inherits Window {
                             height: 30px;
                             viewbox-width: 30;
                             viewbox-height: 30;
-                            stroke: Theme.accent;
+                            // Rustylight's moonlight chevron, as on the app icon: the stops sit
+                            // on the apex (y 6 of 30) and the feet (y 22 of 30).
+                            stroke: @linear-gradient(180deg, #EEF3FF 20%, #7DA2FF 73.3%);
                             stroke-width: 3px;
                             stroke-line-cap: round;
                             commands: "M 4 22 L 15 6 L 26 22";
