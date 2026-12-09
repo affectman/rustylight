@@ -578,6 +578,9 @@ fn finish_saving(shared: &Shared) {
 }
 
 #[cfg(test)]
+mod readme;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::launcher::tests::{StubFront, launcher};

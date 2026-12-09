@@ -19,10 +19,15 @@ pub struct StubFront {
     pending: Option<u32>,
     pub loaded: Option<(Profile, bool)>,
     pub sections: Vec<SettingSection>,
+    /// A fixed tile subtitle in the format of a real front, for pictures of the launcher.
+    pub subtitle: Option<String>,
 }
 
 impl Front for StubFront {
     fn subtitle(&self, info: Option<&Info>, _: Language, preset: Option<i32>) -> String {
+        if let Some(subtitle) = &self.subtitle {
+            return subtitle.clone();
+        }
         let name = info.map_or("?", |info| info.name.as_str());
         match preset {
             Some(preset) => format!("preset {preset} for {name}"),

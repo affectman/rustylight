@@ -4,6 +4,8 @@
 
 Rustylight es un cliente GameStream para escritorio remoto y juegos. Se conecta a [Rustyshine](https://github.com/affectman/rustyshine) y a Sunshine, en Windows, macOS, Android, Android TV y televisores LG. El protocolo de red, el emparejamiento y la sesión están escritos en Rust; un mismo lanzador en Slint sirve a todas las plataformas.
 
+![Rustylight: la pantalla de inicio con el último juego y las aplicaciones de dos equipos](../images/hero.png)
+
 Los perfiles básicos de Rustyshine son H.264 1920×1080 a 60 FPS y HEVC 2560×1600 a 120 FPS, ambos en SDR con sonido estéreo. Otros modos dependen del host, el decodificador, la pantalla y la salida de audio.
 
 Esta traducción se hizo con IA; las correcciones son bienvenidas. Por ahora la interfaz del cliente solo está en inglés y ruso, así que los nombres de la interfaz aparecen en inglés.
