@@ -39,7 +39,7 @@ require(!useStableSigning || stableSigning.all { it != null }) {
 // version name rather than the git history: 1.5.0 gives 10500, and each ABI split then
 // becomes 10500 * 10 + its digit (105001..105003). The last builds numbered by history
 // were 1.4.0 (1331..1333), so this stays above them. -PversionCode=N still overrides it.
-val appVersionName = "1.5.1"
+val appVersionName = "1.6.0"
 val appVersionCode: Int = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
     ?: appVersionName.split('.').map(String::toInt).let { (major, minor, patch) ->
         require(minor < 100 && patch < 100) { "versionCode leaves two digits for minor and patch" }
