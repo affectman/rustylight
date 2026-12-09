@@ -4,6 +4,8 @@
 
 Rustylight 是一个用于远程桌面和游戏的 GameStream 客户端。它可以连接 [Rustyshine](https://github.com/affectman/rustyshine) 和 Sunshine，支持 Windows、macOS、Android、Android TV 和 LG 电视。网络协议、配对和会话都用 Rust 编写；同一个 Slint 启动器服务于所有平台。
 
+![Rustylight：显示上次游戏和两台电脑应用的主屏幕](../images/hero.png)
+
 Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2560×1600，都是 SDR 加立体声。其他模式取决于主机、解码器、显示器和音频输出。
 
 本译文借助 AI 完成，欢迎指正。客户端界面目前只有英语和俄语，所以下面的界面名称用英语写出。
