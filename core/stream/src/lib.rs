@@ -20,7 +20,7 @@ mod types;
 
 pub use extensions::{CursorImage, HostCursor, HostDisplay, LatencySample};
 pub use hdr::{HdrMetadata, HdrMode};
-pub use metrics::StreamMetrics;
+pub use metrics::{DecoderReport, StreamMetrics};
 pub use scheduling::raise_current_thread;
 pub use session::{InputSender, MediaSinks, Stream};
 pub use types::{

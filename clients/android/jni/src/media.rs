@@ -146,6 +146,8 @@ struct Callbacks {
     output: Mutex<Output>,
     /// Wakes the render thread: a decoded frame, a vsync, or the decoder closing.
     output_ready: Condvar,
+    /// Where shown and dropped frames are told to the stream, for the host.
+    report: OnceLock<rustylight_app::DecoderReport>,
 }
 
 #[derive(Clone, Copy)]
@@ -248,7 +250,12 @@ fn render(callbacks: Arc<Callbacks>, codec: CodecPtr) {
         if output.stop {
             return;
         }
+        let (submitted, drops) = (output.submitted, output.drops);
         output.due(callbacks.vsync.load(Ordering::Relaxed), &mut work);
+        if let Some(report) = callbacks.report.get() {
+            report.decoded(output.submitted - submitted);
+            report.dropped(output.drops - drops);
+        }
         if work.is_empty() {
             output = callbacks
                 .output_ready
@@ -652,6 +659,14 @@ pub(crate) struct Video {
 unsafe impl Send for Surface {}
 
 impl Video {
+    /// A frame that never reached the decoder.
+    fn drop_input(&mut self) {
+        self.drops += 1;
+        if let Some(report) = self.callbacks.report.get() {
+            report.dropped(1);
+        }
+    }
+
     fn request_idr(&mut self) -> bool {
         self.waiting_for_key = true;
         let now = Instant::now();
@@ -681,7 +696,7 @@ impl Video {
         self.received += 1;
         self.submit_pending()?;
         if self.pending_input.is_some() {
-            self.drops += 1;
+            self.drop_input();
             return Ok(self.request_idr());
         }
         if self.decoder.is_none()
@@ -742,7 +757,7 @@ impl Video {
             self.pending_input = Some(bytes);
             return Ok(false);
         }
-        self.drops += 1;
+        self.drop_input();
         Ok(self.request_idr())
     }
 
@@ -912,6 +927,10 @@ impl Shared {
         let target: Arc<Global<JObject<'static>>> = Arc::new(env.new_global_ref(output)?);
         with_client(|client| {
             let stream = client.stream().context("Нет активного потока")?;
+            let _ = locked(&self.video)
+                .callbacks
+                .report
+                .set(stream.decoder_report());
             let keyframes = stream.input_sender();
             let shared = self.clone();
             let (jvm, pipeline) = (vm.clone(), target.clone());
@@ -1026,6 +1045,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
             rendered: AtomicU64::new(0),
             output: Mutex::new(Output::new(profile.pacing, profile.fps)),
             output_ready: Condvar::new(),
+            report: OnceLock::new(),
         });
         let effects = profile.packing & 8 != 0;
         let shared = Arc::new(Shared {

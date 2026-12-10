@@ -1,8 +1,15 @@
 use serde::Serialize;
 use std::{
-    sync::atomic::{AtomicU64, Ordering::Relaxed},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering::Relaxed},
+    },
     time::Duration,
 };
+
+/// Decode times kept between two network reports. A report goes out every half second, so
+/// this holds four of them at 480 frames per second.
+const DECODE_TIMES: usize = 1024;
 
 /// Cumulative counters for one connection; they restart on resume.
 #[derive(Clone, Copy, Default, Debug, Serialize)]
@@ -44,6 +51,67 @@ pub struct StreamMetrics {
     pub video_receive_buffer: Option<u64>,
     /// CPU time of the thread that receives and reassembles video.
     pub video_receive_cpu_us: u64,
+    /// Frames the application's decoder produced for display, and those it or the display
+    /// path discarded ([`DecoderReport`]). `None` while the application reports nothing.
+    pub decoder_decoded: Option<u64>,
+    pub decoder_dropped: Option<u64>,
+}
+
+/// Where the application tells the stream what its decoder did, so the host can tell a client
+/// that cannot keep up from a network that loses packets. Take it with
+/// [`crate::Stream::decoder_report`]; it is cheap to clone and to call for every frame.
+#[derive(Clone)]
+pub struct DecoderReport(pub(crate) Arc<Counters>);
+
+impl DecoderReport {
+    /// Frames that came out of the decoder for display.
+    pub fn decoded(&self, frames: u64) {
+        self.0.decoder.reporting.store(true, Relaxed);
+        self.0.decoder.decoded.fetch_add(frames, Relaxed);
+    }
+
+    /// Frames the decoder or the display path discarded: a full decoder queue, a frame
+    /// replaced before it was shown, a decode error.
+    pub fn dropped(&self, frames: u64) {
+        self.0.decoder.reporting.store(true, Relaxed);
+        self.0.decoder.dropped.fetch_add(frames, Relaxed);
+    }
+
+    /// How long one frame took in the decoder. Optional: the host sees decode times only
+    /// from applications that measure them.
+    pub fn decode_time(&self, elapsed: Duration) {
+        let us = elapsed.as_micros().min(u128::from(u32::MAX)) as u32;
+        let mut times = self
+            .0
+            .decoder
+            .times
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if times.len() < DECODE_TIMES {
+            times.push(us);
+        }
+    }
+}
+
+/// What the application's decoder reported.
+#[derive(Default)]
+pub(crate) struct DecoderCounters {
+    /// Set by the first report: an application that never reports is told apart from a
+    /// decoder that did nothing.
+    reporting: AtomicBool,
+    decoded: AtomicU64,
+    dropped: AtomicU64,
+    /// Decode times in microseconds since the last network report.
+    times: Mutex<Vec<u32>>,
+}
+
+/// The decoder totals for a network report: decoded and dropped frames so far, and the 95th
+/// percentile of the decode times since the previous report.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct DecoderTotals {
+    pub decoded: u64,
+    pub dropped: u64,
+    pub decode_p95_us: Option<u32>,
 }
 
 #[derive(Default)]
@@ -71,9 +139,28 @@ pub(crate) struct Counters {
     dequeued: AtomicU64,
     total_us: AtomicU64,
     max_us: AtomicU64,
+    pub(crate) decoder: DecoderCounters,
 }
 
 impl Counters {
+    /// What the decoder reported, for a network report: the totals, and the decode times
+    /// since the previous call, which this takes. `None` while the application reports nothing.
+    pub(crate) fn take_decoder(&self) -> Option<DecoderTotals> {
+        let decoder = &self.decoder;
+        if !decoder.reporting.load(Relaxed) {
+            return None;
+        }
+        let mut times =
+            std::mem::take(&mut *decoder.times.lock().unwrap_or_else(|e| e.into_inner()));
+        let rank = (95 * times.len()).div_ceil(100).checked_sub(1);
+        let decode_p95_us = rank.map(|rank| *times.select_nth_unstable(rank).1);
+        Some(DecoderTotals {
+            decoded: decoder.decoded.load(Relaxed),
+            dropped: decoder.dropped.load(Relaxed),
+            decode_p95_us,
+        })
+    }
+
     pub fn control_ack(&self, elapsed: Duration) {
         let sample = elapsed.as_micros().clamp(1, u128::from(u64::MAX)) as u64;
         let current = self.control_rtt_us.load(Relaxed);
@@ -126,6 +213,16 @@ impl Counters {
             video_fec_total_us: self.video_fec_total_us.load(Relaxed),
             video_receive_buffer: Some(self.video_receive_buffer.load(Relaxed)).filter(|&v| v > 0),
             video_receive_cpu_us: self.video_receive_cpu_us.load(Relaxed),
+            decoder_decoded: self
+                .decoder
+                .reporting
+                .load(Relaxed)
+                .then(|| self.decoder.decoded.load(Relaxed)),
+            decoder_dropped: self
+                .decoder
+                .reporting
+                .load(Relaxed)
+                .then(|| self.decoder.dropped.load(Relaxed)),
         }
     }
 }
@@ -152,5 +249,34 @@ mod tests {
             (3, 2, 1, 5)
         );
         assert_eq!((s.video_queue_total_us, s.video_queue_max_us), (12, 9));
+    }
+
+    #[test]
+    fn decoder_reports_are_totals_with_the_decode_times_of_one_interval() {
+        let counters = Arc::new(Counters::default());
+        // An application that reports nothing is not a decoder that did nothing.
+        assert_eq!(counters.take_decoder(), None);
+        assert_eq!(counters.snapshot().decoder_decoded, None);
+        let report = DecoderReport(counters.clone());
+        for ms in 1..=20 {
+            report.decoded(1);
+            report.decode_time(Duration::from_millis(ms));
+        }
+        report.dropped(3);
+        let totals = counters.take_decoder().unwrap();
+        assert_eq!((totals.decoded, totals.dropped), (20, 3));
+        assert_eq!(totals.decode_p95_us, Some(19_000));
+        // The times belong to one interval; the totals keep counting.
+        report.decoded(1);
+        assert_eq!(
+            counters.take_decoder(),
+            Some(DecoderTotals {
+                decoded: 21,
+                dropped: 3,
+                decode_p95_us: None,
+            })
+        );
+        let s = counters.snapshot();
+        assert_eq!((s.decoder_decoded, s.decoder_dropped), (Some(21), Some(3)));
     }
 }

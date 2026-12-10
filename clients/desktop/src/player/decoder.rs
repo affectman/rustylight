@@ -212,6 +212,7 @@ pub(super) fn attach_sinks(
     recorder: Option<&Arc<Recorder>>,
 ) -> Option<MediaSinks> {
     let stream = client.stream()?;
+    decoder.report_to(stream.decoder_report());
     let sink = decoder.sink();
     match recorder.cloned() {
         Some(recorder) => stream.set_video_sink(move |unit| {

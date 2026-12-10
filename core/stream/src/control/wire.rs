@@ -3,7 +3,9 @@
 use super::Extensions;
 use crate::{
     Event, HdrMode, HostTermination,
-    extensions::{self as ext, Assembler, CursorImage, CursorShapes, NetworkReport, Probes},
+    extensions::{
+        self as ext, Assembler, CursorImage, CursorShapes, DecoderInterval, NetworkReport, Probes,
+    },
     input::Message,
     metrics::Counters,
     rtsp::nonce,
@@ -133,6 +135,14 @@ pub(super) struct ReportBase {
     received: u64,
     fec: u64,
     drops: u64,
+    queue_drops: u64,
+    decoded: u64,
+    decoder_drops: u64,
+}
+
+/// A count over one interval, as the wire's 16 bits hold it.
+fn interval_u16(now: u64, before: u64) -> u16 {
+    now.saturating_sub(before).min(u64::from(u16::MAX)) as u16
 }
 
 /// What the stream measured since the last report, for the host's adaptive bitrate.
@@ -142,6 +152,7 @@ pub(super) fn network_report(
     interval: Duration,
 ) -> Message {
     let snapshot = metrics.snapshot();
+    let decoder = metrics.take_decoder();
     let expected = snapshot
         .video_packets_expected
         .saturating_sub(base.expected);
@@ -168,12 +179,21 @@ pub(super) fn network_report(
             .control_jitter_us
             .unwrap_or(0)
             .min(u64::from(u32::MAX)) as u32,
+        queue_drops: interval_u16(snapshot.video_queue_drops, base.queue_drops),
+        decoder: decoder.map(|totals| DecoderInterval {
+            decoded: interval_u16(totals.decoded, base.decoded),
+            dropped: interval_u16(totals.dropped, base.decoder_drops),
+            decode_p95_us: totals.decode_p95_us,
+        }),
     };
     *base = ReportBase {
         expected: snapshot.video_packets_expected,
         received: snapshot.video_packets_received,
         fec: snapshot.video_fec_repaired,
         drops: snapshot.video_network_drops,
+        queue_drops: snapshot.video_queue_drops,
+        decoded: decoder.map_or(base.decoded, |totals| totals.decoded),
+        decoder_drops: decoder.map_or(base.decoder_drops, |totals| totals.dropped),
     };
     Message {
         kind: ext::NETWORK_REPORT,

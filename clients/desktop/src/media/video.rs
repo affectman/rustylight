@@ -545,6 +545,11 @@ impl Decoder {
         self.worker().sink()
     }
 
+    /// Tells the stream what this decoder does, for the host's view of the client.
+    pub fn report_to(&self, report: rustylight_app::DecoderReport) {
+        self.worker().report_to(report);
+    }
+
     /// Video frames and bytes received since the last call, however they arrived.
     pub fn take_received(&self) -> (u64, u64) {
         self.worker().take_received()

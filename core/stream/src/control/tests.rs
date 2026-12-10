@@ -485,3 +485,34 @@ fn feedback_checks_lengths_slots_and_replay() {
         })
     ));
 }
+
+#[test]
+fn a_network_report_carries_the_queue_and_the_decoder_of_its_interval() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let u16_at = |p: &[u8], at: usize| u16::from_le_bytes([p[at], p[at + 1]]);
+    let counters = Arc::new(crate::metrics::Counters::default());
+    let mut base = ReportBase::default();
+    let silent = network_report(&counters, &mut base, Duration::from_millis(500));
+    assert_eq!(silent.payload.len(), 33);
+    assert_eq!(silent.payload[24], 0, "no decoder report yet");
+
+    let decoder = crate::DecoderReport(counters.clone());
+    counters.video_queue_drops.fetch_add(2, Relaxed);
+    for _ in 0..30 {
+        decoder.decoded(1);
+        decoder.decode_time(Duration::from_millis(4));
+    }
+    decoder.dropped(1);
+    let first = network_report(&counters, &mut base, Duration::from_millis(500)).payload;
+    assert_eq!(u16_at(&first, 22), 2);
+    assert_eq!(first[24], 3, "counts and times");
+    assert_eq!((u16_at(&first, 25), u16_at(&first, 27)), (30, 1));
+    assert_eq!(u32::from_le_bytes(first[29..33].try_into().unwrap()), 4_000);
+
+    // The next report counts only its own interval.
+    decoder.decoded(1);
+    let second = network_report(&counters, &mut base, Duration::from_millis(500)).payload;
+    assert_eq!(u16_at(&second, 22), 0);
+    assert_eq!(second[24], 1, "counts without times");
+    assert_eq!((u16_at(&second, 25), u16_at(&second, 27)), (1, 0));
+}

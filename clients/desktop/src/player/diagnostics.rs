@@ -129,8 +129,24 @@ impl Totals {
                     .stream
                     .video_receive_cpu_us
                     .saturating_add(other.stream.video_receive_cpu_us),
+                decoder_decoded: add_reported(
+                    self.stream.decoder_decoded,
+                    other.stream.decoder_decoded,
+                ),
+                decoder_dropped: add_reported(
+                    self.stream.decoder_dropped,
+                    other.stream.decoder_dropped,
+                ),
             },
         }
+    }
+}
+
+/// Two connections' totals of a count the application may not report.
+fn add_reported(before: Option<u64>, after: Option<u64>) -> Option<u64> {
+    match (before, after) {
+        (Some(before), Some(after)) => Some(before.saturating_add(after)),
+        (before, after) => after.or(before),
     }
 }
 
