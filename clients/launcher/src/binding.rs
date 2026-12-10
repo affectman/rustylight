@@ -577,7 +577,12 @@ fn finish_saving(shared: &Shared) {
     }
 }
 
-#[cfg(test)]
+// Slint's software renderer draws the README picture. The webOS build (32-bit ARM Linux)
+// leaves that renderer out, like Android, so the picture is drawn on the desktop only.
+#[cfg(all(
+    test,
+    not(any(target_os = "android", all(target_os = "linux", target_arch = "arm")))
+))]
 mod readme;
 
 #[cfg(test)]
