@@ -34,6 +34,7 @@ fn frame(capture: Instant) -> EncodedFrame {
         capture_ts: capture,
         ready_ts: capture,
         queued_ts: capture,
+        present_lag: None,
         desktop_updated: true,
     }
 }
