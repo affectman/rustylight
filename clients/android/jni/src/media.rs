@@ -360,6 +360,32 @@ unsafe extern "C" fn on_error(
     callbacks.failed(error.0);
 }
 
+/// Required even though the new format is not used: Android 11 calls each async callback once
+/// userdata is set, without checking the pointer (`userdata != NULL || callback != NULL` in
+/// NdkMediaCodec), so a missing one crashes the codec thread on the first output format change.
+/// The format is the NDK's copy handed to the callback, so the callback deletes it.
+unsafe extern "C" fn on_format_changed(
+    _: *mut AMediaCodec,
+    _: *mut c_void,
+    format: *mut AMediaFormat,
+) {
+    if format.is_null() {
+        return;
+    }
+    // SAFETY: format is a live AMediaFormat owned by this callback; the string it returns
+    // lives as long as the format.
+    unsafe {
+        let text = AMediaFormat_toString(format);
+        if !text.is_null() {
+            log::info!(
+                "Decoder output format: {}",
+                std::ffi::CStr::from_ptr(text).to_string_lossy()
+            );
+        }
+        AMediaFormat_delete(format);
+    }
+}
+
 unsafe extern "C" fn on_rendered(_: *mut AMediaCodec, data: *mut c_void, _: i64, _: i64) {
     if let Some(callbacks) = callback(data) {
         callbacks.rendered.fetch_add(1, Ordering::Relaxed);
@@ -519,7 +545,7 @@ fn configure_attempt(
                 AMediaCodecOnAsyncNotifyCallback {
                     onAsyncInputAvailable: Some(on_input),
                     onAsyncOutputAvailable: Some(on_output),
-                    onAsyncFormatChanged: None,
+                    onAsyncFormatChanged: Some(on_format_changed),
                     onAsyncError: Some(on_error),
                 },
                 user,
