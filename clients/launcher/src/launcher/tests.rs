@@ -1,4 +1,4 @@
-use super::{Command, Launcher, ROW_HERO, ROW_HOSTS, ROW_NAV, dirty, wall::TileAction};
+use super::{Command, Launcher, Presence, ROW_HERO, ROW_HOSTS, ROW_NAV, dirty, wall::TileAction};
 use crate::backend::{Action, Outcome, Sender, Update};
 use crate::locale::Language;
 use crate::{Context, Front, HostState, Page, PairView, Prefs, SettingSection, StreamView};
@@ -183,7 +183,7 @@ fn only_a_scan_the_user_waits_for_is_shown_on_the_wall() {
     let start = Instant::now();
     // The periodic scan: it runs, and the wall stays as it was, without a spinner to draw.
     launcher.dirty = 0;
-    launcher.tick(start, false);
+    launcher.tick(start, Presence::Front);
     assert!(launcher.polling.scanning && launcher.polling.wants_scan);
     assert!(!searching(&launcher));
     assert_eq!(launcher.dirty, 0, "nothing to redraw");
@@ -194,7 +194,7 @@ fn only_a_scan_the_user_waits_for_is_shown_on_the_wall() {
     launcher.receive(Update::Discovered(Ok(vec![])));
     assert!(!searching(&launcher) && !launcher.polling.scanning);
     // The next periodic one is silent again, and one the user starts is shown at once.
-    launcher.tick(Instant::now() + super::SCAN_EVERY, false);
+    launcher.tick(Instant::now() + super::SCAN_EVERY, Presence::Front);
     assert!(launcher.polling.scanning && !searching(&launcher));
     launcher.receive(Update::Discovered(Ok(vec![])));
     launcher.command(Command::Refresh);
@@ -216,18 +216,43 @@ fn nothing_periodic_runs_while_the_launcher_is_in_the_background() {
             .background = value;
     };
     // A stream runs in its own window, or the launcher's window is minimized.
-    for (stream, hidden) in [(true, false), (false, true)] {
+    for (stream, presence) in [(true, Presence::Front), (false, Presence::Hidden)] {
         background(&mut launcher, stream);
-        launcher.tick(start, hidden);
+        launcher.tick(start, presence);
         assert!(!launcher.polling.scanning && !launcher.polling.checking);
         assert!(requests.try_recv().is_err());
     }
     // Back in front: the scan is due, and the statuses on the wall are checked at once.
     background(&mut launcher, false);
     launcher.polling.last_check = Some(start);
-    launcher.tick(start + Duration::from_secs(1), false);
+    launcher.tick(start + Duration::from_secs(1), Presence::Front);
     assert!(launcher.polling.scanning && launcher.polling.checking);
     assert!(matches!(requests.try_recv(), Ok(Action::RefreshStatuses)));
+}
+
+#[test]
+fn behind_another_window_the_launcher_scans_and_checks_five_times_less_often() {
+    let (mut launcher, requests) = launcher();
+    launcher.hosts.saved = vec![("Gaming PC".into(), "192.0.2.7:47989".to_owned())];
+    let checked = |launcher: &mut Launcher, requests: &mpsc::Receiver<Action>| {
+        let asked = matches!(requests.try_recv(), Ok(Action::RefreshStatuses));
+        launcher.polling.checking = false;
+        launcher.polling.scanning = false;
+        asked
+    };
+    let start = Instant::now();
+    launcher.tick(start, Presence::Front);
+    assert!(checked(&mut launcher, &requests));
+    let last = launcher.polling.last_check.unwrap();
+    // The usual six seconds later, with another window in front: not yet.
+    launcher.tick(last + super::STATUS_EVERY, Presence::Behind);
+    assert!(!checked(&mut launcher, &requests));
+    launcher.tick(last + super::STATUS_EVERY * 5, Presence::Behind);
+    assert!(checked(&mut launcher, &requests));
+    // The focus comes back: the wall is brought up to date at once.
+    let last = launcher.polling.last_check.unwrap();
+    launcher.tick(last + Duration::from_secs(1), Presence::Front);
+    assert!(checked(&mut launcher, &requests));
 }
 
 #[test]

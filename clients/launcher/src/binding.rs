@@ -1,6 +1,6 @@
 //! Binds the launcher state to the Slint window: models, timers, callbacks and input.
 use crate::backend::{self, Host, Notify, Update};
-use crate::launcher::{Command, Launcher, dirty};
+use crate::launcher::{Command, Launcher, Presence, dirty};
 use crate::locale::Language;
 use crate::{
     Adapt, AppWindow, Front, HostRow, Page, SettingItem, SettingKind, SettingSection, TextEntry,
@@ -553,7 +553,14 @@ pub fn run(config: Config) -> Result<()> {
                 display_known = true;
                 launcher.edit_settings(|front| front.display(size, rate));
             }
-            launcher.tick(Instant::now(), ui.window().is_minimized());
+            let presence = if ui.window().is_minimized() {
+                Presence::Hidden
+            } else if window_focused(ui) {
+                Presence::Front
+            } else {
+                Presence::Behind
+            };
+            launcher.tick(Instant::now(), presence);
         });
     });
     // Android and the TV platforms take their controllers as key events: no timer there.
