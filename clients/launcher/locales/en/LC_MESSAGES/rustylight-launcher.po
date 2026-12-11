@@ -1516,6 +1516,9 @@ msgstr "Could not send the session reports: {}"
 msgid "Компьютер не принимает отчёты. Сохраните отчёт файлом"
 msgstr "The computer does not take session reports. Save the report as a file"
 
+msgid "Неизвестно, с какого компьютера этот отчёт. Сохраните отчёт файлом"
+msgstr "It is not known which computer this report is from. Save the report as a file"
+
 msgid "Отчёт сохранён в «Загрузки»: {}"
 msgstr "Report saved to Downloads: {}"
 
