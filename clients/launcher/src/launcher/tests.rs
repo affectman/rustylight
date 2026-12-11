@@ -21,6 +21,8 @@ pub struct StubFront {
     pub sections: Vec<SettingSection>,
     /// A fixed tile subtitle in the format of a real front, for pictures of the launcher.
     pub subtitle: Option<String>,
+    /// A stream the launcher started runs in a window of its own.
+    pub background: bool,
 }
 
 impl Front for StubFront {
@@ -74,6 +76,9 @@ impl Front for StubFront {
     }
     fn any(&mut self) -> &mut dyn std::any::Any {
         self
+    }
+    fn in_background(&self) -> bool {
+        self.background
     }
 }
 
@@ -169,6 +174,60 @@ fn stale_cover_cannot_replace_a_newer_cover_or_cross_host_identity() {
     );
     launcher.receive(Update::Cover(address.into(), host, 1, now, cover()));
     assert!(launcher.hosts.catalogs[address].cover(1).is_none());
+}
+
+#[test]
+fn only_a_scan_the_user_waits_for_is_shown_on_the_wall() {
+    let (mut launcher, _requests) = launcher();
+    let searching = |launcher: &Launcher| launcher.rows().last().unwrap().header.loading;
+    let start = Instant::now();
+    // The periodic scan: it runs, and the wall stays as it was, without a spinner to draw.
+    launcher.dirty = 0;
+    launcher.tick(start, false);
+    assert!(launcher.polling.scanning && launcher.polling.wants_scan);
+    assert!(!searching(&launcher));
+    assert_eq!(launcher.dirty, 0, "nothing to redraw");
+    // The user asks while it runs: the same scan is shown from here on.
+    launcher.polling.wants_scan = false;
+    launcher.command(Command::Refresh);
+    assert!(searching(&launcher) && !launcher.polling.wants_scan);
+    launcher.receive(Update::Discovered(Ok(vec![])));
+    assert!(!searching(&launcher) && !launcher.polling.scanning);
+    // The next periodic one is silent again, and one the user starts is shown at once.
+    launcher.tick(Instant::now() + super::SCAN_EVERY, false);
+    assert!(launcher.polling.scanning && !searching(&launcher));
+    launcher.receive(Update::Discovered(Ok(vec![])));
+    launcher.command(Command::Refresh);
+    assert!(launcher.polling.scanning && searching(&launcher));
+}
+
+#[test]
+fn nothing_periodic_runs_while_the_launcher_is_in_the_background() {
+    let (mut launcher, requests) = launcher();
+    let address = "192.0.2.7:47989".to_owned();
+    launcher.hosts.saved = vec![("Gaming PC".into(), address)];
+    let start = Instant::now();
+    let background = |launcher: &mut Launcher, value: bool| {
+        launcher
+            .front
+            .any()
+            .downcast_mut::<StubFront>()
+            .unwrap()
+            .background = value;
+    };
+    // A stream runs in its own window, or the launcher's window is minimized.
+    for (stream, hidden) in [(true, false), (false, true)] {
+        background(&mut launcher, stream);
+        launcher.tick(start, hidden);
+        assert!(!launcher.polling.scanning && !launcher.polling.checking);
+        assert!(requests.try_recv().is_err());
+    }
+    // Back in front: the scan is due, and the statuses on the wall are checked at once.
+    background(&mut launcher, false);
+    launcher.polling.last_check = Some(start);
+    launcher.tick(start + Duration::from_secs(1), false);
+    assert!(launcher.polling.scanning && launcher.polling.checking);
+    assert!(matches!(requests.try_recv(), Ok(Action::RefreshStatuses)));
 }
 
 #[test]

@@ -266,6 +266,12 @@ impl Front for AndroidFront {
         self.caps.tv
     }
 
+    /// The launcher's timers run under the player activity and under other apps. Without
+    /// an answer it keeps working as if it were in front.
+    fn in_background(&self) -> bool {
+        self.bridge.in_background().unwrap_or(false)
+    }
+
     fn presets(&self, language: Language) -> Vec<String> {
         PRESETS
             .iter()

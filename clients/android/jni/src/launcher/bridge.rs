@@ -241,6 +241,15 @@ impl Bridge {
         })
     }
 
+    /// The launcher is behind a stream it started (also in picture-in-picture) or behind
+    /// another app.
+    pub(super) fn in_background(&self) -> Result<bool> {
+        self.with(|env, class, _| {
+            env.call_static_method(class, jni_str!("inBackground"), jni_sig!("()Z"), &[])?
+                .z()
+        })
+    }
+
     pub(super) fn multicast(&self, enabled: bool) -> Result<()> {
         self.with(|env, class, activity| {
             env.call_static_method(

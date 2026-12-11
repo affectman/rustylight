@@ -87,6 +87,12 @@ pub struct Launcher {
 #[derive(Default)]
 pub(crate) struct Polling {
     pub(crate) scanning: bool,
+    /// The wall says that a scan runs: the first one and those the user asked for. The
+    /// periodic ones stay silent. A spinner redraws the window at the display's pace, and
+    /// with four seconds of scan in every twelve the idle launcher drew a third of the time.
+    pub(crate) scan_shown: bool,
+    /// The launcher was in the background at the last tick: nothing periodic ran.
+    away: bool,
     pub(super) checking: bool,
     pub(super) last_scan: Option<Instant>,
     pub(super) last_check: Option<Instant>,
@@ -198,17 +204,37 @@ impl Launcher {
         self.touch(dirty::STATUS | dirty::SETTINGS);
     }
 
+    /// A scan the user waits for: at start, from the search tile or the controller. One
+    /// that already runs silently is shown from here on.
     pub fn scan_requested(&mut self) {
-        if !self.polling.scanning {
-            self.polling.scanning = true;
-            self.polling.last_scan = Some(Instant::now());
-            self.polling.wants_scan = true;
+        self.start_scan();
+        if !self.polling.scan_shown {
+            self.polling.scan_shown = true;
             self.touch(dirty::ROWS | dirty::STATUS);
         }
     }
 
+    fn start_scan(&mut self) {
+        if !self.polling.scanning {
+            self.polling.scanning = true;
+            self.polling.last_scan = Some(Instant::now());
+            self.polling.wants_scan = true;
+        }
+    }
+
     /// Periodic work: discovery, host probes and catalogs of reachable paired hosts.
-    pub fn tick(&mut self, now: Instant) {
+    /// `hidden`: nobody sees the launcher's window, it is minimized.
+    pub fn tick(&mut self, now: Instant, hidden: bool) {
+        // Nothing periodic runs behind the user's back: not under a stream that runs on its
+        // own (Android), where a scan every twelve seconds shares the stream's Wi-Fi.
+        if hidden || self.front.in_background() {
+            self.polling.away = true;
+            return;
+        }
+        if std::mem::take(&mut self.polling.away) {
+            // What the wall shows may be minutes old.
+            self.polling.last_check = None;
+        }
         if !self.ready || self.busy.is_some() || self.page != Page::Home {
             return;
         }
@@ -218,7 +244,7 @@ impl Launcher {
                 .last_scan
                 .is_none_or(|at| now - at >= SCAN_EVERY)
         {
-            self.scan_requested();
+            self.start_scan();
         }
         if !self.polling.checking
             && !self.hosts.saved.is_empty()
