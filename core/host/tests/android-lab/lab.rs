@@ -114,6 +114,7 @@ fn main() -> Result<()> {
                             capture_ts: now,
                             ready_ts: now,
                             queued_ts: now,
+                            present_lag: None,
                             desktop_updated: true,
                         };
                         if video.send(frame).is_err() {
