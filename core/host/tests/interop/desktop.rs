@@ -110,6 +110,7 @@ pub fn run(
                 capture_ts: now,
                 ready_ts: now,
                 queued_ts: now,
+                present_lag: None,
                 desktop_updated: true,
             });
             let _ = p.audio.try_send(PcmFrame {
@@ -120,6 +121,19 @@ pub fn run(
         thread::sleep(Duration::from_millis(1));
     }
     ensure!(started);
+    // The viewer's decoder told the host, through the network reports, what it did with
+    // the frames.
+    let decoded: u32 = pipes
+        .as_ref()
+        .map(|p| p.timeline.lock().unwrap().since(0).0)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|point| point.client?.decoded)
+        .sum();
+    ensure!(
+        decoded > 0,
+        "the viewer's decoder report never reached the host"
+    );
     host.set_extensions(0);
     // The restart of the host computer and the session reports go over HTTPS, outside a
     // stream: the viewer never announces them.
@@ -162,7 +176,7 @@ pub fn run(
         rate >= 54.,
         "desktop video submission rate below 54 FPS (a 2 s stall of the viewer's loop included): {row}"
     );
-    println!("Windows viewer, synthetic H.264 1080p60: {row}");
+    println!("Windows viewer, synthetic H.264 1080p60: {row} host_heard_decoded={decoded}");
     let cli = exe.with_file_name("rustylight-cli.exe");
     if cli.is_file() {
         ensure!(client.inspect(address)?.current_game == app);

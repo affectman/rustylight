@@ -34,6 +34,7 @@ fn frame(capture: Instant) -> EncodedFrame {
         capture_ts: capture,
         ready_ts: capture,
         queued_ts: capture,
+        present_lag: None,
         desktop_updated: true,
     }
 }
@@ -176,8 +177,13 @@ pub fn run(
     ensure!(
         cursor.visible
             && cursor.available
-            && (image.id, image.width, image.height, image.hot_x, image.hot_y)
-                == (arrow.id, 48, 48, 3, 5)
+            && (
+                image.id,
+                image.width,
+                image.height,
+                image.hot_x,
+                image.hot_y
+            ) == (arrow.id, 48, 48, 3, 5)
             && image.rgba == arrow.rgba,
         "the pointer changed in transit"
     );
@@ -195,7 +201,10 @@ pub fn run(
     let ClientMessage::Microphone { sequence, opus } = from_client.recv_deadline(deadline)? else {
         bail!("expected a microphone packet");
     };
-    ensure!(sequence == 7 && opus == packet[..length], "microphone packet changed in transit");
+    ensure!(
+        sequence == 7 && opus == packet[..length],
+        "microphone packet changed in transit"
+    );
     let mut decoder = opus::Decoder::new(48_000, opus::Channels::Mono)?;
     ensure!(decoder.decode(&opus, &mut [0; 480], false)? == 480);
 
@@ -236,6 +245,46 @@ pub fn run(
         metrics.video_packets_expected > 0
             && metrics.video_packets_expected == metrics.video_packets_received,
         "loopback lost packets: {metrics:?}"
+    );
+
+    // What the application's decoder reports reaches the host's timeline with the network
+    // reports, next to the stream's own pipeline figures.
+    let decoder = stream.decoder_report();
+    decoder.decode_time(Duration::from_millis(3));
+    decoder.decoded(30);
+    decoder.dropped(2);
+    let heard_by = Instant::now() + Duration::from_secs(5);
+    let heard = loop {
+        let points = pipes.timeline.lock().unwrap().since(0).0;
+        let samples: Vec<_> = points.iter().filter_map(|point| point.client).collect();
+        let decoded: u32 = samples.iter().filter_map(|sample| sample.decoded).sum();
+        let dropped: u32 = samples
+            .iter()
+            .filter_map(|sample| sample.decoder_drops)
+            .sum();
+        if decoded >= 30 && dropped >= 2 {
+            ensure!(
+                (decoded, dropped) == (30, 2),
+                "decoder counts changed in transit: {samples:?}"
+            );
+            break samples;
+        }
+        ensure!(
+            Instant::now() < heard_by,
+            "the host did not hear the decoder report: {samples:?}"
+        );
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    ensure!(
+        heard.iter().all(|sample| sample.queue_drops.is_some()),
+        "a report without the pipeline fields: {heard:?}"
+    );
+    ensure!(
+        heard
+            .iter()
+            .filter_map(|sample| sample.decode_p95_ms)
+            .any(|ms| ms == 3.0),
+        "decode time lost in transit: {heard:?}"
     );
 
     // A second paired device continues the session; the first is told and stops.
@@ -282,7 +331,7 @@ pub fn run(
     }
     host.set_extensions(0);
     println!(
-        "Verified Rustyshine extensions: mask negotiation, clipboard both ways, displays, microphone, latency probe ({:.1} ms), clean bitrate and session takeover.",
+        "Verified Rustyshine extensions: mask negotiation, clipboard both ways, displays, microphone, latency probe ({:.1} ms), clean bitrate, decoder report and session takeover.",
         sample.input_to_frame_us as f64 / 1000.
     );
     Ok(())

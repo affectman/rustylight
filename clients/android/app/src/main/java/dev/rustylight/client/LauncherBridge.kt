@@ -72,7 +72,12 @@ class LauncherActivity : NativeActivity() {
         }
         val newest = result.unsupported.firstOrNull() ?: return
         if (isFinishing || isDestroyed) return
-        toast(tr("Компьютер не принимает отчёты. Сохраните отчёт файлом"))
+        // A report whose session could not name its computer has nowhere to go; the computers
+        // themselves may take reports well.
+        toast(
+            if (newest.hostId == null) tr("Неизвестно, с какого компьютера этот отчёт. Сохраните отчёт файлом")
+            else tr("Компьютер не принимает отчёты. Сохраните отчёт файлом"),
+        )
         saveReportCopy(newest.file)
     }
 

@@ -162,7 +162,8 @@ pub struct LatencySample {
 
 pub(crate) type MicrophoneFrame = (u16, Vec<u8>);
 
-/// Network health for the host's bitrate controller.
+/// Network health for the host's bitrate controller, and since Rustylight 1.7 what the
+/// client's own pipeline did with the video over the same interval.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct NetworkReport {
     pub interval_ms: u16,
@@ -172,11 +173,31 @@ pub(crate) struct NetworkReport {
     pub dropped: u16,
     pub rtt_us: u32,
     pub jitter_us: u32,
+    /// Complete frames the stream dropped before the decoder: a full queue, or waiting for
+    /// a keyframe after one.
+    pub queue_drops: u16,
+    /// What the application's decoder reported, when it reports.
+    pub decoder: Option<DecoderInterval>,
 }
 
+/// The decoder over one report interval.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct DecoderInterval {
+    pub decoded: u16,
+    pub dropped: u16,
+    /// The 95th percentile of the decode times, when the application measures them.
+    pub decode_p95_us: Option<u32>,
+}
+
+/// Bits of the report's decoder flags.
+const DECODER_COUNTS: u8 = 1;
+const DECODER_TIMES: u8 = 2;
+
 impl NetworkReport {
+    /// The first 22 bytes are the report every Rustyshine host reads. Hosts that predate the
+    /// pipeline fields ignore the 11 bytes after them.
     pub(crate) fn encode(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(22);
+        let mut out = Vec::with_capacity(33);
         out.extend(self.interval_ms.to_le_bytes());
         out.extend(self.expected.to_le_bytes());
         out.extend(self.lost.to_le_bytes());
@@ -184,6 +205,23 @@ impl NetworkReport {
         out.extend(self.dropped.to_le_bytes());
         out.extend(self.rtt_us.to_le_bytes());
         out.extend(self.jitter_us.to_le_bytes());
+        out.extend(self.queue_drops.to_le_bytes());
+        let decoder = self.decoder.unwrap_or_default();
+        let flags = match self.decoder {
+            None => 0,
+            Some(d) => {
+                DECODER_COUNTS
+                    | if d.decode_p95_us.is_some() {
+                        DECODER_TIMES
+                    } else {
+                        0
+                    }
+            }
+        };
+        out.push(flags);
+        out.extend(decoder.decoded.to_le_bytes());
+        out.extend(decoder.dropped.to_le_bytes());
+        out.extend(decoder.decode_p95_us.unwrap_or(0).to_le_bytes());
         out
     }
 }
@@ -473,7 +511,52 @@ mod tests {
                 capture_to_send_us: 2000
             })
         );
-        assert_eq!(NetworkReport::default().encode().len(), 22);
+        assert_eq!(NetworkReport::default().encode().len(), 33);
+    }
+
+    #[test]
+    fn a_network_report_keeps_the_old_layout_and_appends_the_pipeline() {
+        let report = NetworkReport {
+            interval_ms: 500,
+            expected: 1000,
+            lost: 7,
+            fec_recovered: 5,
+            dropped: 1,
+            rtt_us: 4000,
+            jitter_us: 300,
+            queue_drops: 2,
+            decoder: Some(DecoderInterval {
+                decoded: 58,
+                dropped: 3,
+                decode_p95_us: Some(9_500),
+            }),
+        };
+        let wire = report.encode();
+        // Older hosts read the first 22 bytes exactly as before.
+        assert_eq!(&wire[..2], &500u16.to_le_bytes());
+        assert_eq!(&wire[18..22], &300u32.to_le_bytes());
+        assert_eq!(&wire[22..24], &2u16.to_le_bytes());
+        assert_eq!(wire[24], DECODER_COUNTS | DECODER_TIMES);
+        assert_eq!(&wire[25..27], &58u16.to_le_bytes());
+        assert_eq!(&wire[27..29], &3u16.to_le_bytes());
+        assert_eq!(&wire[29..33], &9_500u32.to_le_bytes());
+        // No decoder report: the flags say so, and the fields stay zero.
+        let silent = NetworkReport {
+            decoder: None,
+            ..report
+        }
+        .encode();
+        assert_eq!(silent[24], 0);
+        assert_eq!(&silent[25..33], &[0; 8]);
+        let untimed = NetworkReport {
+            decoder: Some(DecoderInterval {
+                decode_p95_us: None,
+                ..report.decoder.unwrap()
+            }),
+            ..report
+        }
+        .encode();
+        assert_eq!(untimed[24], DECODER_COUNTS);
     }
 
     fn shape(id: u32, width: u16, height: u16) -> Vec<u8> {

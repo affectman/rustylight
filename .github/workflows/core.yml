@@ -66,7 +66,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: affectman/rustyshine
-          ref: v1.6.0
+          # The audit stages: `present_lag` in frames and the client decoder report
+          # (affectman/rustyshine#40). Back to the paired tag with the 1.7.0 release.
+          ref: 5605449b1db4fa1354d8e5e7f92a7f6079645ca8
           path: target/reference-host
           persist-credentials: false
       - name: Exercise pairing, input, media and resume in both transport modes

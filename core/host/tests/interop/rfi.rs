@@ -92,6 +92,7 @@ pub fn run(host: &ProtocolServer, client: &Host, app: i32) -> Result<()> {
                 capture_ts: now,
                 ready_ts: now,
                 queued_ts: now,
+                present_lag: None,
                 desktop_updated: true,
             })
             .map_err(|_| anyhow::anyhow!("host video input closed"))?;

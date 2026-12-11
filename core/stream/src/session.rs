@@ -9,7 +9,7 @@ use crate::{
     input_queue::InputQueue,
     mailbox::Mailbox,
     media,
-    metrics::{Counters, StreamMetrics},
+    metrics::{Counters, DecoderReport, StreamMetrics},
     rtsp,
 };
 use anyhow::{Context, Result, ensure};
@@ -360,6 +360,13 @@ impl Stream {
 
     pub fn metrics(&self) -> StreamMetrics {
         self.metrics.snapshot()
+    }
+
+    /// Where the application reports what its decoder does with the video. The network
+    /// reports carry it to a Rustyshine host, which can then tell a client that cannot keep
+    /// up from a network that loses packets.
+    pub fn decoder_report(&self) -> DecoderReport {
+        DecoderReport(self.metrics.clone())
     }
 
     pub fn send(&self, event: Input) -> Result<()> {

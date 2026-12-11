@@ -4,11 +4,11 @@
 //! picture is shown when the display has room for it, so a stream faster than the screen never
 //! builds a backlog and the player's loop never waits for the GPU.
 use super::fault::{Fault, FrameFaults, Health, KEYFRAME_RETRY};
-use rustylight_app::VideoCodec;
+use rustylight_app::{DecoderReport, VideoCodec};
 use std::{
     collections::VecDeque,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering},
         mpsc,
     },
@@ -201,6 +201,8 @@ struct Shared {
     hdr: Mutex<Option<Option<[u16; 12]>>>,
     /// New text for the panel over the picture (`Some`: changed).
     overlay: Mutex<Option<String>>,
+    /// Where every decoded or dropped frame is told to the stream, for the host.
+    report: OnceLock<DecoderReport>,
     wake: Wake,
 }
 
@@ -230,6 +232,7 @@ fn run(backend: &mut impl Backend, codec: VideoCodec, state: &Shared) {
             }
         }
         let frames = std::mem::take(&mut *state.queue.lock().expect("decoder queue poisoned"));
+        let report = state.report.get();
         for (queued, frame) in frames {
             if state.stopping.load(Ordering::Acquire) {
                 return;
@@ -237,6 +240,7 @@ fn run(backend: &mut impl Backend, codec: VideoCodec, state: &Shared) {
             if state.waiting_for_key.load(Ordering::Acquire) {
                 if !codec.is_random_access(&frame) {
                     state.skipped.fetch_add(1, Ordering::Relaxed);
+                    report.inspect(|report| report.dropped(1));
                     continue;
                 }
                 state.waiting_for_key.store(false, Ordering::Release);
@@ -244,12 +248,17 @@ fn run(backend: &mut impl Backend, codec: VideoCodec, state: &Shared) {
             let start = Instant::now();
             let status = backend.decode(&frame);
             if status != 0 {
+                report.inspect(|report| report.dropped(1));
                 if !fault(backend, state, status) {
                     return;
                 }
                 continue;
             }
             let elapsed = start.elapsed();
+            if let Some(report) = report {
+                report.decoded(1);
+                report.decode_time(elapsed);
+            }
             let mut stats = state.stats.lock().expect("decoder stats poisoned");
             stats.time += elapsed;
             stats.waiting += start.saturating_duration_since(queued);
@@ -265,7 +274,9 @@ fn run(backend: &mut impl Backend, codec: VideoCodec, state: &Shared) {
                 }
             }
         }
-        state.replaced.store(backend.replaced(), Ordering::Relaxed);
+        let replaced = backend.replaced();
+        let before = state.replaced.swap(replaced, Ordering::Relaxed);
+        report.inspect(|report| report.dropped(replaced.saturating_sub(before)));
         backend.wait(&state.wake, IDLE);
     }
 }
@@ -321,6 +332,7 @@ impl Worker {
             queue: Mutex::default(),
             hdr: Mutex::new(None),
             overlay: Mutex::new(None),
+            report: OnceLock::new(),
             wake: Wake::new().map_err(OpenError::Thread)?,
         });
         let state = shared.clone();
@@ -406,6 +418,12 @@ impl Worker {
             shared.wake.wake();
             true
         }
+    }
+
+    /// Tells the stream what the decoder does from now on: decoded and dropped frames and the
+    /// time each decode took.
+    pub(super) fn report_to(&self, report: DecoderReport) {
+        let _ = self.shared.report.set(report);
     }
 
     /// Frames and bytes received since the last call.
