@@ -536,10 +536,13 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         val rendered = totalRendered + (media?.rendered ?: 0L)
         val submitted = totalSubmitted + (media?.submitted ?: 0L)
         val dropped = totalDrops + (media?.decodeDrops ?: 0L)
+        val waited = totalWaited + (media?.waited ?: 0L)
+        val keyframes = totalKeyframes + (media?.keyframeRequests ?: 0L)
+        val skipped = totalSkipped + (media?.skipped ?: 0L)
         // Denominator is wall time since start, including any reconnect or background interval.
         Log.i("RustylightStats", String.format(Locale.ROOT,
-            "elapsed_s=%.3f video_received_fps=%.3f video_rendered_callback_fps=%.3f video_submitted_fps=%.3f decoder_drops=%d reconnects=%d",
-            elapsed, received / elapsed, rendered / elapsed, submitted / elapsed, dropped, reconnects))
+            "elapsed_s=%.3f video_received_fps=%.3f video_rendered_callback_fps=%.3f video_submitted_fps=%.3f decoder_drops=%d reconnects=%d input_waits=%d keyframe_requests=%d skipped_frames=%d",
+            elapsed, received / elapsed, rendered / elapsed, submitted / elapsed, dropped, reconnects, waited, keyframes, skipped))
         Unit
     }
     private fun releaseMedia() = synchronized(mediaLock) {
