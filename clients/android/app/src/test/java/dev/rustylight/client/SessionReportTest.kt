@@ -45,6 +45,18 @@ class SessionReportTest {
         assertTrue(lines[5].contains("\"type\":\"summary\""))
     }
 
+    @Test fun aSampleSaysHowThePlayerTookPausesOfTheNetwork() {
+        val sample = SessionReport.Sample(2.0, 120, 118, 1, 0, inputWaits = 7, keyframeRequests = 2, skippedFrames = 5)
+        val line = sample.json("sample")
+        assertTrue(line.endsWith(",\"video_input_waits\":7,\"video_keyframe_requests\":2,\"video_skipped_frames\":5}"))
+        val report = SessionReport.open(folder.root, profile, startedUnixMs = 21, hostId = "host-a")
+        report.finish(sample)
+        val header = SessionReport.pending(folder.root).single().file.readLines().first()
+        for (metric in listOf("video_input_waits", "video_keyframe_requests", "video_skipped_frames")) {
+            assertTrue("the header explains $metric", header.contains("\"$metric\":\""))
+        }
+    }
+
     @Test fun unfinishedReportIsNotPending() {
         finished(10, "host-a")
         SessionReport.open(folder.root, profile, startedUnixMs = 42, hostId = "host-a").use {

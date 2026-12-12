@@ -18,7 +18,7 @@ use jni::{
 };
 use ndk_sys::*;
 
-use crate::{boundary, wake::JavaWake, with_client};
+use crate::{backlog::Backlog, boundary, wake::JavaWake, with_client};
 
 mod audio;
 use audio::Speaker;
@@ -170,6 +170,11 @@ struct Output {
     last_vsync: i64,
     submitted: u64,
     drops: u64,
+    /// Pacing that shows every frame: how many frames waited for the decoder behind a pause
+    /// of the network and are still to be made up for. The screen takes a frame a refresh, so
+    /// showing them all would keep every later frame that much behind; as many decoded frames
+    /// are released unseen instead.
+    late: u32,
     /// The decoder is closing: the render thread ends.
     stop: bool,
 }
@@ -184,6 +189,7 @@ impl Output {
             last_vsync: 0,
             submitted: 0,
             drops: 0,
+            late: 0,
             stop: false,
         }
     }
@@ -192,8 +198,14 @@ impl Output {
     fn due(&mut self, vsync: i64, out: &mut Vec<(i32, Option<i64>)>) {
         while let Some(index) = self.arrived.pop_front() {
             if self.pacing == Pacing::All {
-                self.submitted += 1;
-                out.push((index, Some(0)));
+                if self.late > 0 {
+                    self.late -= 1;
+                    self.drops += 1;
+                    out.push((index, None));
+                } else {
+                    self.submitted += 1;
+                    out.push((index, Some(0)));
+                }
             } else if let Some(previous) = self.pending.replace(index) {
                 self.drops += 1;
                 out.push((previous, None));
@@ -675,9 +687,17 @@ pub(crate) struct Video {
     first_video: Option<Instant>,
     next_idr: Option<Instant>,
     waiting_for_key: bool,
-    pending_input: Option<Vec<u8>>,
+    /// Frames that came while the decoder had no free input: the first one of a stream
+    /// before the codec offered any, and the ones a pause of the network delivered together.
+    backlog: Backlog,
     received: u64,
     drops: u64,
+    /// Frames that waited in the backlog.
+    waited: u64,
+    /// Keyframes asked from the host.
+    keyframes: u64,
+    /// Frames discarded while a keyframe was on its way.
+    skipped: u64,
 }
 
 // SAFETY: ANativeWindow is reference counted and thread-safe; it is used under the Mutex that
@@ -685,11 +705,11 @@ pub(crate) struct Video {
 unsafe impl Send for Surface {}
 
 impl Video {
-    /// A frame that never reached the decoder.
-    fn drop_input(&mut self) {
-        self.drops += 1;
+    /// Frames that never reached the decoder.
+    fn drop_input(&mut self, frames: u64) {
+        self.drops += frames;
         if let Some(report) = self.callbacks.report.get() {
-            report.dropped(1);
+            report.dropped(frames);
         }
     }
 
@@ -700,6 +720,7 @@ impl Video {
             return false;
         }
         self.next_idr = Some(now + Duration::from_millis(250));
+        self.keyframes += 1;
         true
     }
 
@@ -721,10 +742,6 @@ impl Video {
     ) -> Result<bool> {
         self.received += 1;
         self.submit_pending()?;
-        if self.pending_input.is_some() {
-            self.drop_input();
-            return Ok(self.request_idr());
-        }
         if self.decoder.is_none()
             && self.profile.hdr()
             && !self.hdr_received
@@ -761,6 +778,7 @@ impl Video {
                 Ok(Some(config))
             })?;
             let Some(config) = config else {
+                self.skipped += 1;
                 return Ok(self.request_idr());
             };
             if needs_config {
@@ -770,24 +788,34 @@ impl Video {
             self.waiting_for_key = false;
         }
         let decoder = self.decoder.as_ref().context("Нет аппаратного декодера")?;
-        if decoder.submit(&bytes)? {
+        // Frames that wait go first: this one joins them even if an input has just come free.
+        if self.backlog.is_empty() && decoder.submit(&bytes)? {
             return Ok(false);
         }
-        // An async codec may not have published its first available index yet.
-        let starting = self
-            .callbacks
-            .output
-            .lock()
-            .is_ok_and(|output| output.pending.is_none() && output.submitted == 0);
-        if starting && !self.waiting_for_key {
-            self.pending_input = Some(bytes);
-            return Ok(false);
+        // No free input: an async codec has not published its first one yet, or a pause of
+        // the network delivered several frames together and the decoder is busy with them.
+        match self.backlog.hold(bytes) {
+            Ok(()) => {
+                self.waited += 1;
+                if self.profile.pacing == Pacing::All {
+                    let mut output = locked(&self.callbacks.output);
+                    // The first frame of a stream waits for the codec, not behind a pause.
+                    if output.submitted > 0 {
+                        output.late += 1;
+                    }
+                }
+                Ok(false)
+            }
+            Err(lost) => {
+                // The decoder is not catching up: start again from a keyframe.
+                locked(&self.callbacks.output).late = 0;
+                self.drop_input(lost);
+                Ok(self.request_idr())
+            }
         }
-        self.drop_input();
-        Ok(self.request_idr())
     }
 
-    /// Decoder errors, and the first frame held until the codec offered an input buffer.
+    /// Decoder errors, and the frames held until the codec offers an input buffer.
     fn drain(&mut self) -> Result<()> {
         self.submit_pending()?;
         if self.decoder.is_none() {
@@ -807,12 +835,10 @@ impl Video {
     }
 
     fn submit_pending(&mut self) -> Result<()> {
-        if let (Some(bytes), Some(decoder)) = (&self.pending_input, &self.decoder)
-            && decoder.submit(bytes)?
-        {
-            self.pending_input = None;
-        }
-        Ok(())
+        let Some(decoder) = &self.decoder else {
+            return Ok(());
+        };
+        self.backlog.feed(|frame| decoder.submit(frame))
     }
 }
 
@@ -1074,6 +1100,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
             report: OnceLock::new(),
         });
         let effects = profile.packing & 8 != 0;
+        let backlog = Backlog::new(profile.fps);
         let shared = Arc::new(Shared {
             video: Mutex::new(Video {
                 decoder: None,
@@ -1087,9 +1114,12 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
                 first_video: None,
                 next_idr: None,
                 waiting_for_key: true,
-                pending_input: None,
+                backlog,
                 received: 0,
                 drops: 0,
+                waited: 0,
+                keyframes: 0,
+                skipped: 0,
             }),
             audio: Mutex::new(Audio {
                 output: None,
@@ -1178,6 +1208,9 @@ pub extern "system" fn Java_dev_rustylight_client_Native_mediaStat(
                 .as_ref()
                 .is_some_and(|decoder| decoder.has_rendered_callback),
         ),
+        6 => locked(&media.video).waited as jlong,
+        7 => locked(&media.video).keyframes as jlong,
+        8 => locked(&media.video).skipped as jlong,
         _ => 0,
     }
 }

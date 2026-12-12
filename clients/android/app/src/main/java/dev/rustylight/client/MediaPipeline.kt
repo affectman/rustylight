@@ -247,6 +247,9 @@ internal class MediaPipeline(
     private var javaDecodeDrops = 0L
     private var javaAudioDrops = 0L
     private var javaSubmitted = 0L
+    private var javaWaited = 0L
+    private var javaKeyframes = 0L
+    private var javaSkipped = 0L
     private var fallbackNeedsIdr = false
     private val javaDrainBudget = CodecDrainBudget()
     private var nativeAudioTail: Long? = null
@@ -260,6 +263,12 @@ internal class MediaPipeline(
     val decodeDrops get() = stat(2, javaDecodeDrops)
     val audioDrops get() = stat(3, javaAudioDrops)
     val submitted get() = stat(4, javaSubmitted)
+    /** Frames that waited for a free decoder input: a pause of the network delivers them together. */
+    val waited get() = stat(6, 0) + javaWaited
+    /** Keyframes asked from the host. */
+    val keyframeRequests get() = stat(7, 0) + javaKeyframes
+    /** Frames discarded while a keyframe was on its way. */
+    val skipped get() = stat(8, 0) + javaSkipped
     val renderedAvailable get() = stat(5, 1) != 0L
 
     @Synchronized private fun stat(kind: Int, fallback: Long): Long =
@@ -294,6 +303,7 @@ internal class MediaPipeline(
         val now = System.nanoTime()
         if (now >= nextRequest) {
             nextRequest = now + 250_000_000L
+            javaKeyframes++
             requestKeyframe()
         }
     }
@@ -318,7 +328,7 @@ internal class MediaPipeline(
         }
         if (waitingForKey || videoCodec == null) {
             val config = decoderConfig(bytes, profile.codec)
-            if (!config.keyframe || (videoCodec == null && !config.hasConfig)) { requestIdr(); return }
+            if (!config.keyframe || (videoCodec == null && !config.hasConfig)) { javaSkipped++; requestIdr(); return }
             if (videoCodec == null) {
                 Log.i(SESSION_LOG_TAG, "First IDR with decoder configuration: ${bytes.remaining()} bytes")
                 val mime = profile.codec.mime
@@ -553,6 +563,7 @@ internal class MediaPipeline(
         Log.w("Rustylight", "Native media failed; using Java media", error)
         javaReceived += received; javaRendered.addAndGet(rendered); javaSubmitted += submitted
         javaDecodeDrops += decodeDrops; javaAudioDrops += audioDrops
+        javaWaited = waited; javaKeyframes = keyframeRequests; javaSkipped = skipped
         releaseNative()
         fallbackNeedsIdr = true
         if (profile.pacing == FramePacing.BALANCED) {
