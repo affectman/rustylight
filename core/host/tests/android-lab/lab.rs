@@ -2,10 +2,14 @@
 //! The PIN shown by the client is read from `pin.txt` next to this crate; synthetic black H.264
 //! frames at 60 fps and silent stereo audio are streamed until the session ends. Keys, mouse
 //! moves and mouse buttons from the client are printed as `input @<ms> …` lines for the smoke test.
-use anyhow::Result;
+//!
+//! `ANDROID_LAB_STALL=120/1100` stops the stream for 120 ms every 1100 ms and sends the frames
+//! due meanwhile together: what a client sees whose Wi-Fi radio left its channel for a scan.
+//! Each pause is printed as `pause @<ms>`, each keyframe the client asks for as `keyframe @<ms>`.
+use anyhow::{Context, Result};
 use rustyshine_protocol::{
     config::{ApplicationConfig, Config},
-    seam::{EncodedFrame, InputEvent, PcmFrame, SessionEvent, VideoFormat},
+    seam::{EncodedFrame, EncoderControl, InputEvent, PcmFrame, SessionEvent, VideoFormat},
     server::ProtocolServer,
 };
 use std::{
@@ -28,7 +32,21 @@ fn button_name(button: u32) -> String {
     }
 }
 
+/// The pause and its period from `ANDROID_LAB_STALL`, when the stream is to stall.
+fn stall() -> Result<Option<(Duration, Duration)>> {
+    let Ok(text) = std::env::var("ANDROID_LAB_STALL") else {
+        return Ok(None);
+    };
+    let (pause, every) = text
+        .split_once('/')
+        .context("ANDROID_LAB_STALL is <pause ms>/<every ms>")?;
+    let (pause, every): (u64, u64) = (pause.trim().parse()?, every.trim().parse()?);
+    anyhow::ensure!(pause > 0 && pause < every, "The pause has to be shorter than its period");
+    Ok(Some((Duration::from_millis(pause), Duration::from_millis(every))))
+}
+
 fn main() -> Result<()> {
+    let stall = stall()?;
     let base: u16 = std::env::args().nth(1).map_or(Ok(48989), |a| a.parse())?;
     let address: Ipv4Addr = std::env::args().nth(2).map_or(Ok(Ipv4Addr::LOCALHOST), |a| a.parse())?;
     let profile = tempfile::tempdir()?;
@@ -99,10 +117,24 @@ fn main() -> Result<()> {
                 pipes.ready.store(true, Ordering::Release);
                 let video = pipes.video.clone();
                 let audio = pipes.audio.clone();
+                let recovery = pipes.recovery.clone();
                 thread::spawn(move || {
                     let start = Instant::now();
                     let mut frames = 0u64;
+                    let mut next_pause = stall.map(|(_, every)| start + every);
                     loop {
+                        for control in recovery.try_iter() {
+                            if matches!(control, EncoderControl::Idr) {
+                                println!("keyframe @{}", start.elapsed().as_millis());
+                            }
+                        }
+                        if let (Some((pause, every)), Some(at)) = (stall, next_pause)
+                            && Instant::now() >= at
+                        {
+                            println!("pause @{}", start.elapsed().as_millis());
+                            thread::sleep(pause);
+                            next_pause = Some(at + every);
+                        }
                         let now = Instant::now();
                         let frame = EncodedFrame {
                             #[cfg(windows)]

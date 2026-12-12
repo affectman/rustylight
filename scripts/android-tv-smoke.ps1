@@ -7,6 +7,12 @@ param(
     [string]$LabExecutable = "$PSScriptRoot/../target/android-lab/target/debug/android-lab.exe",
     [string]$OutputDirectory = "$PSScriptRoot/../target/android-tv-smoke",
     [ValidateRange(1029, 65514)][int]$LabPort = 48989,
+    # '120/1100': the lab stream stops for 120 ms every 1100 ms and sends the frames due meanwhile
+    # together, like a client whose Wi-Fi radio leaves its channel. The client has to take the
+    # pauses without asking for keyframes.
+    [ValidatePattern('^\d+/\d+$')][string]$Stall,
+    # How many steps the frame pacing moves from the default: 0 lowest latency, 1 balanced, 3 smooth.
+    [ValidateRange(0, 3)][int]$PacingSteps = 1,
     [switch]$SkipStream,
     [switch]$ExpectNativeMedia,
     [switch]$KeepEmulator
@@ -288,6 +294,7 @@ try {
         RedirectStandardError = Join-Path $runDirectory 'lab-error.log'
         PassThru = $true
     }
+    if ($Stall) { $launchLab.Environment = @{ ANDROID_LAB_STALL = $Stall } }
     $lab = Start-Process @launchLab
     $wait = [Diagnostics.Stopwatch]::StartNew()
     while (!(Get-NetTCPConnection -LocalPort $LabPort -State Listen -ErrorAction SilentlyContinue |
@@ -320,8 +327,10 @@ try {
     Start-Sleep -Milliseconds 500
     Press-Keys KEYCODE_DPAD_RIGHT
     Wait-Log 'Launcher setting focus: pacing'
-    Press-Keys KEYCODE_DPAD_RIGHT
-    Wait-Log 'Launcher setting edited: pacing'
+    for ($step = 1; $step -le $PacingSteps; $step++) {
+        Press-Keys KEYCODE_DPAD_RIGHT
+        Wait-Log 'Launcher setting edited: pacing' ($step - 1)
+    }
     Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
     Wait-Log 'Launcher setting edited: switch-tv-display-mode'
     Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
@@ -380,6 +389,18 @@ try {
         $null = Save-Screenshot '06-stream'
         # The remote drives the host cursor: arrows glide it, OK clicks, a held OK right-clicks.
         Test-RemoteCursor
+        if ($Stall) {
+            # A few more pauses, then what they cost. The first seconds are the stream starting.
+            Start-Sleep -Seconds 6
+            $after = 3000
+            $labLines = @(Get-Content -LiteralPath $labLog)
+            $pauses = @($labLines | Where-Object { $_ -match '^pause @(\d+)$' -and [long]$Matches[1] -ge $after }).Count
+            $keyframes = @($labLines | Where-Object { $_ -match '^keyframe @(\d+)$' -and [long]$Matches[1] -ge $after }).Count
+            "Stream pauses of $Stall ms: $pauses after the first three seconds, the client asked for $keyframes keyframes." |
+                Tee-Object -FilePath (Join-Path $runDirectory 'stalls.txt')
+            if ($pauses -lt 5) { throw "Only $pauses pauses of the stream were made; the check needs at least five." }
+            if ($keyframes) { throw "The client asked for $keyframes keyframes over $pauses pauses of the stream." }
+        }
         # Home, then the app tile (the launcher activity) again: the stream has to survive and
         # come back to the front instead of being closed with the launcher's task.
         $endedBefore = Get-LogCount 'Rustylight: Session ended'
