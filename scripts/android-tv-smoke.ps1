@@ -13,6 +13,9 @@ param(
     [ValidatePattern('^\d+/\d+$')][string]$Stall,
     # How many steps the frame pacing moves from the default: 0 lowest latency, 1 balanced, 3 smooth.
     [ValidateRange(0, 3)][int]$PacingSteps = 1,
+    # Turns on "Stop Wi-Fi Direct during a session" and expects the player to say what the system
+    # answered when the stream started.
+    [switch]$QuietWifiDirect,
     [switch]$SkipStream,
     [switch]$ExpectNativeMedia,
     [switch]$KeepEmulator
@@ -336,6 +339,19 @@ try {
     Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
     Wait-Log 'Launcher setting edited: stretch'
     $null = Save-Screenshot '02-settings'
+    if ($QuietWifiDirect) {
+        # Back to the list of sections, down to "During a session" (after Display, Sound and
+        # Input), into its controls and down to the switch.
+        Press-Keys KEYCODE_DPAD_LEFT
+        Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+        Press-Keys KEYCODE_DPAD_RIGHT
+        Wait-Log 'Launcher setting focus: stats-overlay'
+        Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
+        Wait-Log 'Launcher setting focus: quiet-wifi-direct'
+        Press-Keys KEYCODE_DPAD_CENTER
+        Wait-Log 'Launcher setting edited: quiet-wifi-direct'
+        $null = Save-Screenshot '02b-session-settings'
+    }
 
     Press-Keys KEYCODE_CHANNEL_UP
     Wait-Log 'Launcher page: Profiles' 1
@@ -387,6 +403,14 @@ try {
         }
         Wait-LogMatch 'video_rendered_callback_fps=([1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)'
         $null = Save-Screenshot '06-stream'
+        if ($QuietWifiDirect) {
+            # The emulator has no Wi-Fi Direct in use and answers nothing; a device says whether
+            # the listening stopped.
+            Wait-LogMatch 'Wi-Fi Direct listening: the system is asked to stop it'
+            Start-Sleep -Seconds 2
+            @(Get-LogLines | Where-Object { $_ -match 'Wi-Fi Direct' }) -replace '^.*Rustylight\s*:\s*', '' |
+                Tee-Object -FilePath (Join-Path $runDirectory 'wifi-direct.txt')
+        }
         # The remote drives the host cursor: arrows glide it, OK clicks, a held OK right-clicks.
         Test-RemoteCursor
         if ($Stall) {

@@ -811,6 +811,9 @@ msgstr "Swap A/B and X/Y"
 msgid "Предупреждения о соединении"
 msgstr "Connection warnings"
 
+msgid "Останавливать Wi-Fi Direct на время сеанса"
+msgstr "Stop Wi-Fi Direct during a session"
+
 msgid "Прямое управление Xbox по USB"
 msgstr "Direct Xbox control over USB"
 

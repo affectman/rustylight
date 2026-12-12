@@ -294,4 +294,7 @@ pub(super) struct Capabilities {
     pub(super) audio: Vec<i32>,
     pub(super) tv: bool,
     pub(super) shortcuts: bool,
+    /// Wi-Fi Direct whose listening the player can stop for a stream (Android 13 and later).
+    #[serde(default, rename = "wifiDirect")]
+    pub(super) wifi_direct: bool,
 }

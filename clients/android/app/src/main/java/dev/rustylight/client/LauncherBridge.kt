@@ -336,6 +336,8 @@ internal object LauncherBridge {
             .put("audio", JSONArray(listOf(2, 6, 8).filter { it == 2 || supportsAudioChannels(it) }))
             .put("tv", tv)
             .put("shortcuts", tv || supportsPinnedShortcuts(activity))
+            .put("wifiDirect", Build.VERSION.SDK_INT >= 33 &&
+                activity.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT))
             .toString()
     }
 
@@ -401,7 +403,8 @@ internal fun AndroidSettings.toJson(): String = JSONObject()
     .put("switchTvDisplayMode", switchTvDisplayMode)
     .put("directPointer", directPointer).put("autoEndApp", autoEndApp).put("statsOverlay", statsOverlay)
     .put("sessionReports", sessionReports)
-    .put("connectionWarnings", connectionWarnings).put("virtualPad", virtualPad)
+    .put("connectionWarnings", connectionWarnings).put("quietWifiDirect", quietWifiDirect)
+    .put("virtualPad", virtualPad)
     .put("padOpacity", padOpacity.toDouble()).put("padHaptics", padHaptics)
     .put("padDeadzone", padDeadzone.toDouble()).put("swapPadFaceButtons", swapPadFaceButtons)
     .put("usbXboxOverride", usbXboxOverride).put("remoteCursor", remoteCursor)
@@ -428,6 +431,7 @@ internal fun AndroidSettings.merge(json: JSONObject): AndroidSettings = copy(
     statsOverlay = json.optBoolean("statsOverlay", statsOverlay),
     sessionReports = json.optBoolean("sessionReports", sessionReports),
     connectionWarnings = json.optBoolean("connectionWarnings", connectionWarnings),
+    quietWifiDirect = json.optBoolean("quietWifiDirect", quietWifiDirect),
     virtualPad = json.optBoolean("virtualPad", virtualPad),
     padOpacity = json.optDouble("padOpacity", padOpacity.toDouble()).toFloat().coerceIn(0.25f, 0.9f),
     padHaptics = json.optBoolean("padHaptics", padHaptics),

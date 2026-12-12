@@ -41,6 +41,8 @@ internal data class AndroidSettings(
     val statsOverlay: Boolean = false,
     val sessionReports: Boolean = false,
     val connectionWarnings: Boolean = true,
+    /** Stop Wi-Fi Direct listening while a stream runs: see `PlayerActivity.quietWifiDirect`. */
+    val quietWifiDirect: Boolean = false,
     val virtualPad: Boolean = false,
     val padOpacity: Float = 0.55f,
     val padLayout: PadLayout = PadLayout(),
@@ -120,6 +122,7 @@ internal class AndroidSettingsStore(context: Context) {
         statsOverlay = prefs.getBoolean("statsOverlay", false),
         sessionReports = prefs.getBoolean("sessionReports", false),
         connectionWarnings = prefs.getBoolean("connectionWarnings", true),
+        quietWifiDirect = prefs.getBoolean("quietWifiDirect", false),
         virtualPad = prefs.getBoolean("virtualPad", false),
         padOpacity = fraction("padOpacity", 0.55f).coerceIn(0.25f, 0.9f),
         padLayout = PadLayout(
@@ -145,6 +148,7 @@ internal class AndroidSettingsStore(context: Context) {
             .putBoolean("directPointer", settings.directPointer).putBoolean("autoEndApp", settings.autoEndApp)
             .putBoolean("statsOverlay", settings.statsOverlay).putBoolean("connectionWarnings", settings.connectionWarnings)
             .putBoolean("sessionReports", settings.sessionReports)
+            .putBoolean("quietWifiDirect", settings.quietWifiDirect)
             .putBoolean("virtualPad", settings.virtualPad).putFloat("padOpacity", settings.padOpacity)
             .putFloat("padLeftX", settings.padLayout.left.x).putFloat("padLeftY", settings.padLayout.left.y)
             .putFloat("padRightX", settings.padLayout.right.x).putFloat("padRightY", settings.padLayout.right.y)
