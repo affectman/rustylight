@@ -27,11 +27,11 @@ pub trait Controller {
     fn connected(&self) -> bool;
 }
 
-/// How often the controllers are read. Reading them costs a third of a millisecond on
-/// Windows, and at the display's pace an idle launcher kept 5 % of a core busy. That pace
-/// is for buttons, which only count while a controller is connected and the launcher has
-/// the focus. Otherwise the timer has to notice the focus coming back, or a controller
-/// being plugged in.
+/// How often the controllers are read. A read costs about a tenth of a millisecond on
+/// Windows, and at the display's pace that was 62 wakeups a second and close to one
+/// percent of a core in a launcher nobody touched. That pace is for buttons, which only
+/// count while a controller is connected and the launcher has the focus. Otherwise the
+/// timer has to notice the focus coming back, or a controller being plugged in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum PadPace {
     /// A controller is connected and the launcher has the focus.
