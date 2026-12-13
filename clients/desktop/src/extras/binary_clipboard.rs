@@ -29,7 +29,21 @@ use crate::extras::clipboard_platform::{
     pick_upload_file, read_png, save_download, write_png,
 };
 
+/// How often the worker asks the host for its offers while something happens: a new offer,
+/// an upload that waits for the owner's approval, a command of the user.
 const POLL_PERIOD: Duration = Duration::from_millis(750);
+/// Where the period grows to while nothing changes. Each look is a new TLS connection over
+/// the network the stream uses; a stream of hours made one every 750 ms before.
+const IDLE_POLL: Duration = Duration::from_secs(6);
+
+/// The period after a look: short while something happens, doubling while nothing does.
+fn next_period(current: Duration, active: bool) -> Duration {
+    if active {
+        POLL_PERIOD
+    } else {
+        (current * 2).min(IDLE_POLL)
+    }
+}
 
 enum Source {
     Png(Vec<u8>),
@@ -371,6 +385,7 @@ impl TransferWorker {
 
     fn run(mut self, commands: Receiver<Command>) {
         let mut next_poll = Instant::now();
+        let mut period = POLL_PERIOD;
         while self.channel.is_live() {
             if let Err(error) = self.sync_clipboard()
                 && self.channel.is_live()
@@ -378,6 +393,7 @@ impl TransferWorker {
                 self.notify(format!("Общий буфер: {error:#}"));
             }
             if Instant::now() >= next_poll {
+                let before = self.offers.clone();
                 match self.refresh() {
                     Ok(()) => self.outage = false,
                     Err(err) if !self.outage => {
@@ -388,7 +404,8 @@ impl TransferWorker {
                     }
                     Err(_) => {}
                 }
-                next_poll = Instant::now() + POLL_PERIOD;
+                period = next_period(period, self.offers != before || !self.pending.is_empty());
+                next_poll = Instant::now() + period;
             }
             match commands.recv_timeout(next_poll.saturating_duration_since(Instant::now())) {
                 Ok(command) => {
@@ -398,6 +415,7 @@ impl TransferWorker {
                         self.notify(format!("Общий буфер: {err}"));
                     }
                     next_poll = Instant::now();
+                    period = POLL_PERIOD;
                 }
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => break,
@@ -958,6 +976,22 @@ fn display_name(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::{IDLE_POLL, POLL_PERIOD, next_period};
+
+    #[test]
+    fn the_host_is_asked_for_its_offers_less_often_while_nothing_changes() {
+        let mut period = POLL_PERIOD;
+        let mut looks = vec![];
+        for _ in 0..5 {
+            period = next_period(period, false);
+            looks.push(period.as_millis());
+        }
+        assert_eq!(looks, [1500, 3000, 6000, 6000, 6000]);
+        assert_eq!(period, IDLE_POLL);
+        // A new offer or an upload that waits for approval brings the short period back.
+        assert_eq!(next_period(period, true), POLL_PERIOD);
+    }
+
     #[test]
     fn the_save_dialog_starts_with_a_name_the_file_system_accepts() {
         assert_eq!(super::download_name("report 2026.pdf"), "report 2026.pdf");
