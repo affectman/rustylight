@@ -145,6 +145,7 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
     private var lastSubmitted = 0L
     private var housekeeping: ScheduledFuture<*>? = null
     private var totalReceived = 0L; private var totalRendered = 0L; private var totalSubmitted = 0L; private var totalDrops = 0L
+    private var totalWaited = 0L; private var totalKeyframes = 0L; private var totalSkipped = 0L
     private var runStart = 0L; private var lastLog = 0L; private var reconnects = 0
     private val reporter = SessionReporter(application, main)
 
@@ -369,6 +370,7 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         launchWithSnapshot({
             synchronized(mediaLock) {
                 totalReceived = 0; totalRendered = 0; totalSubmitted = 0; totalDrops = 0; reconnects = 0
+                totalWaited = 0; totalKeyframes = 0; totalSkipped = 0
                 runStart = SystemClock.elapsedRealtime(); lastLog = runStart
             }
             reporter.start(settings.sessionReports, session.profile, if (settings.sessionReports) hostId(session.address) else null)
@@ -521,6 +523,9 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         totalDrops + (media?.decodeDrops ?: 0L),
         reconnects.toLong(),
         submitted = totalSubmitted + (media?.submitted ?: 0L),
+        inputWaits = totalWaited + (media?.waited ?: 0L),
+        keyframeRequests = totalKeyframes + (media?.keyframeRequests ?: 0L),
+        skippedFrames = totalSkipped + (media?.skipped ?: 0L),
     )
 
     private fun logStats() = synchronized(mediaLock) {
@@ -531,17 +536,22 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         val rendered = totalRendered + (media?.rendered ?: 0L)
         val submitted = totalSubmitted + (media?.submitted ?: 0L)
         val dropped = totalDrops + (media?.decodeDrops ?: 0L)
+        val waited = totalWaited + (media?.waited ?: 0L)
+        val keyframes = totalKeyframes + (media?.keyframeRequests ?: 0L)
+        val skipped = totalSkipped + (media?.skipped ?: 0L)
         // Denominator is wall time since start, including any reconnect or background interval.
         Log.i("RustylightStats", String.format(Locale.ROOT,
-            "elapsed_s=%.3f video_received_fps=%.3f video_rendered_callback_fps=%.3f video_submitted_fps=%.3f decoder_drops=%d reconnects=%d",
-            elapsed, received / elapsed, rendered / elapsed, submitted / elapsed, dropped, reconnects))
+            "elapsed_s=%.3f video_received_fps=%.3f video_rendered_callback_fps=%.3f video_submitted_fps=%.3f decoder_drops=%d reconnects=%d input_waits=%d keyframe_requests=%d skipped_frames=%d",
+            elapsed, received / elapsed, rendered / elapsed, submitted / elapsed, dropped, reconnects, waited, keyframes, skipped))
         Unit
     }
     private fun releaseMedia() = synchronized(mediaLock) {
         val player = media ?: return@synchronized
         media = null
         totalReceived += player.received; totalRendered += player.rendered; totalSubmitted += player.submitted
-        totalDrops += player.decodeDrops; player.close()
+        totalDrops += player.decodeDrops
+        totalWaited += player.waited; totalKeyframes += player.keyframeRequests; totalSkipped += player.skipped
+        player.close()
     }
     private fun interrupted(message: String) {
         if (active == null) return

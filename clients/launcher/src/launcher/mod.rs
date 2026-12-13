@@ -27,6 +27,19 @@ pub const ROW_HOSTS: i32 = 2;
 
 const SCAN_EVERY: Duration = Duration::from_secs(12);
 const STATUS_EVERY: Duration = Duration::from_secs(6);
+/// Behind another window the launcher scans and checks this many times less often.
+const BEHIND: u32 = 5;
+
+/// Where the launcher's window is for its user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Presence {
+    /// The window has the focus.
+    Front,
+    /// Another window has it; the launcher may still be seen beside it.
+    Behind,
+    /// Minimized: nobody sees it.
+    Hidden,
+}
 
 /// What changed since the window last copied the views.
 pub mod dirty {
@@ -87,6 +100,14 @@ pub struct Launcher {
 #[derive(Default)]
 pub(crate) struct Polling {
     pub(crate) scanning: bool,
+    /// The wall says that a scan runs: the first one and those the user asked for. The
+    /// periodic ones stay silent. A spinner redraws the window at the display's pace, and
+    /// with four seconds of scan in every twelve the idle launcher drew a third of the time.
+    pub(crate) scan_shown: bool,
+    /// The launcher was in the background at the last tick: nothing periodic ran.
+    away: bool,
+    /// The launcher was behind another window at the last tick.
+    behind: bool,
     pub(super) checking: bool,
     pub(super) last_scan: Option<Instant>,
     pub(super) last_check: Option<Instant>,
@@ -198,34 +219,58 @@ impl Launcher {
         self.touch(dirty::STATUS | dirty::SETTINGS);
     }
 
+    /// A scan the user waits for: at start, from the search tile or the controller. One
+    /// that already runs silently is shown from here on.
     pub fn scan_requested(&mut self) {
-        if !self.polling.scanning {
-            self.polling.scanning = true;
-            self.polling.last_scan = Some(Instant::now());
-            self.polling.wants_scan = true;
+        self.start_scan();
+        if !self.polling.scan_shown {
+            self.polling.scan_shown = true;
             self.touch(dirty::ROWS | dirty::STATUS);
         }
     }
 
+    fn start_scan(&mut self) {
+        if !self.polling.scanning {
+            self.polling.scanning = true;
+            self.polling.last_scan = Some(Instant::now());
+            self.polling.wants_scan = true;
+        }
+    }
+
     /// Periodic work: discovery, host probes and catalogs of reachable paired hosts.
-    pub fn tick(&mut self, now: Instant) {
+    pub fn tick(&mut self, now: Instant, presence: Presence) {
+        // Nothing periodic runs behind the user's back: not under a stream that runs on its
+        // own (Android), where a scan every twelve seconds shares the stream's Wi-Fi.
+        if presence == Presence::Hidden || self.front.in_background() {
+            self.polling.away = true;
+            return;
+        }
+        let behind = presence == Presence::Behind;
+        let came_forward = std::mem::replace(&mut self.polling.behind, behind) && !behind;
+        if std::mem::take(&mut self.polling.away) || came_forward {
+            // What the wall shows may be minutes old.
+            self.polling.last_check = None;
+        }
         if !self.ready || self.busy.is_some() || self.page != Page::Home {
             return;
         }
+        // A launcher left open behind other windows keeps the wall roughly current
+        // without a request to every computer every six seconds.
+        let pace = if behind { BEHIND } else { 1 };
         if !self.polling.scanning
             && self
                 .polling
                 .last_scan
-                .is_none_or(|at| now - at >= SCAN_EVERY)
+                .is_none_or(|at| now - at >= SCAN_EVERY * pace)
         {
-            self.scan_requested();
+            self.start_scan();
         }
         if !self.polling.checking
             && !self.hosts.saved.is_empty()
             && self
                 .polling
                 .last_check
-                .is_none_or(|at| now - at >= STATUS_EVERY)
+                .is_none_or(|at| now - at >= STATUS_EVERY * pace)
         {
             self.polling.checking = true;
             self.polling.last_check = Some(now);

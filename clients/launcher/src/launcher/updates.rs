@@ -64,6 +64,7 @@ impl Launcher {
             }
             Update::Discovered(result) => {
                 self.polling.scanning = false;
+                self.polling.scan_shown = false;
                 match result {
                     Ok(hosts) => self.hosts.discovered = hosts,
                     Err(error) => {

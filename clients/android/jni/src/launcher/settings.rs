@@ -28,6 +28,11 @@ pub(super) struct Stream {
     #[serde(default)]
     pub(super) session_reports: bool,
     pub(super) connection_warnings: bool,
+    /// Stop Wi-Fi Direct listening while a stream runs. A television that waits for a
+    /// screen-mirroring peer leaves the stream's channel for a tenth of a second about once a
+    /// second to listen, and the stream stands for that long. On unless turned off: the
+    /// device then stays visible to screen mirroring during and after a stream.
+    pub(super) quiet_wifi_direct: bool,
     pub(super) virtual_pad: bool,
     pub(super) pad_opacity: f32,
     pub(super) pad_haptics: bool,
@@ -68,6 +73,7 @@ impl Default for Stream {
             stats_overlay: false,
             session_reports: false,
             connection_warnings: true,
+            quiet_wifi_direct: true,
             virtual_pad: false,
             pad_opacity: 0.55,
             pad_haptics: false,

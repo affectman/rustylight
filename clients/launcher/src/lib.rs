@@ -185,6 +185,11 @@ pub trait Front {
     fn app_action(&mut self, _key: &str, _target: &AppTarget) -> anyhow::Result<()> {
         Ok(())
     }
+    /// The launcher is not what the user looks at, though its timers run: a stream it
+    /// started plays in a window of its own. Discovery and status checks wait until it ends.
+    fn in_background(&self) -> bool {
+        false
+    }
 }
 
 /// The app a tile menu action applies to.

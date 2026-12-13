@@ -37,10 +37,13 @@ internal class SessionReport private constructor(
         val hostBitrateMbps: Double? = null,
         val videoQueueMs: Double? = null,
         val audioDrops: Long? = null,
+        val inputWaits: Long = 0,
+        val keyframeRequests: Long = 0,
+        val skippedFrames: Long = 0,
     ) {
         fun json(type: String): String {
             val seconds = elapsedSeconds.coerceAtLeast(0.001)
-            return """{"type":"$type","elapsed_s":$elapsedSeconds,"video_received_fps":${received / seconds},"video_rendered_callback_fps":${renderedCallbacks / seconds},"video_submitted_fps":${submitted / seconds},"video_decoder_drops":$decoderDrops,"reconnect_count":$reconnects,"control_rtt_ms":$controlRttMs,"control_jitter_ms":$controlJitterMs,"video_queue_drops":$videoQueueDrops,"latency_ms":$latencyMs,"host_bitrate_mbps":$hostBitrateMbps,"video_queue_ms":$videoQueueMs,"audio_drops":$audioDrops}"""
+            return """{"type":"$type","elapsed_s":$elapsedSeconds,"video_received_fps":${received / seconds},"video_rendered_callback_fps":${renderedCallbacks / seconds},"video_submitted_fps":${submitted / seconds},"video_decoder_drops":$decoderDrops,"reconnect_count":$reconnects,"control_rtt_ms":$controlRttMs,"control_jitter_ms":$controlJitterMs,"video_queue_drops":$videoQueueDrops,"latency_ms":$latencyMs,"host_bitrate_mbps":$hostBitrateMbps,"video_queue_ms":$videoQueueMs,"audio_drops":$audioDrops,"video_input_waits":$inputWaits,"video_keyframe_requests":$keyframeRequests,"video_skipped_frames":$skippedFrames}"""
         }
     }
 
@@ -108,9 +111,11 @@ internal class SessionReport private constructor(
                 val report = SessionReport(temporary, destination, temporary.bufferedWriter())
                 try {
                     val codec = profile.codec.name.lowercase(Locale.ROOT)
+                    // How decoded frames are handed to the screen decides how many of them it shows.
+                    val pacing = profile.pacing.name.lowercase(Locale.ROOT)
                     // org.json is a stub in unit tests, so the header is written by hand.
                     val device = """{"manufacturer":${quote(Build.MANUFACTURER)},"model":${quote(Build.MODEL)},"android":${quote(Build.VERSION.RELEASE)},"sdk":${Build.VERSION.SDK_INT}}"""
-                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":$device,"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started."}}""")
+                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":$device,"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr},"pacing":"$pacing","refresh_hz":${profile.refreshRate}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started.","video_input_waits":"Video frames that waited for a free decoder input since report start: a pause of the network delivers its frames together.","video_keyframe_requests":"Keyframes the player asked the host for since report start.","video_skipped_frames":"Video frames discarded while a keyframe was on its way, since report start."}}""")
                     return report
                 } catch (error: Exception) {
                     try { report.close() } catch (cleanup: Exception) { error.addSuppressed(cleanup) }

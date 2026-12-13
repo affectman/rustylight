@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.wifi.WifiManager
+import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -164,6 +165,7 @@ class PlayerActivity : ComponentActivity() {
                         if (tv && AndroidSettingsStore(this@PlayerActivity).markFirstTvStats()) tvStatsOverride = true
                     } else playerMenu = false
                     lowLatencyWifi(screen.streaming)
+                    if (screen.streaming && settings.quietWifiDirect) quietWifiDirect()
                 }
                 LaunchedEffect(screen.phase) {
                     if (screen.phase == SessionPhase.ENDED) {
@@ -259,8 +261,39 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private var wifiDirect: WifiP2pManager.Channel? = null
+
+    /**
+     * A device that waits for a Wi-Fi Direct peer, as a television does for screen mirroring,
+     * leaves the channel of its network for a tenth of a second about once a second to listen.
+     * The stream stands for that long, and the frames of the pause arrive together. The
+     * listening is stopped when the stream starts. It is the system's, not this app's: the
+     * device starts it again by itself, a television when it next wakes. That may happen with
+     * the player still open, so every start of the stream asks again.
+     */
+    private fun quietWifiDirect() {
+        if (Build.VERSION.SDK_INT < 33) return
+        try {
+            val manager = applicationContext.getSystemService(WifiP2pManager::class.java) ?: return
+            val channel = wifiDirect ?: manager.initialize(applicationContext, mainLooper, null) ?: return
+            wifiDirect = channel
+            // A device without Wi-Fi Direct in use answers nothing: this line says it was asked.
+            Log.i(SESSION_LOG_TAG, "Wi-Fi Direct listening: the system is asked to stop it for the stream")
+            manager.stopListening(channel, object : WifiP2pManager.ActionListener {
+                override fun onSuccess() { Log.i(SESSION_LOG_TAG, "Wi-Fi Direct listening stopped for the stream") }
+                override fun onFailure(reason: Int) {
+                    Log.w(SESSION_LOG_TAG, "Wi-Fi Direct listening was not stopped (reason $reason)")
+                }
+            })
+        } catch (e: RuntimeException) {
+            Log.w(SESSION_LOG_TAG, "Wi-Fi Direct is unavailable", e)
+        }
+    }
+
     override fun onDestroy() {
         lowLatencyWifi(false)
+        wifiDirect?.close()
+        wifiDirect = null
         clearStatsKey()
         previousDisplayMode?.let { mode ->
             window.attributes = window.attributes.apply { preferredDisplayModeId = mode }

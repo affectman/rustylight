@@ -180,6 +180,14 @@ const FIELDS: &[Field<AndroidFront>] = &[
     ),
     Entry::toggle(
         "session",
+        "quiet-wifi-direct",
+        "Останавливать Wi-Fi Direct на время сеанса",
+        |f| f.draft.0.quiet_wifi_direct,
+        |f, value| f.draft.0.quiet_wifi_direct = value,
+    )
+    .when(|f| f.caps.wifi_direct),
+    Entry::toggle(
+        "session",
         "auto-end",
         "Завершать игру при отключении",
         |f| f.draft.0.auto_end_app,
@@ -264,6 +272,12 @@ impl AndroidFront {
 impl Front for AndroidFront {
     fn is_tv(&self) -> bool {
         self.caps.tv
+    }
+
+    /// The launcher's timers run under the player activity and under other apps. Without
+    /// an answer it keeps working as if it were in front.
+    fn in_background(&self) -> bool {
+        self.bridge.in_background().unwrap_or(false)
     }
 
     fn presets(&self, language: Language) -> Vec<String> {

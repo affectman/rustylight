@@ -1,6 +1,6 @@
 //! Binds the launcher state to the Slint window: models, timers, callbacks and input.
 use crate::backend::{self, Host, Notify, Update};
-use crate::launcher::{Command, Launcher, dirty};
+use crate::launcher::{Command, Launcher, Presence, dirty};
 use crate::locale::Language;
 use crate::{
     Adapt, AppWindow, Front, HostRow, Page, SettingItem, SettingKind, SettingSection, TextEntry,
@@ -25,6 +25,49 @@ pub trait Controller {
     /// Commands since the last poll; `focused` tells whether the launcher window is active.
     fn poll(&mut self, focused: bool) -> Vec<Command>;
     fn connected(&self) -> bool;
+}
+
+/// How often the controllers are read. A read costs about a tenth of a millisecond on
+/// Windows, and at the display's pace that was 62 wakeups a second and close to one
+/// percent of a core in a launcher nobody touched. That pace is for buttons, which only
+/// count while a controller is connected and the launcher has the focus. Otherwise the
+/// timer has to notice the focus coming back, or a controller being plugged in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum PadPace {
+    /// A controller is connected and the launcher has the focus.
+    Buttons,
+    /// A controller is connected; another window has the focus.
+    Background,
+    /// No controller: the first state, which the first read corrects.
+    #[default]
+    Unplugged,
+}
+
+impl PadPace {
+    fn interval(self) -> Duration {
+        Duration::from_millis(match self {
+            Self::Buttons => 16,
+            Self::Background => 100,
+            Self::Unplugged => 500,
+        })
+    }
+
+    /// Whether this read may turn buttons into commands. The read that finds the focus
+    /// back also finds the buttons pressed while another window had it, up to an interval
+    /// ago: they were not meant for the launcher.
+    fn takes_buttons(self, focused: bool) -> bool {
+        focused && self != Self::Background
+    }
+
+    /// The state after a read, and the new interval when it changed.
+    fn follow(&mut self, connected: bool, focused: bool) -> Option<Duration> {
+        let next = match (connected, focused) {
+            (true, true) => Self::Buttons,
+            (true, false) => Self::Background,
+            (false, _) => Self::Unplugged,
+        };
+        (std::mem::replace(self, next) != next).then(|| next.interval())
+    }
 }
 
 /// Local network discovery; Android wraps it into a multicast lock.
@@ -510,35 +553,58 @@ pub fn run(config: Config) -> Result<()> {
                 display_known = true;
                 launcher.edit_settings(|front| front.display(size, rate));
             }
-            launcher.tick(Instant::now());
+            let presence = if ui.window().is_minimized() {
+                Presence::Hidden
+            } else if window_focused(ui) {
+                Presence::Front
+            } else {
+                Presence::Behind
+            };
+            launcher.tick(Instant::now(), presence);
         });
     });
-    let pad = Timer::default();
-    pad.start(TimerMode::Repeated, Duration::from_millis(16), || {
-        let Some(shared) = shared() else {
-            return;
-        };
-        let Some(ui) = shared.ui.upgrade() else {
-            return;
-        };
-        let focused = window_focused(&ui);
-        let (commands, connected) = {
-            let mut controller = shared.controller.borrow_mut();
-            let Some(controller) = controller.as_mut() else {
+    // Android and the TV platforms take their controllers as key events: no timer there.
+    let pad = Rc::new(Timer::default());
+    let connected = shared().and_then(|shared| {
+        let controller = shared.controller.borrow();
+        controller.as_ref().map(|controller| controller.connected())
+    });
+    if let Some(connected) = connected {
+        let timer = Rc::downgrade(&pad);
+        let mut pace = PadPace::default();
+        pace.follow(connected, true);
+        pad.start(TimerMode::Repeated, pace.interval(), move || {
+            let Some(shared) = shared() else {
                 return;
             };
-            (controller.poll(focused), controller.connected())
-        };
-        if shared.launcher.borrow().gamepad != connected {
-            with_launcher(|launcher, _| {
-                launcher.gamepad = connected;
-                launcher.touch(dirty::STATUS);
-            });
-        }
-        for command in commands {
-            controller(command);
-        }
-    });
+            let Some(ui) = shared.ui.upgrade() else {
+                return;
+            };
+            let focused = window_focused(&ui);
+            let (commands, connected) = {
+                let mut controller = shared.controller.borrow_mut();
+                let Some(controller) = controller.as_mut() else {
+                    return;
+                };
+                let commands = controller.poll(pace.takes_buttons(focused));
+                (commands, controller.connected())
+            };
+            if let Some(interval) = pace.follow(connected, focused)
+                && let Some(timer) = timer.upgrade()
+            {
+                timer.set_interval(interval);
+            }
+            if shared.launcher.borrow().gamepad != connected {
+                with_launcher(|launcher, _| {
+                    launcher.gamepad = connected;
+                    launcher.touch(dirty::STATUS);
+                });
+            }
+            for command in commands {
+                controller(command);
+            }
+        });
+    }
 
     // The first rendered frame: the window is up and takes keys. The Android TV smoke test
     // waits for this line; keys sent earlier reach a window that is not ready yet.
@@ -646,6 +712,29 @@ mod tests {
         // The page opens on its section tab; the toggle is the next stop.
         press(&ui, Key::DownArrow);
         (ui, launcher, models, changes)
+    }
+
+    #[test]
+    fn controllers_are_read_at_the_display_pace_only_with_a_controller_and_the_focus() {
+        let ms = Duration::from_millis;
+        let mut pace = PadPace::default();
+        assert_eq!(pace.interval(), ms(500));
+        // Nothing changed: the timer keeps its interval.
+        assert_eq!(pace.follow(false, true), None);
+        // Plugged in under the focused launcher: its buttons count from that read on.
+        assert!(pace.takes_buttons(true));
+        assert_eq!(pace.follow(true, true), Some(ms(16)));
+        assert_eq!(pace.follow(true, true), None);
+        // Another window takes the focus, and the buttons with it.
+        assert!(!pace.takes_buttons(false));
+        assert_eq!(pace.follow(true, false), Some(ms(100)));
+        // The read that finds the focus back also finds what was pressed meanwhile.
+        assert!(!pace.takes_buttons(true));
+        assert_eq!(pace.follow(true, true), Some(ms(16)));
+        assert!(pace.takes_buttons(true));
+        // Unplugged, or closed for a stream window: only a new controller matters.
+        assert_eq!(pace.follow(false, true), Some(ms(500)));
+        assert_eq!(pace.follow(false, false), None);
     }
 
     /// There is no Save button to start from: the page opens on its list of sections.

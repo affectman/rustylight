@@ -165,6 +165,16 @@ class LauncherActivity : NativeActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        LauncherBridge.shown = true
+    }
+
+    override fun onStop() {
+        LauncherBridge.shown = false
+        super.onStop()
+    }
+
     // Coming back to the app (icon, TV row, channel) while a stream runs returns to the stream; in
     // picture-in-picture the launcher is what the user asked for.
     override fun onResume() {
@@ -221,6 +231,16 @@ class LauncherActivity : NativeActivity() {
 /** Platform services for the Rust launcher. Called over JNI; every method is static. */
 internal object LauncherBridge {
     private var multicast: WifiManager.MulticastLock? = null
+
+    /** The launcher activity is between onStart and onStop: the user can see it. */
+    @Volatile var shown = false
+
+    /**
+     * The launcher's native loop runs on under the player and under other apps. Its discovery
+     * and status checks wait while a stream runs, in picture-in-picture as well: a scan every
+     * twelve seconds would share the stream's Wi-Fi. They also wait while nobody sees them.
+     */
+    @JvmStatic fun inBackground(): Boolean = PlayerActivity.live || !shown
 
     @JvmStatic fun finishLauncher(activity: Activity) {
         activity.runOnUiThread {
@@ -316,6 +336,8 @@ internal object LauncherBridge {
             .put("audio", JSONArray(listOf(2, 6, 8).filter { it == 2 || supportsAudioChannels(it) }))
             .put("tv", tv)
             .put("shortcuts", tv || supportsPinnedShortcuts(activity))
+            .put("wifiDirect", Build.VERSION.SDK_INT >= 33 &&
+                activity.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT))
             .toString()
     }
 
@@ -381,7 +403,8 @@ internal fun AndroidSettings.toJson(): String = JSONObject()
     .put("switchTvDisplayMode", switchTvDisplayMode)
     .put("directPointer", directPointer).put("autoEndApp", autoEndApp).put("statsOverlay", statsOverlay)
     .put("sessionReports", sessionReports)
-    .put("connectionWarnings", connectionWarnings).put("virtualPad", virtualPad)
+    .put("connectionWarnings", connectionWarnings).put("quietWifiDirect", quietWifiDirect)
+    .put("virtualPad", virtualPad)
     .put("padOpacity", padOpacity.toDouble()).put("padHaptics", padHaptics)
     .put("padDeadzone", padDeadzone.toDouble()).put("swapPadFaceButtons", swapPadFaceButtons)
     .put("usbXboxOverride", usbXboxOverride).put("remoteCursor", remoteCursor)
@@ -408,6 +431,7 @@ internal fun AndroidSettings.merge(json: JSONObject): AndroidSettings = copy(
     statsOverlay = json.optBoolean("statsOverlay", statsOverlay),
     sessionReports = json.optBoolean("sessionReports", sessionReports),
     connectionWarnings = json.optBoolean("connectionWarnings", connectionWarnings),
+    quietWifiDirect = json.optBoolean("quietWifiDirect", quietWifiDirect),
     virtualPad = json.optBoolean("virtualPad", virtualPad),
     padOpacity = json.optDouble("padOpacity", padOpacity.toDouble()).toFloat().coerceIn(0.25f, 0.9f),
     padHaptics = json.optBoolean("padHaptics", padHaptics),

@@ -1,5 +1,7 @@
 use std::{cell::RefCell, ptr, time::Duration};
 
+#[cfg(any(target_os = "android", test))]
+mod backlog;
 mod input;
 #[cfg(target_os = "android")]
 mod launcher;

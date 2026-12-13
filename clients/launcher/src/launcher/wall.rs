@@ -409,13 +409,13 @@ impl Launcher {
             header: HostRow {
                 name: text(self.tr("ДОБАВИТЬ КОМПЬЮТЕР")),
                 state: HostState::Discovered,
-                status: text(if self.polling.scanning {
+                status: text(if self.polling.scan_shown {
                     self.tr("Ищем в локальной сети…")
                 } else {
                     self.tr("Поиск в локальной сети")
                 }),
                 detail: text(self.tr("Через VPN — по адресу")),
-                loading: self.polling.scanning,
+                loading: self.polling.scan_shown,
                 ..HostRow::default()
             },
             tiles: vec![
@@ -520,7 +520,7 @@ impl Launcher {
                     visible: true,
                     running: false,
                     title: text(self.tr("НАЙДЁМ ВАШ КОМПЬЮТЕР")),
-                    status: text(if self.polling.scanning {
+                    status: text(if self.polling.scan_shown {
                         self.tr("Ищем в локальной сети…")
                     } else {
                         self.tr("В локальной сети пока ничего")
