@@ -57,6 +57,13 @@ class SessionReportTest {
         }
     }
 
+    @Test fun theHeaderSaysHowFramesAreHandedToTheScreen() {
+        val paced = profile.copy(pacing = FramePacing.BALANCED, refreshRate = 59.94f)
+        SessionReport.open(folder.root, paced, startedUnixMs = 33, hostId = "host-a").finish(SessionReport.Sample(2.0, 120, 118, 1, 0))
+        val header = SessionReport.pending(folder.root).single().file.readLines().first()
+        assertTrue(header, header.contains("\"hdr\":false,\"pacing\":\"balanced\",\"refresh_hz\":59.94}"))
+    }
+
     @Test fun unfinishedReportIsNotPending() {
         finished(10, "host-a")
         SessionReport.open(folder.root, profile, startedUnixMs = 42, hostId = "host-a").use {
