@@ -94,8 +94,43 @@ internal data class AndroidSettings(
 internal const val RUSTYSHINE_DEFAULT = 0x1f
 internal const val RUSTYSHINE_MICROPHONE = 0x20
 
+/**
+ * What a device gets until its owner chooses. [generation] 2 is an installation that began with
+ * this version or a later one; 1 began earlier, and what it showed by default does not change
+ * under its owner with an update.
+ */
+internal object StreamDefaults {
+    /**
+     * A television shows every frame of the stream only in "Balance": its clock and the
+     * computer's drift apart, and for minutes at a time "Minimal latency" lands two frames in
+     * one refresh, where the screen drops one of them (45–50 shown of 60 on a TCL, measured
+     * 2026-12-13). A phone keeps the lower latency: a touch on its own screen shows it.
+     */
+    fun pacing(tv: Boolean) = if (tv) FramePacing.BALANCED else FramePacing.LOW_LATENCY
+
+    /** A new installation on a television streams at the size of its screen, not at 1080p. */
+    fun resolution(tv: Boolean, generation: Int) =
+        if (tv && generation >= 2) AndroidResolution.NATIVE_SAFE else AndroidResolution.P1080
+
+    /** Generation 2 for an installation never updated, 1 for one that has a past. */
+    fun generation(firstInstallTime: Long, lastUpdateTime: Long) = if (firstInstallTime == lastUpdateTime) 2 else 1
+}
+
 internal class AndroidSettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("stream_preferences", Context.MODE_PRIVATE)
+    private val tv = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+    /** Decided at the first read and kept, so that an update does not move the defaults. */
+    private val generation: Int = prefs.getInt("defaults", 0).takeIf { it > 0 } ?: run {
+        val decided = try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            // Stored settings mean an owner who has chosen: whatever they did not touch stays.
+            if (prefs.all.isEmpty()) StreamDefaults.generation(info.firstInstallTime, info.lastUpdateTime) else 1
+        } catch (error: Exception) {
+            1
+        }
+        prefs.edit().putInt("defaults", decided).apply()
+        decided
+    }
 
     private inline fun <reified T : Enum<T>> enum(key: String, default: T): T =
         enumValues<T>().firstOrNull { it.name == prefs.getString(key, null) } ?: default
@@ -104,7 +139,7 @@ internal class AndroidSettingsStore(context: Context) {
         prefs.getFloat(key, default).takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: default
 
     fun read() = AndroidSettings(
-        resolution = enum("resolution", AndroidResolution.P1080),
+        resolution = enum("resolution", StreamDefaults.resolution(tv, generation)),
         fps = prefs.getInt("fps", 60),
         bitrateMbps = prefs.getInt("bitrate", 0),
         codec = enum("codec", AndroidCodec.AUTO),
@@ -116,7 +151,7 @@ internal class AndroidSettingsStore(context: Context) {
         stretch = prefs.getBoolean("stretch", false),
         matchDisplayRefresh = prefs.getBoolean("matchDisplayRefresh", true),
         switchTvDisplayMode = prefs.getBoolean("switchTvDisplayMode", prefs.getBoolean("matchDisplayRefresh", true)),
-        pacing = enum("pacing", FramePacing.LOW_LATENCY),
+        pacing = enum("pacing", StreamDefaults.pacing(tv)),
         directPointer = prefs.getBoolean("directPointer", false),
         autoEndApp = prefs.getBoolean("autoEndApp", false),
         statsOverlay = prefs.getBoolean("statsOverlay", false),

@@ -93,6 +93,7 @@ fn run(args: &[String]) -> anyhow::Result<()> {
     // The decoder probe runs while the profile lock, settings and controllers are set up.
     media::video::prefetch_caps();
     let _profile_guard = config::store::launcher_lock()?;
+    let first_start = config::settings::Settings::is_first_start();
     let settings = config::settings::Settings::load().unwrap_or_default();
     rustylight_launcher::locale::set_current(settings.prefs.language);
     let controller = match launcher::navigation::LauncherNavigation::open() {
@@ -104,7 +105,7 @@ fn run(args: &[String]) -> anyhow::Result<()> {
     };
     let caps = media::video::caps();
     let hardware_hevc = caps.hevc();
-    let front = launcher::front::DesktopFront::new(&settings, caps);
+    let front = launcher::front::DesktopFront::new(&settings, caps).starting_fresh(first_start);
     rustylight_launcher::run(rustylight_launcher::Config {
         host: Box::new(launcher::host::DesktopHost { hardware_hevc }),
         front: Box::new(front),

@@ -421,6 +421,11 @@ impl Settings {
         Ok(settings)
     }
 
+    /// Whether no settings were ever stored: there is no `desktop.json` yet.
+    pub fn is_first_start() -> bool {
+        store::directory().is_ok_and(|directory| !directory.join(FILE).exists())
+    }
+
     /// The settings of a first start: the defaults in the language of the system. A file without
     /// a language, written before it was chosen this way, keeps Russian.
     fn first_start() -> Self {

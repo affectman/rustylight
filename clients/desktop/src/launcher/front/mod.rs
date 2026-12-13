@@ -58,6 +58,9 @@ pub struct DesktopFront {
     release_feed: Option<url::Url>,
     release: ReleaseStatus,
     reports: ReportsStatus,
+    /// No settings were stored yet: the stream profile is fitted to this computer's screen
+    /// when the launcher learns it.
+    first_start: bool,
 }
 
 impl DesktopFront {
@@ -83,7 +86,14 @@ impl DesktopFront {
             release_feed,
             release,
             reports: ReportsStatus::Idle,
+            first_start: false,
         }
+    }
+
+    /// A launcher that found no stored settings fits the stream profile to the screen.
+    pub fn starting_fresh(mut self, first_start: bool) -> Self {
+        self.first_start = first_start;
+        self
     }
 
     fn tr<'a>(&self, source: &'a str) -> &'a str {
@@ -220,6 +230,12 @@ impl Front for DesktopFront {
     fn display(&mut self, size: (u32, u32), rate: Option<u32>) {
         self.native_size = Some(size);
         self.native_rate = rate;
+        // The launcher tells the screen once its stored state is loaded, so this is the
+        // profile nobody has chosen yet.
+        if std::mem::take(&mut self.first_start) && self.draft.profile == Profile::default() {
+            self.draft.profile = presets::first_start_profile(size, rate, self.caps.hevc());
+            self.draft.playback.auto_bitrate = true;
+        }
     }
 
     fn any(&mut self) -> &mut dyn Any {
