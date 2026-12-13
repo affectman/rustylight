@@ -31,6 +31,9 @@ param(
     [Parameter(ParameterSetName = 'Device')] [ValidateRange(20, 3600)] [int]$Seconds = 100,
     # The start of the stream that is left out: the first keyframe and the bitrate settling.
     [ValidateRange(0, 600)] [int]$Settle = 20,
+    # Where to keep the player's lines of this stream: the device's own log loses them within
+    # minutes. The file is read back with -Log.
+    [Parameter(ParameterSetName = 'Device')] [string]$Save,
     # A saved logcat of a stream instead of running one: what the tests of this script read.
     [Parameter(Mandatory, ParameterSetName = 'Log')] [string]$Log
 )
@@ -94,6 +97,9 @@ if ($Log) {
         if (Test-LogLine 'Session ended') { Write-Host 'The stream ended by itself.'; break }
     }
     if (-not (Test-LogLine 'Session ended')) {
+        # What the player logs from here on is this script ending the stream, not the stream:
+        # the player's menu over the picture cost a balanced pacing 13 frames in three seconds.
+        $measured = @($lines)
         # The player's menu: Continue, Keyboard, Disconnect.
         $null = Invoke-Device shell input keyevent KEYCODE_MENU
         Start-Sleep -Milliseconds 1200
@@ -104,7 +110,9 @@ if ($Log) {
         if (-not (Wait-LogLine 'Session ended' 20)) {
             Write-Warning "The stream on $name did not end from the player's menu: end it on the device."
         }
+        $lines = $measured
     }
+    if ($Save) { $lines | Set-Content -LiteralPath $Save }
 }
 
 # The counters are means since the stream began and counts since then: a span is the
