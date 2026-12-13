@@ -268,13 +268,14 @@ class PlayerActivity : ComponentActivity() {
      * leaves the channel of its network for a tenth of a second about once a second to listen.
      * The stream stands for that long, and the frames of the pause arrive together. The
      * listening is stopped when the stream starts. It is the system's, not this app's: the
-     * device starts it again by itself, a television when it next wakes.
+     * device starts it again by itself, a television when it next wakes. That may happen with
+     * the player still open, so every start of the stream asks again.
      */
     private fun quietWifiDirect() {
-        if (Build.VERSION.SDK_INT < 33 || wifiDirect != null) return
+        if (Build.VERSION.SDK_INT < 33) return
         try {
             val manager = applicationContext.getSystemService(WifiP2pManager::class.java) ?: return
-            val channel = manager.initialize(applicationContext, mainLooper, null) ?: return
+            val channel = wifiDirect ?: manager.initialize(applicationContext, mainLooper, null) ?: return
             wifiDirect = channel
             // A device without Wi-Fi Direct in use answers nothing: this line says it was asked.
             Log.i(SESSION_LOG_TAG, "Wi-Fi Direct listening: the system is asked to stop it for the stream")
