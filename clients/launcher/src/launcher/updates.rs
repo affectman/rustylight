@@ -57,6 +57,7 @@ impl Launcher {
                 self.hosts.last = last;
                 self.prefs = prefs;
                 self.polling.last_check = None;
+                self.waking = None;
                 let cancelled = std::mem::take(&mut self.pairing_cancelled);
                 self.outcome(result, cancelled);
                 self.normalize_focus();

@@ -93,6 +93,8 @@ pub struct Launcher {
     unavailable: bool,
     /// The user left the PIN page: the pairing's "cancelled" error is not an error to show.
     pairing_cancelled: bool,
+    /// Set to stop waiting for a computer that is being woken.
+    waking: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     dirty: u16,
 }
 
@@ -146,6 +148,7 @@ impl Launcher {
             sheet_epoch: 0,
             unavailable: false,
             pairing_cancelled: false,
+            waking: None,
             dirty: dirty::ALL,
         }
     }
@@ -190,7 +193,7 @@ impl Launcher {
             Action::TakeOver(..) => "Переносим сеанс на это устройство…",
             Action::End(..) => "Завершаем сеанс на хосте…",
             Action::Switch(..) => "Переключаем приложение на хосте…",
-            Action::Wake(_) => "Отправляем Wake-on-LAN…",
+            Action::Wake(..) => "Будим компьютер…",
             Action::Rename(..)
             | Action::SetHidden(..)
             | Action::SetAutostart(..)
@@ -292,8 +295,21 @@ impl Launcher {
         }
     }
 
+    /// Wake a computer and open it once it answers. Back stops waiting.
+    fn wake(&mut self, address: String) {
+        let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.waking = Some(cancelled.clone());
+        self.send(Action::Wake(address, cancelled));
+    }
+
     /// Returns false when there is nothing to go back to, so the platform may leave the app.
     pub fn back(&mut self) -> bool {
+        // Back while a computer is being woken stops waiting for it.
+        if let Some(waking) = self.waking.take() {
+            waking.store(true, std::sync::atomic::Ordering::Release);
+            self.pairing_cancelled = true;
+            return true;
+        }
         if self.sheet.take().is_some() {
             self.wants_focus = true;
             self.touch(dirty::SHEET);
@@ -357,7 +373,7 @@ impl Launcher {
             TileAction::Pair(address) | TileAction::Connect(address) => {
                 self.send(Action::Open(address))
             }
-            TileAction::Wake(address) => self.send(Action::Wake(address)),
+            TileAction::Wake(address) => self.wake(address),
             TileAction::Retry(address) => {
                 if let Some(catalog) = self.hosts.catalogs.get_mut(&address) {
                     catalog.fetched = None;
