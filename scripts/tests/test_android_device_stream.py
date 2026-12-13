@@ -48,7 +48,8 @@ class AndroidDeviceStreamTests(unittest.TestCase):
         self.assertIn("80 s counted, after its first 20 s", output)
         self.assertEqual(row(output, "received, frames/s"), "59.7", output)
         self.assertEqual(row(output, "decoded, frames/s"), "54.9", output)
-        self.assertEqual(row(output, "shown, frames/s"), "52.0", output)
+        # The mean, and the worst and the best of the spans between the player's lines.
+        self.assertEqual(row(output, "shown, frames/s"), "52.0 (51.8 to 52.2 over spans of 40 s)", output)
         self.assertEqual(row(output, "frames dropped"), "65 (0.81/s)", output)
         # This player does not count what the pauses cost.
         self.assertNotIn("keyframes asked for", output)

@@ -9,7 +9,10 @@ the first computer, or "Continue" when a session waits), lets the stream run and
 the player's menu. The player logs its counters every five seconds. This script prints what
 they grew by between the stream settling and its end: frames received, decoded and shown a
 second, frames dropped, and what pauses of the network cost (frames that waited for the
-decoder, keyframes asked for, frames discarded while one was on its way).
+decoder, keyframes asked for, frames discarded while one was on its way). The frames shown
+come with the worst and the best five seconds: a screen whose clock drifts past the
+computer's shows every frame for minutes and then loses ten a second for minutes, so a
+stream is better run for the six minutes such a round takes (-Seconds 380).
 
 The device has to be on, paired with a computer and listed by "adb devices". Nothing is
 installed or changed on it. A computer that streams an exclusive virtual display turns its own
@@ -122,14 +125,32 @@ if (-not $from -or -not $to -or $to.elapsed_s - $from.elapsed_s -lt 5) {
     exit 1
 }
 $span = $to.elapsed_s - $from.elapsed_s
-function Get-Rate([string]$mean) { ($to.$mean * $to.elapsed_s - $from.$mean * $from.elapsed_s) / $span }
+function Get-Rate([string]$mean, $first = $from, $last = $to) {
+    ($last.$mean * $last.elapsed_s - $first.$mean * $first.elapsed_s) / ($last.elapsed_s - $first.elapsed_s)
+}
 function Format-Number($value, [string]$format = '0.0') { ([double]$value).ToString($format, $invariant) }
+
+# The clocks of the computer and of the screen drift past each other in minutes, and the screen
+# shows every frame for a part of that time and loses ten a second for the rest: the mean of a
+# stream says little without the best and the worst of its parts.
+$shown = Format-Number (Get-Rate 'video_rendered_callback_fps')
+$counted = @($samples | Where-Object { $_.elapsed_s -ge $from.elapsed_s })
+$parts = @(for ($index = 1; $index -lt $counted.Count; $index++) {
+    if ($counted[$index].elapsed_s - $counted[$index - 1].elapsed_s -ge 1) {
+        Get-Rate 'video_rendered_callback_fps' $counted[$index - 1] $counted[$index]
+    }
+})
+if ($parts.Count -ge 2) {
+    $range = $parts | Measure-Object -Minimum -Maximum
+    $shown += ' ({0} to {1} over spans of {2} s)' -f (Format-Number $range.Minimum), (Format-Number $range.Maximum),
+        (Format-Number ($span / $parts.Count) '0')
+}
 
 Write-Host ("Stream on {0}: {1} s counted, after its first {2} s" -f $name, (Format-Number $span '0'), (Format-Number $from.elapsed_s '0'))
 $rows = [ordered]@{
     'received, frames/s' = Format-Number (Get-Rate 'video_received_fps')
     'decoded, frames/s' = Format-Number (Get-Rate 'video_submitted_fps')
-    'shown, frames/s' = Format-Number (Get-Rate 'video_rendered_callback_fps')
+    'shown, frames/s' = $shown
     'frames dropped' = '{0} ({1}/s)' -f ($to.decoder_drops - $from.decoder_drops), (Format-Number (($to.decoder_drops - $from.decoder_drops) / $span) '0.00')
 }
 # A player that counts what pauses of the network cost says so in the same line.
