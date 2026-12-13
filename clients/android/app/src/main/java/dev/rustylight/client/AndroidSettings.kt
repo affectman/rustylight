@@ -42,7 +42,7 @@ internal data class AndroidSettings(
     val sessionReports: Boolean = false,
     val connectionWarnings: Boolean = true,
     /** Stop Wi-Fi Direct listening while a stream runs: see `PlayerActivity.quietWifiDirect`. */
-    val quietWifiDirect: Boolean = false,
+    val quietWifiDirect: Boolean = true,
     val virtualPad: Boolean = false,
     val padOpacity: Float = 0.55f,
     val padLayout: PadLayout = PadLayout(),
@@ -122,7 +122,7 @@ internal class AndroidSettingsStore(context: Context) {
         statsOverlay = prefs.getBoolean("statsOverlay", false),
         sessionReports = prefs.getBoolean("sessionReports", false),
         connectionWarnings = prefs.getBoolean("connectionWarnings", true),
-        quietWifiDirect = prefs.getBoolean("quietWifiDirect", false),
+        quietWifiDirect = prefs.getBoolean("quietWifiDirect", true),
         virtualPad = prefs.getBoolean("virtualPad", false),
         padOpacity = fraction("padOpacity", 0.55f).coerceIn(0.25f, 0.9f),
         padLayout = PadLayout(

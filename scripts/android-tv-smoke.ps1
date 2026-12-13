@@ -13,9 +13,9 @@ param(
     [ValidatePattern('^\d+/\d+$')][string]$Stall,
     # How many steps the frame pacing moves from the default: 0 lowest latency, 1 balanced, 3 smooth.
     [ValidateRange(0, 3)][int]$PacingSteps = 1,
-    # Turns on "Stop Wi-Fi Direct during a session" and expects the player to say what the system
-    # answered when the stream started.
-    [switch]$QuietWifiDirect,
+    # Turns off "Stop Wi-Fi Direct during a session" and expects the player to leave Wi-Fi Direct
+    # alone. Without it the setting is on, as installed, and the player has to ask the system.
+    [switch]$KeepWifiDirect,
     [switch]$SkipStream,
     [switch]$ExpectNativeMedia,
     [switch]$KeepEmulator
@@ -339,7 +339,7 @@ try {
     Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
     Wait-Log 'Launcher setting edited: stretch'
     $null = Save-Screenshot '02-settings'
-    if ($QuietWifiDirect) {
+    if ($KeepWifiDirect) {
         # Back to the list of sections, down to "During a session" (after Display, Sound and
         # Input), into its controls and down to the switch.
         Press-Keys KEYCODE_DPAD_LEFT
@@ -403,9 +403,17 @@ try {
         }
         Wait-LogMatch 'video_rendered_callback_fps=([1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)'
         $null = Save-Screenshot '06-stream'
-        if ($QuietWifiDirect) {
-            # The emulator has no Wi-Fi Direct in use and answers nothing; a device says whether
-            # the listening stopped.
+        # Wi-Fi Direct listening is stopped for a stream unless the setting is off. The emulator
+        # has no Wi-Fi Direct in use and answers nothing; a device says whether the listening
+        # stopped. The player asks on Android 13 and later, where the device has Wi-Fi Direct.
+        $wifiDirect = [int]((Invoke-Device shell getprop ro.build.version.sdk) -join '').Trim() -ge 33 -and
+            [bool]((Invoke-Device shell pm list features) -match 'android\.hardware\.wifi\.direct')
+        if ($KeepWifiDirect) {
+            Start-Sleep -Seconds 2
+            if (Get-LogLines | Where-Object { $_ -match 'Wi-Fi Direct listening' }) {
+                throw 'The player asked the system to stop Wi-Fi Direct with the setting off.'
+            }
+        } elseif ($wifiDirect) {
             Wait-LogMatch 'Wi-Fi Direct listening: the system is asked to stop it'
             Start-Sleep -Seconds 2
             @(Get-LogLines | Where-Object { $_ -match 'Wi-Fi Direct' }) -replace '^.*Rustylight\s*:\s*', '' |
