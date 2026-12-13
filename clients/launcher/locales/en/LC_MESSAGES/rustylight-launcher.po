@@ -1264,6 +1264,21 @@ msgstr "The stream window crashed."
 msgid "Вышел Rustylight {}. Скачать — «Настройки → О программе»."
 msgstr "Rustylight {} is out. Download it under Settings → About."
 
+msgid "Обновить приложение"
+msgstr "Update the app"
+
+msgid "Вышел Rustylight {}. Обновить — «Настройки → Обновить приложение»."
+msgstr "Rustylight {} is out. Update it with Settings → Update the app."
+
+msgid "Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."
+msgstr "Allow Rustylight to install apps, then press Update the app again."
+
+msgid "Проверяем обновление…"
+msgstr "Checking for an update…"
+
+msgid "Не удалось обновить приложение: {}"
+msgstr "Could not update the app: {}"
+
 msgid "Проверять обновления раз в день"
 msgstr "Check for updates once a day"
 

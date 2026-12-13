@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import androidx.core.content.edit
 import java.util.Base64
 
 /**
@@ -105,7 +106,7 @@ internal object ExitReasons {
             // was installed is not news.
             val checked = preferences.getLong(CHECKED, nowUnixMs)
             val exits = since(context, checked)
-            preferences.edit().putLong(CHECKED, nowUnixMs).apply()
+            preferences.edit { putLong(CHECKED, nowUnixMs) }
             SessionReport.adoptUnfinished(context.filesDir, exits.map(Exit::line), nowUnixMs - SETTLED_MS)
             exits.any(Exit::failure)
         } catch (error: Exception) {

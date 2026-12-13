@@ -2,6 +2,8 @@
     <permission android:name="${applicationId}.permission.USB_RESULT" android:protectionLevel="signature"/>
     <uses-permission android:name="${applicationId}.permission.USB_RESULT"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Updates of the app itself, each confirmed by the owner in the system dialog. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <!-- Wi-Fi Direct listening stopped while a stream runs, unless the setting is turned off. -->

@@ -164,6 +164,7 @@ class LauncherActivity : NativeActivity() {
                 }
             }
         }, "Rustylight exit reasons").start()
+        AppUpdate.checkDaily(this)
         if (Build.VERSION.SDK_INT >= 37 &&
             checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_LOCAL_NETWORK), 1)
@@ -322,6 +323,10 @@ internal object LauncherBridge {
 
     @JvmStatic fun sendSessionReports(activity: Activity) {
         activity.runOnUiThread { (activity as LauncherActivity).sendSessionReports() }
+    }
+
+    @JvmStatic fun updateApp(activity: Activity) {
+        activity.runOnUiThread { AppUpdate.update(activity) }
     }
 
     @JvmStatic fun writeSettings(context: Context, json: String) {
