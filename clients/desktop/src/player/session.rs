@@ -407,6 +407,11 @@ impl<'a> Session<'a> {
         let (frames, bytes) = self.shell.decoder.take_received();
         self.counters.received += frames;
         self.counters.video_bytes += bytes;
+        if frames > 0
+            && let Some((to_stream, to_frame)) = self.counters.startup(Instant::now())
+        {
+            self.report.startup(to_stream, to_frame);
+        }
     }
 
     pub(super) fn limit_reached(&self) -> bool {
