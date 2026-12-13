@@ -1,32 +1,77 @@
+//! Whether a newer Rustylight was released. Once a day, when the launcher starts, it asks
+//! GitHub for the latest release of Rustylight: the same request a browser makes for the
+//! releases page, without data of this computer. A newer version is named on the home
+//! page; "Open the release" in About downloads the installer of this system. Nothing
+//! installs by itself. `RUSTYLIGHT_UPDATE_FEED` (at build or run time) points elsewhere.
 use anyhow::{Context, Result, ensure};
 use semver::Version;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     io::Read,
     path::PathBuf,
     process::{Command, Stdio},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use url::Url;
 
-const MAX_BODY: usize = 64 * 1024;
+/// GitHub's record of the latest release, with its notes: tens of kilobytes.
+const MAX_BODY: usize = 1024 * 1024;
 const FETCH_OUTPUT_LIMIT: usize = MAX_BODY + 5;
+const LATEST: &str = "https://api.github.com/repos/affectman/rustylight/releases/latest";
+/// How often the launcher asks by itself.
+pub const EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
 pub struct Release {
     pub version: Version,
+    /// What "Open the release" opens: the installer of this system, else the release page.
     pub url: Url,
 }
 
+/// A feed of our own: the version and where to get it.
 #[derive(Deserialize)]
 struct FeedRelease {
     version: String,
     url: String,
 }
 
+/// GitHub's record of a release.
+#[derive(Deserialize)]
+struct GithubRelease {
+    tag_name: String,
+    html_url: String,
+    #[serde(default)]
+    prerelease: bool,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    assets: Vec<GithubAsset>,
+}
+
+#[derive(Deserialize)]
+struct GithubAsset {
+    name: String,
+    browser_download_url: String,
+}
+
+/// The file of a release this system installs from.
+fn installer() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "Rustylight-macos-arm64.dmg"
+    } else {
+        "Rustylight-windows-x64.msi"
+    }
+}
+
 pub fn configured_feed() -> Result<Option<Url>> {
     let feed = std::env::var("RUSTYLIGHT_UPDATE_FEED")
         .ok()
-        .or_else(|| option_env!("RUSTYLIGHT_UPDATE_FEED").map(str::to_owned));
-    feed.as_deref().map(parse_public_url).transpose()
+        .or_else(|| option_env!("RUSTYLIGHT_UPDATE_FEED").map(str::to_owned))
+        .unwrap_or_else(|| LATEST.to_owned());
+    // An empty feed turns the check off.
+    if feed.is_empty() {
+        return Ok(None);
+    }
+    parse_public_url(&feed).map(Some)
 }
 
 pub fn check(feed: &Url) -> Result<Option<Release>> {
@@ -43,9 +88,29 @@ fn check_with(
 
 fn parse_release(body: &[u8], current: &Version) -> Result<Option<Release>> {
     ensure!(body.len() <= MAX_BODY, "The update response is too large.");
-    let data: FeedRelease = serde_json::from_slice(body).context("Invalid update response.")?;
-    let version = Version::parse(&data.version).context("Invalid version in update response.")?;
-    let url = parse_public_url(&data.url)?;
+    let (version, url) = match serde_json::from_slice::<GithubRelease>(body) {
+        Ok(release) => {
+            if release.prerelease || release.draft {
+                return Ok(None);
+            }
+            let download = release
+                .assets
+                .iter()
+                .find(|asset| asset.name == installer())
+                .map(|asset| asset.browser_download_url.clone());
+            (
+                release.tag_name.trim_start_matches('v').to_owned(),
+                download.unwrap_or(release.html_url),
+            )
+        }
+        Err(_) => {
+            let feed: FeedRelease =
+                serde_json::from_slice(body).context("Invalid update response.")?;
+            (feed.version, feed.url)
+        }
+    };
+    let version = Version::parse(&version).context("Invalid version in update response.")?;
+    let url = parse_public_url(&url)?;
     Ok(version
         .cmp_precedence(current)
         .is_gt()
@@ -87,9 +152,13 @@ fn fetch(url: &Url) -> Result<Vec<u8>> {
             "--connect-timeout",
             "4",
             "--max-time",
-            "8",
+            "12",
             "--max-filesize",
-            "65536",
+            &MAX_BODY.to_string(),
+            "--header",
+            "Accept: application/vnd.github+json",
+            "--user-agent",
+            "Rustylight",
             "--write-out",
             "\\n%{response_code}",
             "--url",
@@ -165,6 +234,52 @@ pub fn open_release(release: &Release) -> Result<()> {
     Ok(())
 }
 
+/// When the launcher last asked by itself, and whether the user turned that off. Kept
+/// next to the settings in `updates.json`.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Daily {
+    pub checked_unix: u64,
+    pub off: bool,
+}
+
+impl Daily {
+    fn path() -> Result<PathBuf> {
+        Ok(crate::config::store::directory()?.join("updates.json"))
+    }
+
+    pub fn load() -> Self {
+        Self::path()
+            .ok()
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self) -> Result<()> {
+        let path = Self::path()?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(path, serde_json::to_vec(self)?)?;
+        Ok(())
+    }
+
+    /// Whether the launcher asks now: on, and a day since the last time.
+    pub fn due(&self, now: SystemTime) -> bool {
+        let now = now
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+        !self.off && now.saturating_sub(self.checked_unix) >= EVERY.as_secs()
+    }
+
+    pub fn checked(&mut self, now: SystemTime) {
+        self.checked_unix = now
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,6 +304,51 @@ mod tests {
             .unwrap()
             .is_none()
         );
+    }
+
+    #[test]
+    fn a_github_release_offers_the_installer_of_this_system() {
+        let record = |tag: &str, prerelease: bool| {
+            serde_json::json!({
+                "tag_name": tag,
+                "html_url": format!("https://github.com/affectman/rustylight/releases/tag/{tag}"),
+                "prerelease": prerelease,
+                "body": "notes",
+                "assets": [
+                    {"name": "Rustylight-windows-x64.msi", "browser_download_url": "https://github.com/a/Rustylight-windows-x64.msi"},
+                    {"name": "Rustylight-macos-arm64.dmg", "browser_download_url": "https://github.com/a/Rustylight-macos-arm64.dmg"},
+                ]
+            })
+            .to_string()
+        };
+        let current = Version::parse("1.8.0").unwrap();
+        let found = parse_release(record("v1.9.0", false).as_bytes(), &current)
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.version.to_string(), "1.9.0");
+        assert!(found.url.as_str().ends_with(installer()));
+        assert!(
+            parse_release(record("v1.8.0", false).as_bytes(), &current)
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            parse_release(record("v2.0.0", true).as_bytes(), &current)
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn the_launcher_asks_once_a_day_unless_turned_off() {
+        let now = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        let mut daily = Daily::default();
+        assert!(daily.due(now));
+        daily.checked(now);
+        assert!(!daily.due(now + Duration::from_secs(3600)));
+        assert!(daily.due(now + EVERY));
+        daily.off = true;
+        assert!(!daily.due(now + EVERY * 2));
     }
 
     #[test]

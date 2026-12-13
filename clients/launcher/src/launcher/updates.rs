@@ -26,6 +26,14 @@ impl Launcher {
                 self.prefs = prefs;
                 self.hosts.saved = saved;
                 self.hosts.last = last;
+                if !std::mem::replace(&mut self.started, true) {
+                    let cx = crate::Context {
+                        language: self.language(),
+                        hosts: &[],
+                        sender: &self.sender,
+                    };
+                    self.front.started(&cx);
+                }
                 if let Some(notice) = notice {
                     self.notice = format!("{} {}", self.tr(notice.message), notice.detail)
                         .trim()
@@ -144,6 +152,13 @@ impl Launcher {
             Update::Front(work) => {
                 work(self.front.as_mut());
                 self.touch(dirty::SETTINGS | dirty::STATUS);
+            }
+            Update::Notice(message) => {
+                // What the user is reading stays: an error, or the progress of a request.
+                if self.notice.is_empty() && self.busy.is_none() {
+                    self.notice = self.language().message(&message);
+                    self.touch(dirty::STATUS);
+                }
             }
         }
     }

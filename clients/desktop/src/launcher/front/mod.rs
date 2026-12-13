@@ -121,6 +121,43 @@ impl Front for DesktopFront {
         self.settings_sections()
     }
 
+    /// The daily look for a newer release, when it is due: a newer one is named on the
+    /// home page and in About.
+    fn started(&mut self, cx: &Context) {
+        let Some(feed) = self.release_feed.clone() else {
+            return;
+        };
+        let mut daily = updates::Daily::load();
+        let now = std::time::SystemTime::now();
+        if !daily.due(now) {
+            return;
+        }
+        daily.checked(now);
+        if let Err(error) = daily.save() {
+            log::warn!("The time of the update check was not saved: {error:#}");
+        }
+        self.release = ReleaseStatus::Checking;
+        let sender = cx.sender.clone();
+        thread::spawn(move || {
+            let result = updates::check(&feed);
+            let version = result
+                .as_ref()
+                .ok()
+                .and_then(Option::as_ref)
+                .map(|release| release.version.to_string());
+            sender.send(Update::Front(Box::new(move |front| {
+                if let Some(front) = front.any().downcast_mut::<DesktopFront>() {
+                    front.release = ReleaseStatus::Checked(result);
+                }
+            })));
+            if let Some(version) = version {
+                sender.send(Update::Notice(format!(
+                    "Вышел Rustylight {version}. Скачать — «Настройки → О программе»."
+                )));
+            }
+        });
+    }
+
     fn pick_preset(&mut self, index: i32) {
         self.pick_stream_preset(index);
     }
@@ -133,6 +170,14 @@ impl Front for DesktopFront {
     }
 
     fn set_flag(&mut self, key: &str, value: bool) {
+        if key == "daily-update-check" {
+            let mut daily = updates::Daily::load();
+            daily.off = !value;
+            if let Err(error) = daily.save() {
+                log::warn!("The update check setting was not saved: {error:#}");
+            }
+            return;
+        }
         if !self.set_stream_flag(key, value)
             && !self.draft.playback.rustyshine.set_flag(key, value)
             && !settings::set_flag(FIELDS, self, key, value)

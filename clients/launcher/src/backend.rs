@@ -151,6 +151,8 @@ pub enum Update {
     Cover(String, String, i32, Instant, Cover),
     /// Work for the platform front, e.g. the result of an update check.
     Front(FrontWork),
+    /// A line for the status of the home page, a message of the catalog: a newer release.
+    Notice(String),
 }
 
 #[derive(Clone)]

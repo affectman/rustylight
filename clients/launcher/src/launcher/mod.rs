@@ -95,6 +95,8 @@ pub struct Launcher {
     pairing_cancelled: bool,
     /// Set to stop waiting for a computer that is being woken.
     waking: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// The front was told that the stored state is loaded (`Front::started`).
+    started: bool,
     dirty: u16,
 }
 
@@ -149,6 +151,7 @@ impl Launcher {
             unavailable: false,
             pairing_cancelled: false,
             waking: None,
+            started: false,
             dirty: dirty::ALL,
         }
     }

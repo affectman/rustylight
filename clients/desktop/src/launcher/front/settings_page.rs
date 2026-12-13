@@ -388,6 +388,14 @@ impl DesktopFront {
                 enabled: !matches!(self.release, ReleaseStatus::Checking),
                 ..self.item(SettingKind::Button, "check-updates", "Проверить обновления")
             });
+            about.push(SettingItem {
+                checked: !super::updates::Daily::load().off,
+                ..self.item(
+                    SettingKind::Toggle,
+                    "daily-update-check",
+                    "Проверять обновления раз в день",
+                )
+            });
         }
         if matches!(self.release, ReleaseStatus::Checked(Ok(Some(_)))) {
             about.push(SettingItem {

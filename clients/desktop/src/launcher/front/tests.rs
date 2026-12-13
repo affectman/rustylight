@@ -238,6 +238,10 @@ fn every_control_of_the_settings_pages_changes_the_draft() {
         for item in section.items.iter() {
             // A control the pages draw and no setter applies would leave the draft as it was.
             let mut front = front();
+            // Kept in updates.json, not in the draft: flipping it here would change this PC.
+            if item.key.as_str() == "daily-update-check" {
+                continue;
+            }
             match item.kind {
                 SettingKind::Toggle => front.set_flag(&item.key, !item.checked),
                 SettingKind::Choice | SettingKind::Picker => {

@@ -161,6 +161,9 @@ pub trait Front {
     }
     fn stream(&self, cx: &Context) -> StreamView;
     fn sections(&self, cx: &Context) -> Vec<SettingSection>;
+    /// Once, when the stored state is loaded: background work such as the daily look for a
+    /// newer release may start here.
+    fn started(&mut self, _cx: &Context) {}
     fn pick_preset(&mut self, index: i32);
     fn set_choice(&mut self, key: &str, index: i32);
     fn set_flag(&mut self, key: &str, value: bool);

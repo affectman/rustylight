@@ -1261,6 +1261,12 @@ msgstr "Invalid launch parameters"
 msgid "Окно трансляции аварийно завершилось."
 msgstr "The stream window crashed."
 
+msgid "Вышел Rustylight {}. Скачать — «Настройки → О программе»."
+msgstr "Rustylight {} is out. Download it under Settings → About."
+
+msgid "Проверять обновления раз в день"
+msgstr "Check for updates once a day"
+
 msgid "Будим компьютер…"
 msgstr "Waking the computer…"
 
