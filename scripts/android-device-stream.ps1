@@ -53,13 +53,24 @@ if ($Log) {
     $name = "$((Invoke-Device shell getprop ro.product.manufacturer) -join '') $((Invoke-Device shell getprop ro.product.model) -join '') ($Serial)"
     # The device's own clock marks where this stream's log lines begin.
     $since = (Invoke-Device shell date "+%m-%d_%H:%M:%S").Trim().Replace('_', ' ') + '.000'
-    function Get-LogLines {
-        & $adb -s $Serial logcat -d -T $since -s 'RustylightNative:I' 'Rustylight:I' 'RustylightStats:I' 2>$null
+    # A television logs megabytes a minute and its log gives up the oldest lines of the
+    # busiest app first: the start of a stream is gone from it before the stream ends. The
+    # lines are kept here as they are read.
+    $lines = [Collections.Generic.List[string]]::new()
+    $known = [Collections.Generic.HashSet[string]]::new()
+    function Read-LogLines {
+        foreach ($line in (& $adb -s $Serial logcat -d -T $since -s 'RustylightNative:I' 'Rustylight:I' 'RustylightStats:I' 2>$null)) {
+            if ($line -and $known.Add($line)) { $lines.Add($line) }
+        }
+    }
+    function Test-LogLine([string]$Text) {
+        Read-LogLines
+        [bool]($lines | Select-String -SimpleMatch $Text | Select-Object -First 1)
     }
     function Wait-LogLine([string]$Text, [int]$Within) {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         while ($watch.Elapsed.TotalSeconds -lt $Within) {
-            if (Get-LogLines | Select-String -SimpleMatch $Text) { return $true }
+            if (Test-LogLine $Text) { return $true }
             Start-Sleep -Seconds 1
         }
         $false
@@ -70,17 +81,16 @@ if ($Log) {
     $null = Invoke-Device shell input keyevent KEYCODE_DPAD_CENTER
     if (-not (Wait-LogLine 'Stream connected' 40)) {
         Write-Host "The stream did not start on $name within 40 s. The player's last lines:"
-        Get-LogLines | Select-Object -Last 12 | ForEach-Object { Write-Host "  $_" }
+        $lines | Select-Object -Last 12 | ForEach-Object { Write-Host "  $_" }
         exit 1
     }
     Write-Host "The stream runs on $name for $Seconds s..."
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while ($watch.Elapsed.TotalSeconds -lt $Seconds) {
         Start-Sleep -Seconds 5
-        if (Get-LogLines | Select-String -SimpleMatch 'Session ended') { Write-Host 'The stream ended by itself.'; break }
+        if (Test-LogLine 'Session ended') { Write-Host 'The stream ended by itself.'; break }
     }
-    $lines = @(Get-LogLines)
-    if (-not ($lines | Select-String -SimpleMatch 'Session ended')) {
+    if (-not (Test-LogLine 'Session ended')) {
         # The player's menu: Continue, Keyboard, Disconnect.
         $null = Invoke-Device shell input keyevent KEYCODE_MENU
         Start-Sleep -Milliseconds 1200
