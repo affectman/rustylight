@@ -1,5 +1,5 @@
 //! The settings pages: every setting listed once, and the page about the program.
-use super::{DesktopFront, ReleaseStatus};
+use super::{DesktopFront, ReleaseStatus, ReportsStatus};
 use crate::config::settings::{DecoderMode, Display, KeyboardGrab, Pointer, Scaling};
 use anyhow::Result;
 use rustylight_launcher::{
@@ -309,6 +309,16 @@ pub(super) const FIELDS: &[Field<DesktopFront>] = &[
             .unwrap_or_else(|error| error.to_string())
     }),
     Entry::button("diagnostics", "open-reports", "Открыть папку отчётов"),
+    Entry::button(
+        "diagnostics",
+        "send-reports",
+        "Отправить отчёты сеансов на компьютер",
+    ),
+    Entry::note(
+        "diagnostics",
+        "Отчёт уходит на компьютер, с которым записан, и попадает в его архив диагностики. Отправленное отсюда удаляется.",
+    ),
+    Entry::text("diagnostics", |f| f.reports_text()).when(|f| !f.reports_text().is_empty()),
     Entry::note(
         "diagnostics",
         "Метрики поверх стрима — Ctrl + Shift + Option + S на Mac, Ctrl + Shift + Alt + S на Windows.",
@@ -401,6 +411,19 @@ impl DesktopFront {
 
     fn note(&self, label: &str) -> SettingItem {
         self.item(SettingKind::Note, "", label)
+    }
+
+    /// What became of sending the session reports, in the launcher's language.
+    fn reports_text(&self) -> String {
+        match &self.reports {
+            ReportsStatus::Idle => String::new(),
+            ReportsStatus::Sending => self.tr("Отправляем отчёты…").to_owned(),
+            ReportsStatus::Done(sentences) => sentences
+                .iter()
+                .map(|sentence| self.draft.language.message(sentence))
+                .collect::<Vec<_>>()
+                .join(" "),
+        }
     }
 
     fn release_text(&self) -> String {

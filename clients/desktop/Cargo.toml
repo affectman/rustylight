@@ -13,6 +13,7 @@ path = "src/cli_entry.rs"
 [dependencies]
 anyhow = "1"
 env_logger = { version = "0.11", default-features = false }
+log = "0.4"
 rustylight-app = { path = "../../core/app" }
 rustylight-launcher = { path = "../launcher" }
 rustylight-player-kit = { path = "../player-kit" }

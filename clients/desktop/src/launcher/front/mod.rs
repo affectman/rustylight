@@ -9,7 +9,7 @@ pub use presets::app_launch_profile;
 
 use crate::{
     config::settings::{Playback, Settings},
-    launcher::updates,
+    launcher::{reports, updates},
     media::video::Caps,
 };
 use anyhow::Result;
@@ -36,6 +36,16 @@ enum ReleaseStatus {
     Checked(Result<Option<updates::Release>>),
 }
 
+/// Sending the session reports to their computers, started from the settings.
+#[derive(Default)]
+enum ReportsStatus {
+    #[default]
+    Idle,
+    Sending,
+    /// What it came to, sentence by sentence, each a message of the catalog.
+    Done(Vec<String>),
+}
+
 pub struct DesktopFront {
     saved: Draft,
     draft: Draft,
@@ -47,6 +57,7 @@ pub struct DesktopFront {
     native_rate: Option<u32>,
     release_feed: Option<url::Url>,
     release: ReleaseStatus,
+    reports: ReportsStatus,
 }
 
 impl DesktopFront {
@@ -71,6 +82,7 @@ impl DesktopFront {
             native_rate: None,
             release_feed,
             release,
+            reports: ReportsStatus::Idle,
         }
     }
 
@@ -128,6 +140,22 @@ impl Front for DesktopFront {
     fn action(&mut self, key: &str, cx: &Context) -> Result<()> {
         match key {
             "open-reports" => open_reports(),
+            "send-reports" => {
+                if !matches!(self.reports, ReportsStatus::Sending) {
+                    self.reports = ReportsStatus::Sending;
+                    let sender = cx.sender.clone();
+                    // A computer that does not answer takes the connection timeout.
+                    thread::spawn(move || {
+                        let said = reports::send_all();
+                        sender.send(Update::Front(Box::new(move |front| {
+                            if let Some(front) = front.any().downcast_mut::<DesktopFront>() {
+                                front.reports = ReportsStatus::Done(said);
+                            }
+                        })));
+                    });
+                }
+                Ok(())
+            }
             "check-updates" => {
                 if let Some(feed) = self.release_feed.clone()
                     && !matches!(self.release, ReleaseStatus::Checking)

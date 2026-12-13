@@ -6,6 +6,7 @@ mod input;
 mod launcher;
 #[cfg(test)]
 mod locale_coverage;
+mod log_file;
 mod media;
 mod player;
 
@@ -20,10 +21,18 @@ fn main() {
     if args.first().is_some_and(|arg| arg != "--viewer") {
         attach_console();
     }
-    env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or("rustylight_launcher=warn"),
-    )
-    .init();
+    if args.is_empty() {
+        // The launcher has no console of its own: its log is a file, and a panic that
+        // ends it says where that file is.
+        log_file::report_panics(log_file::init_launcher());
+    } else {
+        // The viewer's output goes to the file the launcher opened for it, a command's
+        // to its terminal.
+        env_logger::Builder::from_env(
+            env_logger::Env::default().default_filter_or("rustylight_launcher=warn"),
+        )
+        .init();
+    }
     if let Err(e) = run(&args) {
         let message =
             rustylight_launcher::locale::current().message(&rustylight_app::user_error(&e));

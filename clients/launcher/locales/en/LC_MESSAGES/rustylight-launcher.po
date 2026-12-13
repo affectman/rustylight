@@ -1261,6 +1261,42 @@ msgstr "Invalid launch parameters"
 msgid "Окно трансляции аварийно завершилось."
 msgstr "The stream window crashed."
 
+msgid "Rustylight неожиданно завершился."
+msgstr "Rustylight ended unexpectedly."
+
+msgid "Отправить отчёты сеансов на компьютер"
+msgstr "Send session reports to the computer"
+
+msgid "В прошлый раз Rustylight завершился аварийно. Отчёт сохранён: отправьте его на компьютер кнопкой «Отправить отчёты сеансов» в настройках."
+msgstr "Rustylight ended unexpectedly last time. A report was saved: send it to the computer with “Send session reports” in the settings."
+
+msgid "Отчёт уходит на компьютер, с которым записан, и попадает в его архив диагностики. Отправленное отсюда удаляется."
+msgstr "A report goes to the computer it was recorded with and joins its diagnostics archive. What was sent is removed from here."
+
+msgid "Отправляем отчёты…"
+msgstr "Sending reports…"
+
+msgid "Отправлено отчётов: {}."
+msgstr "Reports sent: {}."
+
+msgid "Осталось отчётов: {}. Их компьютер не принимает отчёты или неизвестен."
+msgstr "Reports left: {}. Their computer does not take reports or is not known."
+
+msgid "Отчётов для отправки нет."
+msgstr "There are no reports to send."
+
+msgid "Компьютер не ответил. Он выключен, спит, или соединение закрывает брандмауэр"
+msgstr "The computer did not answer. It is off, asleep, or a firewall closes the connection"
+
+msgid "Компьютер отклонил соединение. Rustyshine на нём не запущен или слушает другой порт"
+msgstr "The computer refused the connection. Rustyshine is not running on it or listens on another port"
+
+msgid "До компьютера нет маршрута. Устройства должны быть в одной сети или в одном VPN"
+msgstr "There is no route to the computer. The devices must be on the same network or the same VPN"
+
+msgid "Соединение с компьютером оборвалось"
+msgstr "The connection to the computer was lost"
+
 msgid "Неподдерживаемая видеоповерхность"
 msgstr "Unsupported video surface"
 

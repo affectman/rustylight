@@ -114,8 +114,7 @@ internal class SessionReport private constructor(
                     // How decoded frames are handed to the screen decides how many of them it shows.
                     val pacing = profile.pacing.name.lowercase(Locale.ROOT)
                     // org.json is a stub in unit tests, so the header is written by hand.
-                    val device = """{"manufacturer":${quote(Build.MANUFACTURER)},"model":${quote(Build.MODEL)},"android":${quote(Build.VERSION.RELEASE)},"sdk":${Build.VERSION.SDK_INT}}"""
-                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":$device,"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr},"pacing":"$pacing","refresh_hz":${profile.refreshRate}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started.","video_input_waits":"Video frames that waited for a free decoder input since report start: a pause of the network delivers its frames together.","video_keyframe_requests":"Keyframes the player asked the host for since report start.","video_skipped_frames":"Video frames discarded while a keyframe was on its way, since report start."}}""")
+                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":${device()},"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr},"pacing":"$pacing","refresh_hz":${profile.refreshRate}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started.","video_input_waits":"Video frames that waited for a free decoder input since report start: a pause of the network delivers its frames together.","video_keyframe_requests":"Keyframes the player asked the host for since report start.","video_skipped_frames":"Video frames discarded while a keyframe was on its way, since report start."}}""")
                     return report
                 } catch (error: Exception) {
                     try { report.close() } catch (cleanup: Exception) { error.addSuppressed(cleanup) }
@@ -164,6 +163,59 @@ internal class SessionReport private constructor(
                 if (directory.list().isNullOrEmpty()) directory.delete()
             }
         }
+
+        /**
+         * Publish the reports of sessions whose process ended before they finished: a crash
+         * leaves the report of the very session that crashed as a temporary file. Each gets
+         * [exitLines], the records of how processes of the app ended since the last look, and
+         * an `interrupted` event. A file written after [settledBeforeMs] may belong to a
+         * session that still runs and is left alone. With ends to report and no unfinished
+         * session, they become a report of their own. Returns how many reports were published.
+         */
+        fun adoptUnfinished(filesDir: File, exitLines: List<String>, settledBeforeMs: Long): Int {
+            val root = folder(filesDir)
+            var published = 0
+            for (directory in root.listFiles { file -> file.isDirectory }.orEmpty()) {
+                val unfinished = directory.listFiles { file ->
+                    file.isFile && file.name.startsWith("session-") && file.name.endsWith(".tmp")
+                }.orEmpty()
+                for (temporary in unfinished) {
+                    val written = temporary.lastModified()
+                    if (written >= settledBeforeMs) continue
+                    // The process may have ended in the middle of a line: only whole lines stay.
+                    val bytes = temporary.readBytes()
+                    val whole = bytes.lastIndexOf('\n'.code.toByte()) + 1
+                    if (whole == 0) {
+                        temporary.delete()
+                        continue
+                    }
+                    val tail = (exitLines + """{"type":"event","event":"interrupted","elapsed_s":null}""")
+                        .joinToString("") { it + "\n" }
+                    temporary.writeBytes(bytes.copyOf(whole) + tail.toByteArray())
+                    var destination = File(directory, "rustylight-session-$written.jsonl")
+                    var again = 1
+                    while (destination.exists()) destination = File(directory, "rustylight-session-$written-${again++}.jsonl")
+                    Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                    published++
+                }
+            }
+            if (published == 0 && exitLines.isNotEmpty()) {
+                val directory = File(root, NO_HOST)
+                Files.createDirectories(directory.toPath())
+                val header = """{"type":"header","schema_version":1,"os":"android","kind":"process_exit","report_id":"${UUID.randomUUID()}","device":${device()}}"""
+                var destination = File(directory, "rustylight-exit-$settledBeforeMs.jsonl")
+                var again = 1
+                while (destination.exists()) destination = File(directory, "rustylight-exit-$settledBeforeMs-${again++}.jsonl")
+                destination.writeText((listOf(header) + exitLines).joinToString("") { it + "\n" })
+                published++
+            }
+            if (published > 0) prune(root)
+            return published
+        }
+
+        /** The device a report comes from. */
+        private fun device() =
+            """{"manufacturer":${quote(Build.MANUFACTURER)},"model":${quote(Build.MODEL)},"android":${quote(Build.VERSION.RELEASE)},"sdk":${Build.VERSION.SDK_INT}}"""
 
         /** Remove a report once its computer has it, and its folder when it was the last one. */
         fun remove(report: Pending) {

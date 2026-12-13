@@ -612,6 +612,12 @@ impl Recorder {
         &self.path
     }
 
+    /// The computer the session runs on, by its id. The launcher reads this record to
+    /// send the report to that computer.
+    pub fn host(&mut self, id: &str) -> Result<()> {
+        self.write_record(&serde_json::json!({"type": "host", "host_id": id}))
+    }
+
     pub fn origin(&self) -> Instant {
         self.started
     }

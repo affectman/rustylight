@@ -17,9 +17,20 @@ pub(super) struct Reporting {
     pub(super) audio_notice: Option<String>,
 }
 impl Reporting {
-    pub(super) fn new(enabled: bool, profile: Profile, options: StreamOptions) -> Self {
-        let opened = enabled.then(|| {
-            diagnostics::directory().and_then(|path| Recorder::create_in(&path, profile, options))
+    /// `host` is the id of the computer the session runs on: the report says where it
+    /// belongs, so that the launcher can send it there.
+    pub(super) fn new(
+        enabled: bool,
+        profile: Profile,
+        options: StreamOptions,
+        host: Option<&str>,
+    ) -> Self {
+        let opened = enabled.then(|| -> Result<Recorder> {
+            let mut recorder = Recorder::create_in(&diagnostics::directory()?, profile, options)?;
+            if let Some(host) = host {
+                recorder.host(host)?;
+            }
+            Ok(recorder)
         });
         let (recorder, failure) = match opened {
             Some(Ok(recorder)) => {
@@ -160,7 +171,7 @@ mod tests {
 
     #[test]
     fn disabled_recording_creates_no_recorder() {
-        let mut report = Reporting::new(false, Profile::default(), StreamOptions::default());
+        let mut report = Reporting::new(false, Profile::default(), StreamOptions::default(), None);
         assert!(report.recorder.is_none());
         report.sample(Sample::default());
         report.finish(true).unwrap();

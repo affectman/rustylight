@@ -124,7 +124,7 @@ pub fn run_with_playback(
     // RUSTYLIGHT_RECORD_METRICS turns the session report on without touching the profile, for
     // the lab and benchmarks.
     let record = client.record_metrics() || std::env::var_os("RUSTYLIGHT_RECORD_METRICS").is_some();
-    let mut report = Reporting::new(record, profile, requested);
+    let mut report = Reporting::new(record, profile, requested, Some(&info.id));
     if let Some(notice) = resolved.notice {
         report.video_notice = Some(notice.to_owned());
     }

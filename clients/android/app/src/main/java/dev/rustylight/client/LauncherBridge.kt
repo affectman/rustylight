@@ -154,6 +154,16 @@ class LauncherActivity : NativeActivity() {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         )
         Tr.use(this)
+        // Once for a process, before it starts a stream: a session an earlier process did not
+        // finish becomes a report, with what Android says about how that process ended.
+        val context = applicationContext
+        Thread({
+            if (ExitReasons.collect(context)) {
+                runOnUiThread {
+                    toast(tr("В прошлый раз Rustylight завершился аварийно. Отчёт сохранён: отправьте его на компьютер кнопкой «Отправить отчёты сеансов» в настройках."))
+                }
+            }
+        }, "Rustylight exit reasons").start()
         if (Build.VERSION.SDK_INT >= 37 &&
             checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.ACCESS_LOCAL_NETWORK), 1)
