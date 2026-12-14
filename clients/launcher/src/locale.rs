@@ -208,9 +208,11 @@ impl Language {
 }
 
 fn translate(catalog: &Catalog, text: &str, depth: u8) -> String {
-    if let Some(known) = known(catalog, text, depth) {
-        return known;
+    if let Some(exact) = catalog.texts.get(text) {
+        return exact.clone();
     }
+    // The chain before a template over the whole text: a template that ends in a value would
+    // otherwise take the links after it into that value, and they would stay untranslated.
     if depth < 6 {
         for (at, _) in text.match_indices(": ") {
             if let Some(head) = known(catalog, &text[..at], depth) {
@@ -218,7 +220,7 @@ fn translate(catalog: &Catalog, text: &str, depth: u8) -> String {
             }
         }
     }
-    text.to_owned()
+    known(catalog, text, depth).unwrap_or_else(|| text.to_owned())
 }
 
 fn known(catalog: &Catalog, text: &str, depth: u8) -> Option<String> {
@@ -347,6 +349,14 @@ mod tests {
         assert_eq!(
             english.message("Сохранённые данные недоступны: os error 5"),
             "Saved data is unavailable: os error 5"
+        );
+        // A template that ends in a value does not take the next link of the chain into it:
+        // the reason after the port was left in Russian.
+        assert_eq!(
+            english.message(
+                "Компьютер 10.0.0.2:47989 недоступен. Проверьте адрес, VPN и доступ к порту 47984: Компьютер отклонил соединение. Rustyshine на нём не запущен или слушает другой порт"
+            ),
+            "The computer 10.0.0.2:47989 is unreachable. Check the address, the VPN and access to port 47984: The computer refused the connection. Rustyshine is not running on it or listens on another port"
         );
         assert_eq!(english.message("something else"), "something else");
         assert_eq!(
