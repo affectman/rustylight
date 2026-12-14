@@ -355,11 +355,13 @@ try {
 
     Press-Keys KEYCODE_CHANNEL_UP
     Wait-Log 'Launcher page: Profiles' 1
-    Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT
+    # A TV's first profile asks for the display's own size, the last choice of the list, so the
+    # step goes left and then back.
+    Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_LEFT
     Wait-Log 'Launcher setting edited: resolution'
     $null = Save-Screenshot '03-profiles'
     # The lab sends a fixed 1080p H.264 stream. Restore the default resolution.
-    Press-Keys KEYCODE_DPAD_LEFT
+    Press-Keys KEYCODE_DPAD_RIGHT
     Wait-Log 'Launcher setting edited: resolution' 1
     Press-Keys KEYCODE_CHANNEL_UP KEYCODE_DPAD_CENTER
     Wait-Log 'Launcher dialog: address'
