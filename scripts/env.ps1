@@ -2,7 +2,9 @@
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 if (Test-Path $vswhere) {
-    $install = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    # The developer shell calls vswhere by name; without it on PATH it prints an error.
+    $env:Path = "$(Split-Path $vswhere);$env:Path"
+    $install =& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
     if ($install) {
         $devShell = Join-Path $install 'Common7/Tools/Launch-VsDevShell.ps1'
         & $devShell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
