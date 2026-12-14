@@ -85,6 +85,14 @@ android {
             keyPassword = stableSigning[3]
         }
     }
+    // R8 for the release build and the previews made from it: without it every APK carried
+    // 25 MB of Compose and AndroidX bytecode nobody calls, and Compose runs slower unoptimized.
+    // proguard-rules.pro keeps what the Rust library reaches by name through JNI.
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
     buildTypes.create("preview") {
         initWith(buildTypes.getByName("release"))
         signingConfig = when {

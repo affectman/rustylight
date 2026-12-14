@@ -131,6 +131,8 @@ jobs:
           set -euo pipefail
           bash clients/android/gradlew -p clients/android --no-daemon -Prustylight.unsignedPreview=true :app:assemblePreview
           built=clients/android/app/build/outputs/apk/preview
+          # R8 drops what only the Rust library calls unless proguard-rules.pro keeps it.
+          python3 -B scripts/check-jni-names.py "$built"/app-*-preview-unsigned.apk
           mkdir -p target/release/android
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "$built/app-$abi-preview-unsigned.apk" "target/release/android/Rustylight-android-$abi.apk"
