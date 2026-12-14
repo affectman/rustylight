@@ -4652,6 +4652,7 @@ dependencies = [
  "libc",
  "ring",
  "serde",
+ "serde_json",
  "socket2",
  "url",
  "windows-sys 0.101.0",

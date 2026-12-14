@@ -452,14 +452,14 @@ impl Control {
         if let Some(client_draws) = cursor_mode {
             self.queue(&Message {
                 kind: ext::CURSOR_MODE,
-                payload: vec![u8::from(client_draws)],
+                payload: ext::cursor_mode_payload(client_draws),
             })?;
             return Ok(true);
         }
         if let Ok(id) = ext.displays.try_recv() {
             self.queue(&Message {
                 kind: ext::SELECT_DISPLAY,
-                payload: id.to_le_bytes().to_vec(),
+                payload: ext::select_display_payload(id),
             })?;
             return Ok(true);
         }

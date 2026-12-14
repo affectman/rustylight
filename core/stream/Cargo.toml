@@ -18,6 +18,10 @@ serde = { version = "1", features = ["derive"] }
 socket2 = "0.6"
 url = "2.5"
 
+[dev-dependencies]
+# Reads Rustyshine's extension contract, tests/rustyshine-extensions-contract.json.
+serde_json = "1"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Threading"] }
 
