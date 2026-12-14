@@ -188,4 +188,26 @@ mod tests {
         assert_eq!(bit("remote_restart"), REMOTE_RESTART);
         assert_eq!(bit("client_reports"), CLIENT_REPORTS);
     }
+
+    /// The packages that keep their own copy of the version carry the workspace's: the
+    /// macOS bundle (the DMG built on Windows copies Info.plist as it is) and the webOS app.
+    /// scripts/release/bump-version.ps1 writes all of them.
+    #[test]
+    fn the_packages_carry_the_workspace_version() {
+        let read = |path: &str| {
+            let path = format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"));
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+        };
+        let version = env!("CARGO_PKG_VERSION");
+        let plist = read("clients/desktop/packaging/macos/Info.plist");
+        assert!(
+            plist.contains(&format!(
+                "<key>CFBundleShortVersionString</key><string>{version}</string>"
+            )),
+            "Info.plist is not at {version}"
+        );
+        let appinfo: serde_json::Value =
+            serde_json::from_str(&read("clients/webos/packaging/appinfo.json")).unwrap();
+        assert_eq!(appinfo["version"], version, "appinfo.json");
+    }
 }

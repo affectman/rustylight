@@ -1,9 +1,9 @@
 [package]
 name = "rustylight-stream"
-version = "1.8.0"
-edition = "2024"
-publish = false
-license = "GPL-3.0-only"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
 
 [features]
 # Drops received video packets on purpose for loss tests (RUSTYLIGHT_FAULT_LOSS).

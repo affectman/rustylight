@@ -39,7 +39,12 @@ require(!useStableSigning || stableSigning.all { it != null }) {
 // version name rather than the git history: 1.5.0 gives 10500, and each ABI split then
 // becomes 10500 * 10 + its digit (105001..105003). The last builds numbered by history
 // were 1.4.0 (1331..1333), so this stays above them. -PversionCode=N still overrides it.
-val appVersionName = "1.8.0"
+// The version is the workspace's, `[workspace.package]` in the repository's Cargo.toml, as for
+// every other client; scripts/release/bump-version.ps1 changes it there.
+val appVersionName: String = providers.fileContents(rootProject.layout.projectDirectory.file("../../Cargo.toml")).asText.get().let { manifest ->
+    Regex("""(?ms)^\[workspace\.package\].*?^version\s*=\s*"([^"]+)"""").find(manifest)?.groupValues?.get(1)
+        ?: error("Cargo.toml has no [workspace.package] version")
+}
 val appVersionCode: Int = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
     ?: appVersionName.split('.').map(String::toInt).let { (major, minor, patch) ->
         require(minor < 100 && patch < 100) { "versionCode leaves two digits for minor and patch" }
