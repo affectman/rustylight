@@ -28,7 +28,7 @@ Descarga el archivo para tu dispositivo desde [Releases](https://github.com/affe
 3. Elige el escritorio o un juego. La calidad se fija en la página **Stream profiles**: **Work** (1080p60), **Game 120**, **Economy** o tus propios valores. La última sesión es siempre el primer botón de la pantalla de inicio.
 4. **Alt+Enter** alterna la pantalla completa en Windows y macOS; en macOS también funciona **Ctrl+Cmd+F**. Para un Space propio en el Mac, como el que da el botón verde de la ventana, elige **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** cierra la transmisión y libera la entrada. **End the game on the host** detiene la aplicación en el equipo remoto. En Android la pantalla funciona como un panel táctil, con el teclado del sistema y mandos físicos.
 
-La interfaz sigue el idioma del sistema: ruso en un sistema en ruso, inglés en los demás. Puedes cambiarlo en **Settings**.
+La interfaz sigue el idioma del sistema: ruso, inglés, alemán, español, japonés o chino (simplificado), e inglés en cualquier otro sistema. Puedes cambiarlo en **Ajustes**. Los idiomas distintos del ruso y el inglés son traducciones automáticas.
 
 El cliente recuerda el certificado del host. Si reinstalaste Rustyshine y ves un mensaje de certificado cambiado, comprueba primero el equipo, después elimina el emparejamiento antiguo y obtén un PIN nuevo. Tras un corte breve, Rustylight intenta reanudar la sesión durante 60 segundos; pasado ese tiempo, inicia de nuevo la aplicación desde el catálogo.
 
@@ -54,6 +54,8 @@ Las funciones adicionales se eligen en **Settings → Rustyshine features** y el
 ## Atajos y métricas
 
 En la ventana de transmisión, **Ctrl+Shift+Option+H** en el Mac o **Ctrl+Shift+Alt+H** en Windows lista todos los atajos. **Ctrl+Shift+Option+S** o **Ctrl+Shift+Alt+S** muestra y oculta las métricas: FPS de recepción, de envío y mostrados, la tasa de bits comprimida, la espera en la cola, el montaje del fotograma con FEC, la carga del hilo de recepción, los saltos, el búfer de audio y las reconexiones. `N/A` significa que la plataforma no confirma la presentación real.
+
+**Ctrl+Shift+Option+O** o **Ctrl+Shift+Alt+O**, o **Select** y **Start** pulsados a la vez durante un segundo en un mando, abren el menú de transmisión: reanudar, métricas, pantalla completa, la siguiente pantalla del host, el micrófono, la transferencia de archivos, Alt+Tab y la tecla Win en el equipo, desconectar, cerrar el juego (pregunta antes) y cerrar Rustylight. Las flechas o la cruceta lo recorren, Enter o **A** elige y Escape o **B** vuelve atrás. Mientras está abierto, no llega nada al equipo.
 
 Si la conexión es mala dos segundos de cada tres (más del 3 % de pérdida de paquetes de vídeo o un RTT por encima de 150 ms), aparece sobre la transmisión un aviso con la pérdida y la latencia.
 

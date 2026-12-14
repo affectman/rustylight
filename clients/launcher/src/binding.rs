@@ -274,6 +274,28 @@ pub(crate) fn select_language(language: Language) {
     if let Err(error) = slint::select_bundled_translation(code) {
         log::warn!("Interface language {code:?} unavailable: {error:?}");
     }
+    follow_han_fallback(code);
+}
+
+/// Chinese and Japanese share the Han characters, and the system's fallback font for them,
+/// asked without a language, belongs to one of the two: on Windows a Japanese one, which lacks
+/// simplified characters such as 设 and 电. Slint lays text out without a language, so the
+/// fallback for Han follows the interface's language here. Fira Sans has no CJK at all.
+fn follow_han_fallback(code: &str) {
+    use slint::fontique_012::fontique::{FallbackKey, Script};
+    let locale = match code {
+        "zh" => "zh-CN",
+        "ja" => "ja",
+        _ => return,
+    };
+    let han = Script::from_bytes(*b"Hani");
+    let mut collection = slint::fontique_012::shared_collection();
+    let families: Vec<_> = collection.fallback_families((han, locale)).collect();
+    if families.is_empty() {
+        log::warn!("No system font for Han in {locale}: the default fallback stays");
+        return;
+    }
+    collection.set_fallbacks(FallbackKey::new(han, None), families.into_iter());
 }
 
 fn apply(ui: &AppWindow, launcher: &mut Launcher, models: &mut Models) {

@@ -28,7 +28,7 @@ Lade die Datei für dein Gerät unter [Releases](https://github.com/affectman/ru
 3. Wähle den Desktop oder ein Spiel. Die Qualität stellst du auf der Seite **Stream profiles** ein: **Work** (1080p60), **Game 120**, **Economy** oder eigene Werte. Die letzte Sitzung ist immer die erste Schaltfläche auf dem Startbildschirm.
 4. **Alt+Enter** schaltet unter Windows und macOS den Vollbildmodus um; unter macOS geht auch **Ctrl+Cmd+F**. Für einen eigenen Space auf dem Mac, wie ihn der grüne Knopf des Fensters gibt, wähle **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** schließt den Stream und gibt die Eingabe frei. **End the game on the host** beendet die App auf dem entfernten Computer. Unter Android dient der Bildschirm als Touchpad, mit der Systemtastatur und physischen Controllern.
 
-Die Oberfläche folgt der Systemsprache: Russisch auf einem russischen System, sonst Englisch. Ändern lässt sie sich unter **Settings**.
+Die Oberfläche folgt der Systemsprache: Russisch, Englisch, Deutsch, Spanisch, Japanisch oder Chinesisch (vereinfacht), auf jedem anderen System Englisch. Ändern lässt sie sich unter **Einstellungen**. Die Sprachen außer Russisch und Englisch sind maschinell übersetzt.
 
 Der Client merkt sich das Zertifikat des Hosts. Hast du Rustyshine neu installiert und siehst eine Meldung über ein geändertes Zertifikat, prüfe zuerst den Computer, entferne dann die alte Kopplung und hol dir eine neue PIN. Nach einem kurzen Abbruch versucht Rustylight 60 Sekunden lang, die Sitzung fortzusetzen; danach startest du die App erneut aus dem Katalog.
 
@@ -54,6 +54,8 @@ Zusatzfunktionen wählst du unter **Settings → Rustyshine features**, und der 
 ## Tastenkürzel und Messwerte
 
 Im Stream-Fenster listet **Ctrl+Shift+Option+H** auf dem Mac oder **Ctrl+Shift+Alt+H** unter Windows alle Kürzel auf. **Ctrl+Shift+Option+S** oder **Ctrl+Shift+Alt+S** blendet die Messwerte ein und aus: FPS für Empfang, Übergabe und Anzeige, die komprimierte Bitrate, die Wartezeit in der Warteschlange, das Zusammensetzen des Bildes mit FEC, die Last des Empfangsthreads, Auslassungen, den Audiopuffer und Neuverbindungen. `N/A` heißt, dass die Plattform die tatsächliche Anzeige nicht bestätigt.
+
+**Ctrl+Shift+Option+O** oder **Ctrl+Shift+Alt+O**, am Controller **Select** und **Start** eine Sekunde lang gemeinsam gedrückt, öffnen das Stream-Menü: fortsetzen, Messwerte, Vollbild, der nächste Host-Bildschirm, Mikrofon, Dateiübertragung, Alt+Tab und die Win-Taste auf dem Computer, trennen, Spiel beenden (mit Rückfrage) und Rustylight schließen. Pfeiltasten oder Steuerkreuz wählen, Enter oder **A** führt aus, Escape oder **B** geht zurück. Solange es offen ist, erreicht nichts den Computer.
 
 Ist die Verbindung zwei von drei Sekunden schlecht (mehr als 3 % Verlust bei Videopaketen oder RTT über 150 ms), erscheint über dem Stream eine Warnung mit Verlust und Latenz.
 

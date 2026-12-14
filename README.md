@@ -26,7 +26,7 @@ Take the file for your device from [Releases](https://github.com/affectman/rusty
 3. Pick the desktop or a game. Quality is set on the **Stream profiles** page: **Work** (1080p60), **Game 120**, **Economy** or your own values. The last session is always the first button on the home screen.
 4. **Alt+Enter** toggles full screen on Windows and macOS; on macOS **Ctrl+Cmd+F** works too. For a separate Space on the Mac, like the window's green button gives, choose **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** closes the stream and releases input. **End the game on the host** stops the app on the remote computer. On Android the screen works as a touchpad, with the system keyboard and physical controllers.
 
-The interface follows the system language: Russian on a Russian system, English otherwise. You can change it in **Settings**.
+The interface follows the system language: Russian, English, German, Spanish, Japanese or Chinese (simplified), and English on any other system. You can change it in **Settings**. The languages other than Russian and English are machine translations.
 
 The client remembers the host's certificate. If you reinstalled Rustyshine and see a message about a changed certificate, check the computer first, then remove the old pairing and get a new PIN. After a short drop Rustylight tries to resume the session for 60 seconds; after that, start the app again from the catalog.
 
@@ -52,6 +52,8 @@ Extra features are chosen in **Settings → Rustyshine features** and allowed by
 ## Shortcuts and metrics
 
 In the stream window **Ctrl+Shift+Option+H** on the Mac or **Ctrl+Shift+Alt+H** on Windows lists all stream shortcuts. **Ctrl+Shift+Option+S** or **Ctrl+Shift+Alt+S** shows and hides the metrics: receive, submit and presented FPS, compressed bitrate, queue wait, frame assembly with FEC, receive thread load, drops, the audio buffer and reconnects. `N/A` means the platform does not confirm actual presentation.
+
+**Ctrl+Shift+Option+O** or **Ctrl+Shift+Alt+O**, or **Select** and **Start** held together for a second on a controller, open the stream menu: resume, metrics, fullscreen, the next host display, the microphone, file transfer, Alt+Tab and the Win key on the computer, disconnect, end the game (it asks first) and close Rustylight. The arrows or the D-pad move through it, Enter or **A** chooses, Escape or **B** goes back. While it is open, nothing reaches the computer.
 
 If the connection is poor for two seconds out of three (more than 3% video packet loss or RTT above 150 ms), a warning with loss and latency appears over the stream.
 

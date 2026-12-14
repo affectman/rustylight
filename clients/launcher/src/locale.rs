@@ -362,10 +362,37 @@ mod tests {
         assert_eq!(Language::for_locale("ru_UA.UTF-8"), Language::RUSSIAN);
         assert_eq!(Language::for_locale("en-US"), english);
         assert_eq!(Language::for_locale("EN_gb"), english);
-        // No catalog for these yet: English, not the source language.
-        assert_eq!(Language::for_locale("zh-Hans-CN"), english);
-        assert_eq!(Language::for_locale("de-DE"), english);
+        // The languages of the documentation site have catalogs of their own.
+        for (tag, code) in [
+            ("de-DE", "de"),
+            ("es_MX.UTF-8", "es"),
+            ("ja-JP", "ja"),
+            ("zh-Hans-CN", "zh"),
+            ("zh_TW", "zh"),
+        ] {
+            assert_eq!(Language::for_locale(tag).code(), code, "{tag}");
+        }
+        // No catalog for these: English, not the source language.
+        assert_eq!(Language::for_locale("fr-FR"), english);
         assert_eq!(Language::for_locale(""), english);
+    }
+
+    #[test]
+    fn every_language_of_the_site_has_a_name_of_its_own() {
+        let names: Vec<_> = Language::all()
+            .map(|language| (language.code(), language.name()))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("ru", "Русский"),
+                ("en", "English"),
+                ("de", "Deutsch"),
+                ("es", "Español"),
+                ("ja", "日本語"),
+                ("zh", "简体中文"),
+            ]
+        );
     }
 
     #[test]

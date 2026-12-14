@@ -24,15 +24,15 @@ sys-locale = "0.3"
 # the AboutSlint attribution.
 # Desktop: Slint's own winit window.
 [target.'cfg(not(any(target_os = "android", all(target_os = "linux", target_arch = "arm"))))'.dependencies]
-slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "unstable-winit-030"] }
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "unstable-winit-030", "unstable-fontique-012"] }
 
 # LG webOS (32-bit ARM Linux): the TV app installs its own Slint platform on SDL2-webOS, since
 # the webOS compositor speaks its own shell protocol, not the desktop ones winit knows.
 [target.'cfg(all(target_os = "linux", target_arch = "arm"))'.dependencies]
-slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg"] }
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "unstable-fontique-012"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06", "renderer-femtovg", "accessibility"] }
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06", "renderer-femtovg", "accessibility", "unstable-fontique-012"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "1.19.1"

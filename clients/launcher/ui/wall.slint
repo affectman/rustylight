@@ -428,7 +428,9 @@ export component HeroView inherits Rectangle {
     callback hover(int);
     callback activate(int);
 
-    height: Adapt.top + (Adapt.compact ? 300px : 364px);
+    // At least the usual height; more when a long title (German, Chinese) takes two lines, so
+    // the buttons never run into the row below.
+    height: Math.max(Adapt.top + (Adapt.compact ? 300px : 364px), content.y + content.preferred-height + 8px);
 
     Cover {
         x: Adapt.compact ? 0px : parent.width * 0.32;
@@ -447,7 +449,7 @@ export component HeroView inherits Rectangle {
         background: @linear-gradient(0deg, Theme.bg 0%, #0B0E1300 42%);
     }
 
-    VerticalLayout {
+    content := VerticalLayout {
         x: Adapt.gutter;
         y: Adapt.top + (Adapt.compact ? 8px : 22px);
         width: Math.min(760px, parent.width - 2 * Adapt.gutter);
