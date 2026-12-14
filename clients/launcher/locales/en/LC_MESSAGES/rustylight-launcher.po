@@ -2178,3 +2178,39 @@ msgstr "The computer check failed"
 
 msgid "Поток вывода кадров"
 msgstr "Frame output thread"
+
+msgid "Завершить игру?"
+msgstr "End the game?"
+
+msgid "Меню трансляции"
+msgstr "Stream menu"
+
+msgid "↑ ↓ — выбор · Enter или A — выполнить · Esc или B — назад"
+msgstr "↑ ↓ to move · Enter or A to choose · Esc or B to go back"
+
+msgid "Скрыть метрики"
+msgstr "Hide metrics"
+
+msgid "Показать метрики"
+msgstr "Show metrics"
+
+msgid "Выйти из полноэкранного режима"
+msgstr "Exit fullscreen"
+
+msgid "Следующий экран хоста"
+msgstr "Next host display"
+
+msgid "Передача файлов"
+msgstr "File transfer"
+
+msgid "Нажать Alt+Tab на компьютере"
+msgstr "Press Alt+Tab on the computer"
+
+msgid "Нажать клавишу Win на компьютере"
+msgstr "Press the Win key on the computer"
+
+msgid "Отключиться и закрыть Rustylight"
+msgstr "Disconnect and close Rustylight"
+
+msgid "меню трансляции (на геймпаде — Select и Start на секунду)"
+msgstr "stream menu (on a controller, hold Select and Start for a second)"

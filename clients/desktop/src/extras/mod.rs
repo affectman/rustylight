@@ -137,6 +137,30 @@ impl Extras {
         self.displays = displays;
     }
 
+    /// The monitor the host captures and the one after it, for the stream menu: only when the
+    /// host lets the client switch and has more than one.
+    pub fn menu_displays(&self, client: &Client) -> Option<(String, String)> {
+        if !enabled(client, ext::DISPLAY_SELECT) || self.displays.len() < 2 {
+            return None;
+        }
+        let current = self.displays.iter().position(|d| d.active).unwrap_or(0);
+        let next = (current + 1) % self.displays.len();
+        Some((
+            self.displays[current].name.clone(),
+            self.displays[next].name.clone(),
+        ))
+    }
+
+    /// Whether the microphone is on, when the host takes one: for the stream menu.
+    pub fn microphone_offered(&self, client: &Client) -> Option<bool> {
+        enabled(client, ext::MICROPHONE).then_some(self.microphone.is_some())
+    }
+
+    /// Whether the host takes files and images, for the stream menu.
+    pub fn files_offered(&self, client: &Client) -> bool {
+        cfg!(any(windows, target_os = "macos")) && enabled(client, ext::CLIPBOARD_BINARY)
+    }
+
     /// Ask the host to capture the monitor after the current one.
     pub fn next_display(&mut self, client: &Client) {
         if !enabled(client, ext::DISPLAY_SELECT) {

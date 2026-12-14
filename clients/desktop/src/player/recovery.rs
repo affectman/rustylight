@@ -69,6 +69,8 @@ impl Session<'_> {
         self.counters.video_bytes = 0;
         self.counters.recovered += 1;
         client.disconnect();
+        // The menu's entries need the stream; the shortcuts that leave still work.
+        self.shell.menu.close();
         self.shell.extras.connection_lost();
         self.shell.pads.stop_feedback();
         self.shell.controls.connection_lost();

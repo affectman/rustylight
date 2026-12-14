@@ -203,6 +203,8 @@ pub enum Shortcut {
     NextDisplay,
     Microphone,
     Help,
+    /// The stream menu: what the shortcuts do, for a keyboard or a controller.
+    Menu,
     #[cfg(any(windows, target_os = "macos"))]
     BinaryClipboard,
 }
@@ -242,6 +244,7 @@ impl Shortcut {
             Scancode::N => Self::NextDisplay,
             Scancode::U => Self::Microphone,
             Scancode::H => Self::Help,
+            Scancode::O => Self::Menu,
             #[cfg(any(windows, target_os = "macos"))]
             Scancode::B => Self::BinaryClipboard,
             _ => return None,
@@ -291,6 +294,13 @@ impl Keyboard {
             return KeyEvent::Remote(Input::Key { code, down });
         }
         KeyEvent::Ignore
+    }
+
+    /// A key the stream menu took: the host never sees it, and its release is not sent either,
+    /// even when the menu has closed by then.
+    pub fn keep_local(&mut self, scancode: Scancode) {
+        self.remote.remove(&scancode);
+        self.local.insert(scancode);
     }
 
     /// Every key counts as released: the host was told to release them, or the window lost
@@ -403,6 +413,32 @@ mod tests {
         keys.reset();
         assert!(matches!(
             keys.update(Scancode::S, Mod::NOMOD, false, false),
+            KeyEvent::Ignore
+        ));
+    }
+
+    #[test]
+    fn the_menu_has_its_own_chord() {
+        let chord = Mod::LCTRLMOD | Mod::LSHIFTMOD | Mod::LALTMOD;
+        assert!(matches!(
+            Shortcut::from_key(Scancode::O, chord, false),
+            Some(Shortcut::Menu)
+        ));
+        assert!(Shortcut::from_key(Scancode::O, Mod::LCTRLMOD, false).is_none());
+    }
+
+    #[test]
+    fn a_key_the_menu_took_is_never_released_on_the_host() {
+        let mut keys = Keyboard::default();
+        // Enter picks an item: the press went into the menu, not to the host.
+        assert!(matches!(
+            keys.update(Scancode::Return, Mod::NOMOD, true, false),
+            KeyEvent::Remote(_)
+        ));
+        keys.keep_local(Scancode::Return);
+        // The menu closed before the key came up: the release stays here too.
+        assert!(matches!(
+            keys.update(Scancode::Return, Mod::NOMOD, false, false),
             KeyEvent::Ignore
         ));
     }

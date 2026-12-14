@@ -10,6 +10,7 @@ use rustylight_app::{Client, HostCursor, Input, Profile, extensions};
 use sdl2::{
     VideoSubsystem,
     event::{Event, WindowEvent},
+    keyboard::Scancode,
     mouse::{MouseButton, MouseWheelDirection},
     video::{FullscreenType, Window},
 };
@@ -29,8 +30,41 @@ pub enum LocalAction {
     Microphone,
     /// Show or hide the list of stream shortcuts.
     Help,
+    /// Open or close the stream menu.
+    Menu,
+    /// Leave and end the game on the host (the menu asked first).
+    EndGame,
     #[cfg(any(windows, target_os = "macos"))]
     BinaryClipboard,
+}
+
+/// A key of the stream menu, from the keyboard or a controller.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuKey {
+    Up,
+    Down,
+    Choose,
+    Back,
+}
+
+/// What a keyboard or window event does while the stream menu is open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuInput {
+    Nothing,
+    Key(MenuKey),
+    /// A shortcut or the window's own event, as outside the menu.
+    Action(LocalAction),
+}
+
+/// The menu's keys on a keyboard.
+fn menu_key(key: Scancode) -> Option<MenuKey> {
+    Some(match key {
+        Scancode::Up => MenuKey::Up,
+        Scancode::Down => MenuKey::Down,
+        Scancode::Return | Scancode::KpEnter | Scancode::Space => MenuKey::Choose,
+        Scancode::Escape | Scancode::Backspace => MenuKey::Back,
+        _ => return None,
+    })
 }
 
 pub struct Controls {
@@ -576,6 +610,70 @@ impl Controls {
         Ok(LocalAction::Continue)
     }
 
+    /// Keyboard and window events while the stream menu is open. The arrows, Enter and Escape
+    /// move through the menu and never reach the host, not even their release after the menu
+    /// closed; shortcuts and the window's own events work as outside it. The pointer, wheel and
+    /// touch are ignored.
+    pub fn handle_in_menu(
+        &mut self,
+        event: Event,
+        client: &Client,
+        window: &mut Window,
+    ) -> Result<MenuInput> {
+        match event {
+            Event::Quit { .. }
+            | Event::Window {
+                win_event: WindowEvent::Close,
+                ..
+            } => Ok(MenuInput::Action(LocalAction::Disconnect)),
+            Event::Window { win_event, .. } => Ok(MenuInput::Action(
+                self.window_event(win_event, client, window)?,
+            )),
+            // Held, the arrows step through the list.
+            Event::KeyDown {
+                scancode: Some(key),
+                repeat: true,
+                ..
+            } if self.focused => Ok(menu_key(key)
+                .filter(|key| matches!(key, MenuKey::Up | MenuKey::Down))
+                .map_or(MenuInput::Nothing, MenuInput::Key)),
+            Event::KeyDown {
+                scancode: Some(key),
+                keymod,
+                ..
+            } if self.focused => match self.keyboard.update(key, keymod, true, false) {
+                KeyEvent::Local(shortcut) => {
+                    Ok(MenuInput::Action(self.shortcut(shortcut, client, window)?))
+                }
+                KeyEvent::Remote(_) => {
+                    self.keyboard.keep_local(key);
+                    Ok(menu_key(key).map_or(MenuInput::Nothing, MenuInput::Key))
+                }
+                KeyEvent::Ignore => Ok(MenuInput::Nothing),
+            },
+            Event::KeyUp {
+                scancode: Some(key),
+                keymod,
+                ..
+            } => {
+                // Keys held before the menu opened were released on the host when it opened.
+                let _ = self.keyboard.update(key, keymod, false, false);
+                Ok(MenuInput::Nothing)
+            }
+            _ => Ok(MenuInput::Nothing),
+        }
+    }
+
+    /// A shortcut the stream menu runs (fullscreen), as if its keys were pressed.
+    pub fn run_shortcut(
+        &mut self,
+        shortcut: Shortcut,
+        client: &Client,
+        window: &mut Window,
+    ) -> Result<LocalAction> {
+        self.shortcut(shortcut, client, window)
+    }
+
     fn window_event(
         &mut self,
         event: WindowEvent,
@@ -773,6 +871,7 @@ impl Controls {
             Shortcut::NextDisplay => return Ok(LocalAction::NextDisplay),
             Shortcut::Microphone => return Ok(LocalAction::Microphone),
             Shortcut::Help => return Ok(LocalAction::Help),
+            Shortcut::Menu => return Ok(LocalAction::Menu),
             #[cfg(any(windows, target_os = "macos"))]
             Shortcut::BinaryClipboard => return Ok(LocalAction::BinaryClipboard),
             Shortcut::Release => self.suspended = !self.suspended,

@@ -6,6 +6,7 @@ use super::{
     diagnostics::{Sampler, Totals},
     events::{Decision, Phase, decide},
     host_events::Drained,
+    menu::Context as MenuContext,
     overlay::Overlay,
     panel::panel_text,
     report::{Counters, Reporting, presentation_count, write_stats},
@@ -87,6 +88,16 @@ pub(super) struct Session<'a> {
     test_stall: Option<Duration>,
     /// The host closed the stream itself; its control channel is gone, so nothing is released.
     pub(super) ended_by_host: bool,
+    /// The user ended the game from the menu: the host closes it once the stream is gone.
+    end_app: bool,
+}
+
+/// How the session ended, for the launcher.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Ending {
+    pub(super) exit_launcher: bool,
+    /// End the game on the host, whatever the launcher's setting.
+    pub(super) end_app: bool,
 }
 
 impl<'a> Session<'a> {
@@ -162,11 +173,12 @@ impl<'a> Session<'a> {
             hdr_metadata: None,
             test_stall,
             ended_by_host: false,
+            end_app: false,
         })
     }
 
     /// The streaming and recovering phases, until the user or the host ends the session.
-    pub(super) fn run(mut self, client: &mut Client) -> Result<bool> {
+    pub(super) fn run(mut self, client: &mut Client) -> Result<Ending> {
         let mut recovery = None;
         let exit_launcher = loop {
             let step = match &mut recovery {
@@ -182,8 +194,12 @@ impl<'a> Session<'a> {
         };
         // An attempt still running is told to stop before the last sample is taken.
         let recovering = recovery.take().is_some();
+        let end_app = self.end_app;
         self.finish(client, recovering)?;
-        Ok(exit_launcher)
+        Ok(Ending {
+            exit_launcher,
+            end_app,
+        })
     }
 
     /// One pass of the streaming phase: the decoder's health, the window's events, then
@@ -235,8 +251,14 @@ impl<'a> Session<'a> {
                 Err(error) => eprintln!("Scripted input not sent: {error:#}"),
             }
         }
+        if input_failure.is_none()
+            && let Err(error) = self.shell.menu_chord(client)
+        {
+            input_failure = Some(error);
+        }
         let shell = &mut self.shell;
         if input_failure.is_none()
+            && !shell.menu.is_open()
             && (shell.controls.is_focused() || shell.settings.gamepad_unfocused)
             && let Err(error) = shell.pads.tick_mouse(client)
         {
@@ -255,7 +277,19 @@ impl<'a> Session<'a> {
         shell.extras.pump(client)?;
         #[cfg(any(windows, target_os = "macos"))]
         shell.extras.poll_dialogs(&shell.stage.window);
+        let menu = shell.menu.is_open().then(|| {
+            let context = MenuContext {
+                metrics: self.panel.show_metrics,
+                fullscreen: shell.fullscreen(),
+                displays: shell.extras.menu_displays(client),
+                microphone: shell.extras.microphone_offered(client),
+                files: shell.extras.files_offered(client),
+                end_on_leave: shell.settings.auto_quit,
+            };
+            shell.menu.render(&context)
+        });
         let panel = panel_text(
+            menu.as_deref(),
             self.panel.show_help,
             self.panel.metrics_text.as_deref(),
             shell.controls.input_note(),
@@ -338,6 +372,10 @@ impl<'a> Session<'a> {
                 self.refresh_metrics();
             }
             Decision::ToggleHelp => self.panel.show_help = !self.panel.show_help,
+            Decision::EndGame => {
+                self.end_app = true;
+                return Some(false);
+            }
             Decision::Stream(LocalAction::FocusLost) => {
                 if shell.settings.mute_unfocused {
                     self.sound.output().clear();
