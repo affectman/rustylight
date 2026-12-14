@@ -1,0 +1,254 @@
+name: Release
+# The seven release files and SHA256SUMS of a commit, built on GitHub's runners instead of the
+# owner's machine: a dry run that publishes nothing. The result is one artifact,
+# `release-<version>`, laid out like the release.
+#
+# - A `v*` tag builds its release candidate; the owner checks it and publishes it by hand.
+# - A pull request that changes this workflow or the packaging scripts builds one too.
+# - Manual: `gh workflow run Release --ref <branch or tag>`.
+#
+# The APKs are signed with the release key only when the repository variable
+# RUSTYLIGHT_CI_SIGN_RELEASES is 1 and the `android-signing` environment holds the keystore
+# (the secrets android.yml names). Otherwise the candidate carries unsigned APKs, which Android
+# does not install: they are there to be signed by hand (scripts/android-release.ps1).
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/package-*
+      - scripts/release/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+  CARGO_TERM_COLOR: always
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Build the MSI and the portable ZIP
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -OutputDirectory target/release/windows
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-windows
+          path: |
+            target/release/windows/Rustylight-windows-x64.msi
+            target/release/windows/Rustylight-windows-x64-portable.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Build and verify the Apple Silicon disk image
+        run: |
+          rustup target add aarch64-apple-darwin
+          bash scripts/package-macos.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-macos
+          path: target/package/Rustylight-macos-arm64.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  webos:
+    # The webOS toolbox image (scripts/release/webos) holds the SDK and SDL2-webOS.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the IPK in the toolbox container
+        shell: pwsh
+        run: |
+          ./scripts/release/build-webos.ps1 -Out target/build-webos
+          # The SDK names the package after its id and version; the release, after the platform.
+          $ipk = Get-ChildItem target/build-webos -Filter 'dev.rustylight.client_*_arm.ipk' | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (!$ipk) { throw 'No IPK was built' }
+          New-Item -ItemType Directory -Force target/release/webos | Out-Null
+          Copy-Item -LiteralPath $ipk.FullName -Destination target/release/webos/Rustylight-lg-webos-arm.ipk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-webos
+          path: target/release/webos/Rustylight-lg-webos-arm.ipk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            clients/android/**/*.gradle*
+            clients/android/**/gradle-wrapper.properties
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+          cache-directories: clients/android/app/build/rust-target
+      - name: Prepare local SDK, NDK and Rust targets
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - name: Build one unsigned release APK per ABI
+        run: |
+          set -euo pipefail
+          bash clients/android/gradlew -p clients/android --no-daemon -Prustylight.unsignedPreview=true :app:assemblePreview
+          built=clients/android/app/build/outputs/apk/preview
+          mkdir -p target/release/android
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "$built/app-$abi-preview-unsigned.apk" "target/release/android/Rustylight-android-$abi.apk"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-android-unsigned
+          path: target/release/android/Rustylight-android-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  sign-android:
+    # Never checks out or builds the sources: it signs what the build job produced.
+    if: vars.RUSTYLIGHT_CI_SIGN_RELEASES == '1' && github.event_name != 'pull_request'
+    needs: android
+    environment: android-signing
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-android-unsigned
+          path: ${{ runner.temp }}/android-unsigned
+      - name: Align, sign and verify the exact signer
+        env:
+          RUSTYLIGHT_ANDROID_KEYSTORE_BASE64: ${{ secrets.RUSTYLIGHT_ANDROID_KEYSTORE_BASE64 }}
+          RUSTYLIGHT_ANDROID_STORE_PASSWORD: ${{ secrets.RUSTYLIGHT_ANDROID_STORE_PASSWORD }}
+          RUSTYLIGHT_ANDROID_KEY_ALIAS: ${{ secrets.RUSTYLIGHT_ANDROID_KEY_ALIAS }}
+          RUSTYLIGHT_ANDROID_KEY_PASSWORD: ${{ secrets.RUSTYLIGHT_ANDROID_KEY_PASSWORD }}
+          RUSTYLIGHT_ANDROID_CERT_SHA256: ${{ vars.RUSTYLIGHT_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${RUSTYLIGHT_ANDROID_KEYSTORE_BASE64:?Missing Android release keystore}"
+          expected="${RUSTYLIGHT_ANDROID_CERT_SHA256//:/}"
+          expected="${expected,,}"
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo "Set RUSTYLIGHT_ANDROID_CERT_SHA256." >&2; exit 1; }
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          umask 077
+          keystore="$(mktemp "$RUNNER_TEMP/rustylight-signing.XXXXXXXX")"
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$RUSTYLIGHT_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset RUSTYLIGHT_ANDROID_KEYSTORE_BASE64
+          mkdir -p "$RUNNER_TEMP/aligned" target/release/android
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unsigned="$RUNNER_TEMP/android-unsigned/Rustylight-android-$abi.apk"
+            [[ -f "$unsigned" && ! -L "$unsigned" ]]
+            if "$tools/apksigner" verify "$unsigned" > /dev/null 2>&1; then
+              echo "The APK for $abi is already signed." >&2
+              exit 1
+            fi
+            "$tools/zipalign" -P 16 4 "$unsigned" "$RUNNER_TEMP/aligned/$abi.apk"
+            apk="target/release/android/Rustylight-android-$abi.apk"
+            "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$RUSTYLIGHT_ANDROID_KEY_ALIAS" \
+              --ks-pass env:RUSTYLIGHT_ANDROID_STORE_PASSWORD --key-pass env:RUSTYLIGHT_ANDROID_KEY_PASSWORD \
+              --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned/$abi.apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            certificates="$("$tools/apksigner" verify --verbose --print-certs "$apk")"
+            actual="$(awk -F': ' '/^(V[1-4](\.[0-9]+)? Signer( #[0-9]+)?: |Signer #[0-9]+ )certificate SHA-256 digest: / { print tolower($NF) }' <<< "$certificates" | sort -u)"
+            if ! grep -Fxq 'Number of signers: 1' <<< "$certificates" || [[ "$actual" != "$expected" ]]; then
+              echo "The APK for $abi does not have the expected single signer." >&2
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-android-signed
+          path: target/release/android/Rustylight-android-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble:
+    needs: [windows, macos, webos, android, sign-android]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.webos.result == 'success' && needs.android.result == 'success' && needs.sign-android.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: release-*
+          path: release
+      - name: Gather the files and write SHA256SUMS
+        id: sums
+        env:
+          SIGNED: ${{ needs.sign-android.result == 'success' }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          if [[ "$REF_TYPE" == tag && "$REF_NAME" != "v$version" ]]; then
+            echo "The tag $REF_NAME does not match Cargo.toml $version" >&2
+            exit 1
+          fi
+          android=release/release-android-unsigned
+          [[ "$SIGNED" == true ]] && android=release/release-android-signed
+          mkdir candidate
+          cp release/release-windows/* release/release-macos/* release/release-webos/* "$android"/* candidate/
+          cd candidate
+          expected=(Rustylight-android-arm64-v8a.apk Rustylight-android-armeabi-v7a.apk Rustylight-android-x86_64.apk
+                    Rustylight-lg-webos-arm.ipk Rustylight-macos-arm64.dmg Rustylight-windows-x64-portable.zip
+                    Rustylight-windows-x64.msi)
+          [[ "$(ls | sort)" == "$(printf '%s\n' "${expected[@]}" | sort)" ]]
+          sha256sum "${expected[@]}" > SHA256SUMS
+          cat SHA256SUMS
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-${{ steps.sums.outputs.version }}
+          path: candidate/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
