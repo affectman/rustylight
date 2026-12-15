@@ -42,9 +42,11 @@ const JAPANESE_FAMILIES: &[&str] = &[
 /// Chinese and Japanese share the Han characters, and Slint lays text out without a
 /// language, so one list of fallback families serves the whole interface. The system's own
 /// fallback for Han belongs to one of the two languages: on Windows a Japanese font, which
-/// lacks simplified characters such as 设 and 电. A system can also name the wrong font for
-/// a language: fontique on Windows answers Yu Gothic UI, the Japanese one, for zh-CN too.
-/// And a TCL television with Android 14 (2026-12-15) lists a Japanese font of 7987
+/// lacks simplified characters such as 设 and 电. Asking for zh-CN does not help: fontique
+/// keeps zh-CN as the default locale of Han, in the same entry as no language at all, so
+/// once anything asked without a language, zh-CN answers Yu Gothic UI on Windows too. Only
+/// a launcher started in Chinese got Microsoft YaHei. A system can also name the wrong font
+/// for a language: a TCL television with Android 14 (2026-12-15) lists a Japanese font of 7987
 /// glyphs for zh-Hans, zh-Hant, ja and ko alike, by the PostScript name that fontique
 /// follows, while Android itself draws the Noto Sans CJK at the collection index given next
 /// to that name. Its Chinese interface showed a third of the characters as empty boxes, and
