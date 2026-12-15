@@ -33,10 +33,20 @@ function Set-Text([string]$Path, [string]$Pattern, [string]$Replacement) {
 }
 
 Set-Text 'Cargo.toml' '(?s)(\[workspace\.package\].*?^version = ")[^"]+(")' "`${1}$Version`${2}"
-Set-Text 'clients/desktop/packaging/macos/Info.plist' '(<key>CFBundleShortVersionString</key><string>)[^<]+(</string>)' "`${1}$Version`${2}"
-Set-Text 'clients/webos/packaging/appinfo.json' '^(\s*"version": ")[^"]+(",)' "`${1}$Version`${2}"
+# macOS orders the builds of one version by CFBundleVersion, a counter that every release
+# raises by one. Only when the version changes, so that running this twice raises it once.
+$plist = 'clients/desktop/packaging/macos/Info.plist'
+$plistText = [System.IO.File]::ReadAllText((Join-Path $repo $plist))
+$shown = [regex]::Match($plistText, '<key>CFBundleShortVersionString</key><string>([^<]+)</string>').Groups[1].Value
+if ($shown -ne $Version) {
+    $build = [int][regex]::Match($plistText, '<key>CFBundleVersion</key><string>(\d+)</string>').Groups[1].Value
+    Set-Text $plist '(<key>CFBundleVersion</key><string>)\d+(</string>)' "`${1}$($build + 1)`${2}"
+}
+Set-Text $plist '(<key>CFBundleShortVersionString</key><string>)[^<]+(</string>)' "`${1}$Version`${2}"
+Set-Text 'clients/webos/packaging/appinfo.json' '^([ \t]*"version": ")[^"]+(",)' "`${1}$Version`${2}"
 if ($HostTag) {
-    Set-Text '.github/workflows/core.yml' '^(\s*ref: )v\d+\.\d+\.\d+$' "`${1}$HostTag"
+    # The working copy may end lines with CRLF, and $ does not match before the CR.
+    Set-Text '.github/workflows/core.yml' '^([ \t]*ref: )v\d+\.\d+\.\d+(\r?)$' "`${1}$HostTag`${2}"
 }
 
 # The workspace's own entries in Cargo.lock carry the version too.
