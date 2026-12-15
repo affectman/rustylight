@@ -166,3 +166,48 @@ impl State {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The two bits stand in Rustyshine's extension contract, the file `rustylight-stream`
+    /// checks its own extensions against (see `core/stream/src/extensions/contract.rs`).
+    #[test]
+    fn the_restart_and_report_bits_follow_the_contract() {
+        let path = std::env::var("RUSTYSHINE_CONTRACT").unwrap_or_else(|_| {
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../stream/tests/rustyshine-extensions-contract.json"
+            )
+            .into()
+        });
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let file: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let bit = |name: &str| 1u32 << file["capability_bits"][name].as_u64().unwrap();
+        assert_eq!(bit("remote_restart"), REMOTE_RESTART);
+        assert_eq!(bit("client_reports"), CLIENT_REPORTS);
+    }
+
+    /// The packages that keep their own copy of the version carry the workspace's: the
+    /// macOS bundle (the DMG built on Windows copies Info.plist as it is) and the webOS app.
+    /// scripts/release/bump-version.ps1 writes all of them.
+    #[test]
+    fn the_packages_carry_the_workspace_version() {
+        let read = |path: &str| {
+            let path = format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"));
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+        };
+        let version = env!("CARGO_PKG_VERSION");
+        let plist = read("clients/desktop/packaging/macos/Info.plist");
+        assert!(
+            plist.contains(&format!(
+                "<key>CFBundleShortVersionString</key><string>{version}</string>"
+            )),
+            "Info.plist is not at {version}"
+        );
+        let appinfo: serde_json::Value =
+            serde_json::from_str(&read("clients/webos/packaging/appinfo.json")).unwrap();
+        assert_eq!(appinfo["version"], version, "appinfo.json");
+    }
+}

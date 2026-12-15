@@ -9,6 +9,7 @@ pub mod diagnostics;
 pub mod display;
 mod events;
 mod host_events;
+mod menu;
 pub mod overlay;
 mod panel;
 mod recovery;
@@ -124,11 +125,12 @@ pub fn run_with_playback(
     // RUSTYLIGHT_RECORD_METRICS turns the session report on without touching the profile, for
     // the lab and benchmarks.
     let record = client.record_metrics() || std::env::var_os("RUSTYLIGHT_RECORD_METRICS").is_some();
-    let mut report = Reporting::new(record, profile, requested);
+    let mut report = Reporting::new(record, profile, requested, Some(&info.id));
     if let Some(notice) = resolved.notice {
         report.video_notice = Some(notice.to_owned());
     }
     let options = resolved.options;
+    let mut end_app = settings.auto_quit;
     let mut result = play(
         &mut client,
         app,
@@ -141,9 +143,13 @@ pub fn run_with_playback(
             host_modes: info.codec_modes,
         },
         &mut report,
-    );
+    )
+    .map(|ending| {
+        end_app |= ending.end_app;
+        ending.exit_launcher
+    });
     client.disconnect();
-    if result.is_ok() && settings.auto_quit {
+    if result.is_ok() && end_app {
         result = result.and_then(|exit| {
             // The app may have closed itself, or never started: that is the wanted outcome.
             client.end_session_app(app)?;
@@ -168,14 +174,15 @@ struct SessionConfig {
 }
 
 /// One session in three phases: the shell waits for the host to start the app, then the session
-/// streams, recovering the connection when it is lost. Returns whether the launcher closes too.
+/// streams, recovering the connection when it is lost. Returns whether the launcher closes too
+/// and whether the game ends on the host.
 fn play(
     client: &mut Client,
     app: i32,
     start: Start,
     config: SessionConfig,
     report: &mut Reporting,
-) -> Result<bool> {
+) -> Result<session::Ending> {
     let (mut shell, output) = Shell::open(config, report)?;
     let begin = match start {
         Start::Switch(expected) => Begin::Switch(expected),
@@ -184,7 +191,10 @@ fn play(
         Start::Launch => Begin::Launch,
     };
     if let Connected::Abandoned { exit_launcher } = shell.connect(client, begin, app)? {
-        return Ok(exit_launcher);
+        return Ok(session::Ending {
+            exit_launcher,
+            end_app: false,
+        });
     }
     Session::start(shell, output, client, app, report)?.run(client)
 }

@@ -226,6 +226,16 @@ impl NetworkReport {
     }
 }
 
+/// `CURSOR_MODE`: 1 while the client draws the pointer itself.
+pub(crate) fn cursor_mode_payload(client_draws: bool) -> Vec<u8> {
+    vec![u8::from(client_draws)]
+}
+
+/// `SELECT_DISPLAY`: the id of the host monitor to capture.
+pub(crate) fn select_display_payload(id: u32) -> Vec<u8> {
+    id.to_le_bytes().to_vec()
+}
+
 fn u16_at(p: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_le_bytes(p.get(at..at + 2)?.try_into().ok()?))
 }
@@ -437,6 +447,9 @@ impl Probes {
         out
     }
 }
+
+#[cfg(test)]
+mod contract;
 
 #[cfg(test)]
 mod tests {

@@ -1,14 +1,19 @@
 //! The events of the stream window. They are read in one place, in every phase of a session,
 //! and routed by whether there is a stream to send input to; what a local action then does
 //! depends on the phase.
-use super::shell::Shell;
+use super::{
+    menu::{self, Choice, Item},
+    shell::Shell,
+};
 use crate::input::{
-    controls::{Controls, LocalAction},
+    controls::{Controls, LocalAction, MenuInput},
     gamepad::Pads,
+    keyboard::Shortcut,
 };
 use anyhow::Result;
-use rustylight_app::Client;
-use sdl2::event::Event;
+use rustylight_app::{Client, Input};
+use sdl2::{controller::Axis, event::Event, video::FullscreenType};
+use std::time::Instant;
 
 /// Where a session is. The window answers in all three; input reaches the host in one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +35,8 @@ pub(super) enum Decision {
     },
     ToggleMetrics,
     ToggleHelp,
+    /// Leave, and end the game on the host.
+    EndGame,
     /// An action that needs the stream.
     Stream(LocalAction),
 }
@@ -48,7 +55,10 @@ pub(super) fn decide(phase: Phase, action: LocalAction) -> Decision {
         },
         (LocalAction::Metrics, Phase::Streaming | Phase::Recovering) => Decision::ToggleMetrics,
         (LocalAction::Help, Phase::Streaming) => Decision::ToggleHelp,
-        (LocalAction::Metrics | LocalAction::Help, _) => Decision::Nothing,
+        (LocalAction::EndGame, Phase::Streaming) => Decision::EndGame,
+        // The shell opens and closes the menu itself, and only with a stream.
+        (LocalAction::Menu, _) => Decision::Nothing,
+        (LocalAction::Metrics | LocalAction::Help | LocalAction::EndGame, _) => Decision::Nothing,
         (action, Phase::Streaming) => Decision::Stream(action),
         _ => Decision::Nothing,
     }
@@ -99,14 +109,150 @@ impl Shell {
                 .local_clipboard(client, &self.stage.video, self.controls.is_focused());
             return Ok(LocalAction::Continue);
         }
-        handle_player_event(
+        self.track_chord(&event);
+        if self.menu.is_open() {
+            return self.dispatch_in_menu(event, client);
+        }
+        let action = handle_player_event(
             event,
             client,
             &mut self.stage.window,
             &mut self.controls,
             &mut self.pads,
             self.settings.gamepad_unfocused,
-        )
+        )?;
+        if action == LocalAction::Menu {
+            self.toggle_menu(client)?;
+            return Ok(LocalAction::Continue);
+        }
+        Ok(action)
+    }
+
+    /// Select and Start on a controller, for the chord that opens the menu. The buttons still
+    /// reach the game until the menu opens, as on Android.
+    fn track_chord(&mut self, event: &Event) {
+        let now = Instant::now();
+        match *event {
+            Event::ControllerButtonDown { which, button, .. } => {
+                self.chord.button(which, button, true, now);
+            }
+            Event::ControllerButtonUp { which, button, .. } => {
+                self.chord.button(which, button, false, now);
+            }
+            Event::ControllerDeviceRemoved { which, .. } => self.chord.removed(which),
+            _ => {}
+        }
+    }
+
+    /// Opens or closes the stream menu. Opening releases every key, button and stick on the
+    /// host, so nothing stays held in the game while the menu has the input.
+    pub(super) fn toggle_menu(&mut self, client: &Client) -> Result<()> {
+        if self.menu.is_open() {
+            self.menu.close();
+            return Ok(());
+        }
+        self.menu.open();
+        self.stick = menu::Stick::default();
+        self.controls.release(client)?;
+        self.pads.release(client)
+    }
+
+    /// An event while the menu is open: the arrows, the D-pad and the left stick move through
+    /// it, Enter or A runs an entry, Escape or B goes back. Nothing reaches the host; controllers
+    /// that come and go are still announced.
+    fn dispatch_in_menu(&mut self, event: Event, client: &Client) -> Result<LocalAction> {
+        let gamepad_active = self.controls.is_focused() || self.settings.gamepad_unfocused;
+        let key = match event {
+            Event::ControllerDeviceAdded { which, .. } => {
+                self.pads.added(client, which)?;
+                None
+            }
+            Event::ControllerDeviceRemoved { which, .. } => {
+                self.pads.removed(client, which)?;
+                None
+            }
+            Event::ControllerButtonDown { button, .. } if gamepad_active => {
+                menu::button_key(button)
+            }
+            Event::ControllerAxisMotion {
+                axis: Axis::LeftY,
+                value,
+                ..
+            } if gamepad_active => self.stick.vertical(value),
+            Event::ControllerButtonDown { .. }
+            | Event::ControllerButtonUp { .. }
+            | Event::ControllerAxisMotion { .. }
+            | Event::ControllerTouchpadDown { .. }
+            | Event::ControllerTouchpadMotion { .. }
+            | Event::ControllerTouchpadUp { .. }
+            | Event::ControllerSensorUpdated { .. } => None,
+            event => match self
+                .controls
+                .handle_in_menu(event, client, &mut self.stage.window)?
+            {
+                MenuInput::Nothing => None,
+                MenuInput::Key(key) => Some(key),
+                MenuInput::Action(LocalAction::Menu) => {
+                    self.menu.close();
+                    return Ok(LocalAction::Continue);
+                }
+                MenuInput::Action(action) => return Ok(action),
+            },
+        };
+        let Some(key) = key else {
+            return Ok(LocalAction::Continue);
+        };
+        match self.menu.key(key) {
+            Choice::Stay => Ok(LocalAction::Continue),
+            Choice::Close => {
+                self.menu.close();
+                Ok(LocalAction::Continue)
+            }
+            Choice::Run(item) => self.run_menu_item(item, client),
+        }
+    }
+
+    /// Carries out an entry. Switches (metrics, fullscreen, microphone) keep the menu open so
+    /// their new state shows; everything else closes it first.
+    fn run_menu_item(&mut self, item: Item, client: &Client) -> Result<LocalAction> {
+        if !matches!(item, Item::Metrics | Item::Fullscreen | Item::Microphone) {
+            self.menu.close();
+        }
+        Ok(match item {
+            Item::Resume => LocalAction::Continue,
+            Item::Metrics => LocalAction::Metrics,
+            Item::Fullscreen => {
+                self.controls
+                    .run_shortcut(Shortcut::Fullscreen, client, &mut self.stage.window)?;
+                LocalAction::Continue
+            }
+            Item::NextDisplay => LocalAction::NextDisplay,
+            Item::Microphone => LocalAction::Microphone,
+            #[cfg(any(windows, target_os = "macos"))]
+            Item::Files => LocalAction::BinaryClipboard,
+            Item::AltTab | Item::SystemKey => {
+                for &(code, down) in menu::keys(item) {
+                    client.send(Input::Key { code, down })?;
+                }
+                LocalAction::Continue
+            }
+            Item::Disconnect => LocalAction::Disconnect,
+            Item::EndGame => LocalAction::EndGame,
+            Item::Exit => LocalAction::Exit,
+        })
+    }
+
+    /// Whether the window is fullscreen now, for the menu's entry.
+    pub(super) fn fullscreen(&self) -> bool {
+        self.stage.window.fullscreen_state() != FullscreenType::Off
+    }
+
+    /// Opens the menu when Select and Start have been held long enough. Once per pass.
+    pub(super) fn menu_chord(&mut self, client: &Client) -> Result<()> {
+        if self.chord.due(Instant::now()) {
+            self.toggle_menu(client)?;
+        }
+        Ok(())
     }
 }
 
@@ -240,6 +386,21 @@ mod tests {
         );
         for phase in [Phase::Connecting, Phase::Recovering] {
             assert_eq!(decide(phase, LocalAction::Help), Decision::Nothing);
+        }
+    }
+
+    #[test]
+    fn the_game_is_ended_only_from_a_stream() {
+        assert_eq!(
+            decide(Phase::Streaming, LocalAction::EndGame),
+            Decision::EndGame
+        );
+        for phase in [Phase::Connecting, Phase::Recovering] {
+            assert_eq!(decide(phase, LocalAction::EndGame), Decision::Nothing);
+        }
+        // The shell handles the menu before the table: nothing here for any phase.
+        for phase in PHASES {
+            assert_eq!(decide(phase, LocalAction::Menu), Decision::Nothing);
         }
     }
 

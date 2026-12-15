@@ -353,7 +353,7 @@ impl Launcher {
             } => self.send(Action::Switch(address, expected, app)),
             Step::TakeOver(address, app) => self.send(Action::TakeOver(address, app)),
             Step::End(address, expected) => self.send(Action::End(address, expected)),
-            Step::Wake(address) => self.send(Action::Wake(address)),
+            Step::Wake(address) => self.wake(address),
             Step::RenamePrompt(address) => self.prompt_rename(address),
             Step::Rename(address) => {
                 if input.is_empty() {

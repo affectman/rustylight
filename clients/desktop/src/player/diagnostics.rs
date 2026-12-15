@@ -612,6 +612,22 @@ impl Recorder {
         &self.path
     }
 
+    /// How long the session took to start: from the report's beginning, before the host was
+    /// asked, to the stream, and to its first frame at the decoder.
+    pub fn startup(&mut self, to_stream_ms: u128, to_first_frame_ms: u128) -> Result<()> {
+        self.write_record(&serde_json::json!({
+            "type": "startup",
+            "to_stream_ms": to_stream_ms,
+            "to_first_frame_ms": to_first_frame_ms,
+        }))
+    }
+
+    /// The computer the session runs on, by its id. The launcher reads this record to
+    /// send the report to that computer.
+    pub fn host(&mut self, id: &str) -> Result<()> {
+        self.write_record(&serde_json::json!({"type": "host", "host_id": id}))
+    }
+
     pub fn origin(&self) -> Instant {
         self.started
     }

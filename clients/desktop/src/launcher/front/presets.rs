@@ -63,6 +63,37 @@ pub fn presets() -> [Profile; 3] {
     ]
 }
 
+/// The profile of a first start, from the screen and the decoder of this computer, so that
+/// the first stream is sharp without a visit to the settings: the size of the screen, at its
+/// refresh rate up to 120 Hz. A screen larger than 2560 × 1600 gets 60 Hz, the sharp picture
+/// first; "Game 120" is one click away. Without a hardware HEVC decoder the profile stays
+/// what H.264 carries well. The bitrate follows the profile (automatic bitrate).
+pub fn first_start_profile(size: (u32, u32), rate: Option<u32>, hardware_hevc: bool) -> Profile {
+    if !hardware_hevc || size.0 < 1280 || size.1 < 720 {
+        return Profile::default();
+    }
+    // What a stream may be: up to 4K, even sides.
+    let scale = (3840. / f64::from(size.0))
+        .min(2160. / f64::from(size.1))
+        .min(1.);
+    let side = |value: u32| ((f64::from(value) * scale) as u32) & !1;
+    let (width, height) = (side(size.0), side(size.1));
+    let fits_fast = width <= 2560 && height <= 1600;
+    let fps = match rate {
+        Some(rate) if fits_fast => rate.clamp(60, 120),
+        _ => 60,
+    };
+    let mut profile = Profile {
+        width,
+        height,
+        fps,
+        bitrate_kbps: 0,
+        hevc: true,
+    };
+    profile.bitrate_kbps = recommended_bitrate(profile);
+    profile
+}
+
 /// Bitrate slider position on a logarithmic scale between 0.5 and 500 Mbit/s.
 pub fn bitrate_position(kbps: u32) -> f32 {
     ((f64::from(kbps).clamp(MIN_KBPS, MAX_KBPS) / MIN_KBPS).ln() / (MAX_KBPS / MIN_KBPS).ln())

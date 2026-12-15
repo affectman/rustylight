@@ -10,6 +10,54 @@ fn front() -> DesktopFront {
 }
 
 #[test]
+fn a_first_start_fits_the_profile_to_the_screen_and_the_decoder() {
+    let fitted = |size, rate| first_start_profile(size, rate, true);
+    // A MacBook panel within 2560 × 1600 runs at its own rate, up to 120.
+    let mac = fitted((2560, 1600), Some(120));
+    assert_eq!(
+        (mac.width, mac.height, mac.fps, mac.hevc),
+        (2560, 1600, 120, true)
+    );
+    assert_eq!(mac.bitrate_kbps, recommended_bitrate(mac));
+    assert_eq!(fitted((2560, 1440), Some(165)).fps, 120);
+    assert_eq!(fitted((1920, 1080), Some(75)).fps, 75);
+    assert_eq!(fitted((1920, 1080), None).fps, 60);
+    // A larger screen gets 60, the sharp picture first, within the 2160 lines a host encodes.
+    let large = fitted((3456, 2234), Some(120));
+    assert_eq!((large.width, large.height, large.fps), (3340, 2160, 60));
+    // Above 4K the stream is scaled to what a host encodes, with even sides.
+    let five_k = fitted((5120, 2880), Some(60));
+    assert_eq!((five_k.width, five_k.height), (3840, 2160));
+    assert_eq!(fitted((1367, 769), Some(60)).width, 1366);
+    // Without a hardware HEVC decoder, and on a small screen, the old default stays.
+    assert_eq!(
+        first_start_profile((2560, 1600), Some(120), false),
+        Profile::default()
+    );
+    assert_eq!(fitted((1024, 768), Some(60)), Profile::default());
+
+    // The front applies it once, to a profile nobody chose, and saves it as a change.
+    let hevc = Caps::new(crate::media::video::caps::H264 | crate::media::video::caps::HEVC);
+    let mut fresh = DesktopFront::new(&Settings::default(), hevc).starting_fresh(true);
+    fresh.display((2560, 1600), Some(120));
+    assert_eq!(fresh.draft.profile, mac);
+    assert!(fresh.draft.playback.auto_bitrate && fresh.dirty());
+    fresh.display((1920, 1080), Some(60));
+    assert_eq!(
+        fresh.draft.profile, mac,
+        "the screen is told again: nothing changes"
+    );
+    // A stored profile and a launcher that has settings already are left alone.
+    let mut chosen = DesktopFront::new(&Settings::default(), hevc).starting_fresh(true);
+    chosen.load(Profile::gaming(), false, &Settings::default().prefs);
+    chosen.display((1920, 1080), Some(60));
+    assert_eq!(chosen.draft.profile, Profile::gaming());
+    let mut settled = front();
+    settled.display((2560, 1600), Some(120));
+    assert_eq!(settled.draft.profile, Profile::default());
+}
+
+#[test]
 fn bitrate_slider_round_trips_on_a_log_scale() {
     for kbps in [500, 8000, 18000, 62000, 150_000, 500_000] {
         let back = bitrate_from_position(bitrate_position(kbps));
@@ -190,6 +238,10 @@ fn every_control_of_the_settings_pages_changes_the_draft() {
         for item in section.items.iter() {
             // A control the pages draw and no setter applies would leave the draft as it was.
             let mut front = front();
+            // Kept in updates.json, not in the draft: flipping it here would change this PC.
+            if item.key.as_str() == "daily-update-check" {
+                continue;
+            }
             match item.kind {
                 SettingKind::Toggle => front.set_flag(&item.key, !item.checked),
                 SettingKind::Choice | SettingKind::Picker => {

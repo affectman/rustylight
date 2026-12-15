@@ -91,6 +91,8 @@ if ($Android) {
     if (-not $apksigner) { throw 'apksigner not found in the Android SDK build-tools.' }
     $apks = Get-ChildItem -LiteralPath (Join-Path $repo 'clients/android/app/build/outputs/apk/preview') -Filter '*-preview.apk'
     if (-not $apks) { throw 'No preview APKs were produced.' }
+    # R8 drops what only the Rust library calls unless proguard-rules.pro keeps it.
+    Invoke-Step 'JNI names in the minified APKs' { python -B scripts/check-jni-names.py @($apks.FullName) }
     Invoke-Step "apksigner verify ($($apks.Count) APKs)" {
         foreach ($apk in $apks) {
             & $apksigner verify $apk.FullName

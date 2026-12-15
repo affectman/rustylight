@@ -28,7 +28,7 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 3. 选择桌面或游戏。画质在 **Stream profiles** 页面设置：**Work**（1080p60）、**Game 120**、**Economy** 或你自己的参数。上一次会话总是主页上的第一个按钮。
 4. **Alt+Enter** 在 Windows 和 macOS 上切换全屏；在 macOS 上 **Ctrl+Cmd+F** 也可以。要让 Mac 上的串流占用单独的 Space（就像窗口绿色按钮那样），选择 **Settings → Display → Stream window → macOS full screen**。**Ctrl+Alt+Shift+Q** 关闭串流并释放输入。**End the game on the host** 会停止远程电脑上的应用。在 Android 上屏幕用作触控板，并可使用系统键盘和实体手柄。
 
-界面跟随系统语言：俄语系统显示俄语，其他情况显示英语。可以在 **Settings** 中更改。
+界面跟随系统语言：俄语、英语、德语、西班牙语、日语或中文（简体），其他系统显示英语。可以在 **设置** 中更改。俄语和英语以外的语言为机器翻译。
 
 客户端会记住主机的证书。如果你重装了 Rustyshine 并看到证书已更改的提示，请先检查这台电脑，然后删除旧的配对并获取新的 PIN。短暂断线后，Rustylight 会在 60 秒内尝试恢复会话；超过这段时间后，请从目录中重新启动应用。
 
@@ -54,6 +54,8 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 ## 快捷键与指标
 
 在串流窗口中，Mac 上的 **Ctrl+Shift+Option+H** 或 Windows 上的 **Ctrl+Shift+Alt+H** 会列出所有串流快捷键。**Ctrl+Shift+Option+S** 或 **Ctrl+Shift+Alt+S** 显示或隐藏指标：接收、提交和显示的 FPS，压缩码率，队列等待，带 FEC 的帧组装，接收线程负载，跳帧，音频缓冲和重连。`N/A` 表示平台不确认实际显示。
+
+按 **Ctrl+Shift+Option+O** 或 **Ctrl+Shift+Alt+O**，或在手柄上同时按住 **Select** 和 **Start** 一秒，即可打开串流菜单：继续、指标、全屏、下一个主机屏幕、麦克风、文件传输、在电脑上按 Alt+Tab 和 Win 键、断开、退出游戏（会先确认）以及关闭 Rustylight。用方向键或十字键移动，Enter 或 **A** 执行，Escape 或 **B** 返回。菜单打开时不会向电脑发送任何输入。
 
 如果三秒中有两秒连接质量差（视频丢包超过 3% 或 RTT 超过 150 毫秒），串流上会出现显示丢包和延迟的警告。
 

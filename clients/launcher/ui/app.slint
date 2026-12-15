@@ -560,10 +560,13 @@ export component AppWindow inherits Window {
             }
         }
 
+        // The hints stand on the page's own background: the line of text spans 22 to 42 px
+        // from the bottom, so the background is solid up to 46 px and fades above. At 55 %
+        // the hint shared its height with the heading of the row below the computers.
         if root.gamepad || (root.tv && root.page == Page.home): Rectangle {
             y: root.height - 64px;
             height: 64px;
-            background: @linear-gradient(0deg, Theme.bg 55%, #0B0E1300 100%);
+            background: @linear-gradient(0deg, Theme.bg 72%, #0B0E1300 100%);
             HorizontalLayout {
                 padding-left: Adapt.gutter;
                 spacing: 28px;

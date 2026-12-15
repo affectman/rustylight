@@ -17,9 +17,20 @@ pub(super) struct Reporting {
     pub(super) audio_notice: Option<String>,
 }
 impl Reporting {
-    pub(super) fn new(enabled: bool, profile: Profile, options: StreamOptions) -> Self {
-        let opened = enabled.then(|| {
-            diagnostics::directory().and_then(|path| Recorder::create_in(&path, profile, options))
+    /// `host` is the id of the computer the session runs on: the report says where it
+    /// belongs, so that the launcher can send it there.
+    pub(super) fn new(
+        enabled: bool,
+        profile: Profile,
+        options: StreamOptions,
+        host: Option<&str>,
+    ) -> Self {
+        let opened = enabled.then(|| -> Result<Recorder> {
+            let mut recorder = Recorder::create_in(&diagnostics::directory()?, profile, options)?;
+            if let Some(host) = host {
+                recorder.host(host)?;
+            }
+            Ok(recorder)
         });
         let (recorder, failure) = match opened {
             Some(Ok(recorder)) => {
@@ -98,6 +109,8 @@ pub(super) struct Counters {
     pub(super) playback_start: Instant,
     /// When the report began, before the host was asked to start anything.
     pub(super) session_start: Instant,
+    /// The first frame of the session reached the decoder: its start is known.
+    pub(super) first_frame: bool,
 }
 
 impl Counters {
@@ -111,7 +124,28 @@ impl Counters {
             last_stats: started,
             playback_start: Instant::now(),
             session_start,
+            first_frame: false,
         }
+    }
+
+    /// The start of the session, once its first frame reached the decoder: how long the
+    /// host took to start the stream, and the first frame after it, in milliseconds.
+    pub(super) fn startup(&mut self, now: Instant) -> Option<(u128, u128)> {
+        if std::mem::replace(&mut self.first_frame, true) {
+            return None;
+        }
+        let since = |at: Instant| at.saturating_duration_since(self.session_start).as_millis();
+        Some((since(self.playback_start), since(now)))
+    }
+}
+
+impl Reporting {
+    /// The start of the session, in the log and in the session report.
+    pub(super) fn startup(&mut self, to_stream_ms: u128, to_first_frame_ms: u128) {
+        eprintln!(
+            "Stream start: {to_stream_ms} ms to the stream, {to_first_frame_ms} ms to the first frame"
+        );
+        self.record(|recorder| recorder.startup(to_stream_ms, to_first_frame_ms));
     }
 }
 
@@ -160,7 +194,14 @@ mod tests {
 
     #[test]
     fn disabled_recording_creates_no_recorder() {
-        let mut report = Reporting::new(false, Profile::default(), StreamOptions::default());
+        let origin = Instant::now();
+        let mut counters = Counters::new(origin);
+        let first = counters.startup(origin + std::time::Duration::from_millis(1500));
+        assert!(
+            first.is_some_and(|(to_stream, to_frame)| to_stream <= to_frame && to_frame == 1500)
+        );
+        assert_eq!(counters.startup(origin), None, "the start is told once");
+        let mut report = Reporting::new(false, Profile::default(), StreamOptions::default(), None);
         assert!(report.recorder.is_none());
         report.sample(Sample::default());
         report.finish(true).unwrap();

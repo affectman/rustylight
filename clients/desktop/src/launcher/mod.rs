@@ -3,6 +3,7 @@
 pub mod front;
 pub mod host;
 pub mod navigation;
+pub mod reports;
 pub mod updates;
 
 /// Set while a stream window runs. The launcher then lets go of the controllers: the player

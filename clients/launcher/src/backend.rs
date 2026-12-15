@@ -97,7 +97,9 @@ pub enum Action {
     /// Lists a host's apps by name (true) or in the host's order.
     SetSorted(String, String, bool),
     SetAppPreset(String, String, i32, Option<i32>),
-    Wake(String),
+    /// Wake the computer and open it once it answers. Set by the launcher when the user
+    /// stops waiting.
+    Wake(String, Arc<AtomicBool>),
     Rename(String, String),
     /// Load the stored state again after [`Update::Unavailable`].
     RetryStart,
@@ -149,6 +151,8 @@ pub enum Update {
     Cover(String, String, i32, Instant, Cover),
     /// Work for the platform front, e.g. the result of an update check.
     Front(FrontWork),
+    /// A line for the status of the home page, a message of the catalog: a newer release.
+    Notice(String),
 }
 
 #[derive(Clone)]
@@ -395,9 +399,15 @@ impl Worker {
                 self.prefs = prefs;
                 self.open(&address)
             }
-            Action::Wake(address) => {
-                self.client.wake_host(&address)?;
-                Ok(Outcome::Hosts)
+            Action::Wake(address, cancelled) => {
+                let woken = std::cell::RefCell::new(self);
+                wait_awake(
+                    &cancelled,
+                    WAKE_PATIENCE,
+                    || woken.borrow().client.wake_host(&address),
+                    || woken.borrow_mut().open(&address),
+                    thread::sleep,
+                )
             }
             Action::Restart(address) => {
                 self.client.inspect(&address)?;
@@ -440,6 +450,44 @@ impl Worker {
         self.client = client;
         self.prefs = prefs;
         Ok(())
+    }
+}
+
+/// How long a computer may take to wake up before the launcher gives up.
+const WAKE_PATIENCE: Duration = Duration::from_secs(90);
+/// A magic packet goes out again this often: a sleeping network card may miss one.
+const WAKE_AGAIN: Duration = Duration::from_secs(5);
+/// How often the launcher looks whether the computer answers.
+const WAKE_LOOK: Duration = Duration::from_secs(2);
+
+/// Wake a computer and open it once it answers: the library, or the PIN page of a computer
+/// that was not paired. Its own answer (refused, revoked) ends the wait at once.
+fn wait_awake(
+    cancelled: &AtomicBool,
+    patience: Duration,
+    mut wake: impl FnMut() -> Result<()>,
+    mut open: impl FnMut() -> Result<Outcome>,
+    mut sleep: impl FnMut(Duration),
+) -> Result<Outcome> {
+    let started = Instant::now();
+    let mut waited = Duration::ZERO;
+    let mut woken_at = None;
+    loop {
+        anyhow::ensure!(!cancelled.load(Ordering::Acquire), "Пробуждение отменено");
+        if woken_at.is_none_or(|at| waited.saturating_sub(at) >= WAKE_AGAIN) {
+            wake()?;
+            woken_at = Some(waited);
+        }
+        match open() {
+            Ok(outcome) => return Ok(outcome),
+            Err(error) if rustylight_app::terminal_resume_error(&error) => return Err(error),
+            Err(error) if waited >= patience || started.elapsed() >= patience => {
+                return Err(error.context("Компьютер не проснулся за полторы минуты"));
+            }
+            Err(_) => {}
+        }
+        sleep(WAKE_LOOK);
+        waited += WAKE_LOOK;
     }
 }
 
@@ -640,6 +688,68 @@ mod tests {
             std::env::temp_dir().join(format!("rustylight-covers-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         folder
+    }
+
+    #[test]
+    fn a_woken_computer_is_opened_once_it_answers() {
+        let (wakes, looks) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+        let cancelled = AtomicBool::new(false);
+        // Asleep for eleven seconds: six looks, a packet every five seconds.
+        let outcome = wait_awake(
+            &cancelled,
+            WAKE_PATIENCE,
+            || {
+                wakes.set(wakes.get() + 1);
+                Ok(())
+            },
+            || {
+                looks.set(looks.get() + 1);
+                if looks.get() < 7 {
+                    anyhow::bail!("timed out")
+                }
+                Ok(Outcome::Hosts)
+            },
+            |_| {},
+        );
+        assert!(matches!(outcome, Ok(Outcome::Hosts)));
+        assert_eq!((looks.get(), wakes.get()), (7, 3));
+
+        // A computer that never wakes: the wait ends with why.
+        let never = wait_awake(
+            &cancelled,
+            Duration::from_secs(10),
+            || Ok(()),
+            || anyhow::bail!("timed out"),
+            |_| {},
+        );
+        let said = format!("{:#}", never.err().unwrap());
+        assert!(said.starts_with("Компьютер не проснулся"), "{said}");
+
+        // The computer's own refusal is final, and so is the user leaving.
+        let looks = std::cell::Cell::new(0);
+        let revoked = wait_awake(
+            &cancelled,
+            WAKE_PATIENCE,
+            || Ok(()),
+            || {
+                looks.set(looks.get() + 1);
+                Err(rustylight_app::HostError::Revoked.into())
+            },
+            |_| {},
+        );
+        assert!(revoked.is_err());
+        assert_eq!(looks.get(), 1);
+        cancelled.store(true, Ordering::Release);
+        assert!(
+            wait_awake(
+                &cancelled,
+                WAKE_PATIENCE,
+                || Ok(()),
+                || Ok(Outcome::Hosts),
+                |_| {}
+            )
+            .is_err()
+        );
     }
 
     #[test]

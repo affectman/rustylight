@@ -130,6 +130,9 @@ switch ($PSCmdlet.ParameterSetName) {
         $signer = Find-Apksigner
         $built = @(Get-ChildItem -LiteralPath $apks -Filter 'app-*-preview.apk')
         if ($built.Count -ne 3) { throw "Expected three APKs, found $($built.Count) in $apks" }
+        # R8 drops what only the Rust library calls unless proguard-rules.pro keeps it.
+        & python -B (Join-Path $root 'scripts/check-jni-names.py') @($built.FullName)
+        if ($LASTEXITCODE) { throw 'A release APK lacks a class or method the native library calls by name' }
         foreach ($apk in $built) {
             $abi = $apk.Name -replace '^app-(.+)-preview\.apk$', '$1'
             $report = & $signer verify --print-certs $apk.FullName 2>&1

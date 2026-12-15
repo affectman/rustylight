@@ -274,6 +274,7 @@ pub(crate) fn select_language(language: Language) {
     if let Err(error) = slint::select_bundled_translation(code) {
         log::warn!("Interface language {code:?} unavailable: {error:?}");
     }
+    han::follow(code);
 }
 
 fn apply(ui: &AppWindow, launcher: &mut Launcher, models: &mut Models) {
@@ -549,7 +550,12 @@ pub fn run(config: Config) -> Result<()> {
     let ticker = Timer::default();
     ticker.start(TimerMode::Repeated, Duration::from_millis(500), move || {
         with_launcher(|launcher, ui| {
-            if !display_known && let Some((size, rate)) = native_display(ui) {
+            // After the stored state is loaded: a front may fit an unchosen profile to
+            // the screen, and a load after that would put the stored one back.
+            if !display_known
+                && launcher.ready
+                && let Some((size, rate)) = native_display(ui)
+            {
                 display_known = true;
                 launcher.edit_settings(|front| front.display(size, rate));
             }
@@ -642,6 +648,8 @@ fn finish_saving(shared: &Shared) {
         }
     }
 }
+
+mod han;
 
 // Slint's software renderer draws the README picture. The webOS build (32-bit ARM Linux)
 // leaves that renderer out, like Android, so the picture is drawn on the desktop only.

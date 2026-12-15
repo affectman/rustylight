@@ -6,6 +6,7 @@ use super::{
     SessionConfig,
     decoder::{DecoderSlot, open_first},
     events::{Decision, Phase, decide},
+    menu::{Chord, Menu, Stick},
     recovery::Cancel,
     report::Reporting,
     sdl,
@@ -43,6 +44,10 @@ pub(super) struct Shell {
     /// Lets the stream's threads wake the session loop out of its wait.
     pub(super) wakeup: Wakeup,
     pub(super) pads: Pads,
+    /// The stream menu, and the controller chord and stick that drive it.
+    pub(super) menu: Menu,
+    pub(super) chord: Chord,
+    pub(super) stick: Stick,
     pub(super) audio: AudioSubsystem,
     pub(super) decoder: DecoderSlot,
     pub(super) stage: Stage,
@@ -133,6 +138,9 @@ impl Shell {
                 waited: None,
                 wakeup,
                 pads,
+                menu: Menu::default(),
+                chord: Chord::default(),
+                stick: Stick::default(),
                 audio,
                 decoder: DecoderSlot::new(decoder),
                 stage,

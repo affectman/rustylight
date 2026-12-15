@@ -171,6 +171,7 @@ const FIELDS: &[Field<AndroidFront>] = &[
         "send-session-reports",
         "Отправить отчёты сеансов",
     ),
+    Entry::button("session", "update-app", "Обновить приложение"),
     Entry::toggle(
         "session",
         "connection-warnings",
@@ -555,8 +556,8 @@ impl Front for AndroidFront {
     }
 
     fn action(&mut self, key: &str, _: &Context) -> Result<()> {
-        if key == "send-session-reports" {
-            self.bridge.with(|env, class, activity| {
+        match key {
+            "send-session-reports" => self.bridge.with(|env, class, activity| {
                 env.call_static_method(
                     class,
                     jni::jni_str!("sendSessionReports"),
@@ -564,7 +565,17 @@ impl Front for AndroidFront {
                     &[JValue::Object(activity)],
                 )?;
                 Ok(())
-            })?;
+            })?,
+            "update-app" => self.bridge.with(|env, class, activity| {
+                env.call_static_method(
+                    class,
+                    jni::jni_str!("updateApp"),
+                    jni::jni_sig!("(Landroid/app/Activity;)V"),
+                    &[JValue::Object(activity)],
+                )?;
+                Ok(())
+            })?,
+            _ => {}
         }
         Ok(())
     }

@@ -9,7 +9,7 @@ pub use presets::app_launch_profile;
 
 use crate::{
     config::settings::{Playback, Settings},
-    launcher::updates,
+    launcher::{reports, updates},
     media::video::Caps,
 };
 use anyhow::Result;
@@ -36,6 +36,16 @@ enum ReleaseStatus {
     Checked(Result<Option<updates::Release>>),
 }
 
+/// Sending the session reports to their computers, started from the settings.
+#[derive(Default)]
+enum ReportsStatus {
+    #[default]
+    Idle,
+    Sending,
+    /// What it came to, sentence by sentence, each a message of the catalog.
+    Done(Vec<String>),
+}
+
 pub struct DesktopFront {
     saved: Draft,
     draft: Draft,
@@ -47,6 +57,10 @@ pub struct DesktopFront {
     native_rate: Option<u32>,
     release_feed: Option<url::Url>,
     release: ReleaseStatus,
+    reports: ReportsStatus,
+    /// No settings were stored yet: the stream profile is fitted to this computer's screen
+    /// when the launcher learns it.
+    first_start: bool,
 }
 
 impl DesktopFront {
@@ -71,7 +85,15 @@ impl DesktopFront {
             native_rate: None,
             release_feed,
             release,
+            reports: ReportsStatus::Idle,
+            first_start: false,
         }
+    }
+
+    /// A launcher that found no stored settings fits the stream profile to the screen.
+    pub fn starting_fresh(mut self, first_start: bool) -> Self {
+        self.first_start = first_start;
+        self
     }
 
     fn tr<'a>(&self, source: &'a str) -> &'a str {
@@ -99,6 +121,43 @@ impl Front for DesktopFront {
         self.settings_sections()
     }
 
+    /// The daily look for a newer release, when it is due: a newer one is named on the
+    /// home page and in About.
+    fn started(&mut self, cx: &Context) {
+        let Some(feed) = self.release_feed.clone() else {
+            return;
+        };
+        let mut daily = updates::Daily::load();
+        let now = std::time::SystemTime::now();
+        if !daily.due(now) {
+            return;
+        }
+        daily.checked(now);
+        if let Err(error) = daily.save() {
+            log::warn!("The time of the update check was not saved: {error:#}");
+        }
+        self.release = ReleaseStatus::Checking;
+        let sender = cx.sender.clone();
+        thread::spawn(move || {
+            let result = updates::check(&feed);
+            let version = result
+                .as_ref()
+                .ok()
+                .and_then(Option::as_ref)
+                .map(|release| release.version.to_string());
+            sender.send(Update::Front(Box::new(move |front| {
+                if let Some(front) = front.any().downcast_mut::<DesktopFront>() {
+                    front.release = ReleaseStatus::Checked(result);
+                }
+            })));
+            if let Some(version) = version {
+                sender.send(Update::Notice(format!(
+                    "Вышел Rustylight {version}. Скачать — «Настройки → О программе»."
+                )));
+            }
+        });
+    }
+
     fn pick_preset(&mut self, index: i32) {
         self.pick_stream_preset(index);
     }
@@ -111,6 +170,14 @@ impl Front for DesktopFront {
     }
 
     fn set_flag(&mut self, key: &str, value: bool) {
+        if key == "daily-update-check" {
+            let mut daily = updates::Daily::load();
+            daily.off = !value;
+            if let Err(error) = daily.save() {
+                log::warn!("The update check setting was not saved: {error:#}");
+            }
+            return;
+        }
         if !self.set_stream_flag(key, value)
             && !self.draft.playback.rustyshine.set_flag(key, value)
             && !settings::set_flag(FIELDS, self, key, value)
@@ -128,6 +195,22 @@ impl Front for DesktopFront {
     fn action(&mut self, key: &str, cx: &Context) -> Result<()> {
         match key {
             "open-reports" => open_reports(),
+            "send-reports" => {
+                if !matches!(self.reports, ReportsStatus::Sending) {
+                    self.reports = ReportsStatus::Sending;
+                    let sender = cx.sender.clone();
+                    // A computer that does not answer takes the connection timeout.
+                    thread::spawn(move || {
+                        let said = reports::send_all();
+                        sender.send(Update::Front(Box::new(move |front| {
+                            if let Some(front) = front.any().downcast_mut::<DesktopFront>() {
+                                front.reports = ReportsStatus::Done(said);
+                            }
+                        })));
+                    });
+                }
+                Ok(())
+            }
             "check-updates" => {
                 if let Some(feed) = self.release_feed.clone()
                     && !matches!(self.release, ReleaseStatus::Checking)
@@ -192,6 +275,12 @@ impl Front for DesktopFront {
     fn display(&mut self, size: (u32, u32), rate: Option<u32>) {
         self.native_size = Some(size);
         self.native_rate = rate;
+        // The launcher tells the screen once its stored state is loaded, so this is the
+        // profile nobody has chosen yet.
+        if std::mem::take(&mut self.first_start) && self.draft.profile == Profile::default() {
+            self.draft.profile = presets::first_start_profile(size, rate, self.caps.hevc());
+            self.draft.playback.auto_bitrate = true;
+        }
     }
 
     fn any(&mut self) -> &mut dyn Any {

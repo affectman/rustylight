@@ -208,9 +208,11 @@ impl Language {
 }
 
 fn translate(catalog: &Catalog, text: &str, depth: u8) -> String {
-    if let Some(known) = known(catalog, text, depth) {
-        return known;
+    if let Some(exact) = catalog.texts.get(text) {
+        return exact.clone();
     }
+    // The chain before a template over the whole text: a template that ends in a value would
+    // otherwise take the links after it into that value, and they would stay untranslated.
     if depth < 6 {
         for (at, _) in text.match_indices(": ") {
             if let Some(head) = known(catalog, &text[..at], depth) {
@@ -218,7 +220,7 @@ fn translate(catalog: &Catalog, text: &str, depth: u8) -> String {
             }
         }
     }
-    text.to_owned()
+    known(catalog, text, depth).unwrap_or_else(|| text.to_owned())
 }
 
 fn known(catalog: &Catalog, text: &str, depth: u8) -> Option<String> {
@@ -348,6 +350,14 @@ mod tests {
             english.message("Сохранённые данные недоступны: os error 5"),
             "Saved data is unavailable: os error 5"
         );
+        // A template that ends in a value does not take the next link of the chain into it:
+        // the reason after the port was left in Russian.
+        assert_eq!(
+            english.message(
+                "Компьютер 10.0.0.2:47989 недоступен. Проверьте адрес, VPN и доступ к порту 47984: Компьютер отклонил соединение. Rustyshine на нём не запущен или слушает другой порт"
+            ),
+            "The computer 10.0.0.2:47989 is unreachable. Check the address, the VPN and access to port 47984: The computer refused the connection. Rustyshine is not running on it or listens on another port"
+        );
         assert_eq!(english.message("something else"), "something else");
         assert_eq!(
             Language::RUSSIAN.message("Сохранённые данные недоступны: x"),
@@ -362,10 +372,37 @@ mod tests {
         assert_eq!(Language::for_locale("ru_UA.UTF-8"), Language::RUSSIAN);
         assert_eq!(Language::for_locale("en-US"), english);
         assert_eq!(Language::for_locale("EN_gb"), english);
-        // No catalog for these yet: English, not the source language.
-        assert_eq!(Language::for_locale("zh-Hans-CN"), english);
-        assert_eq!(Language::for_locale("de-DE"), english);
+        // The languages of the documentation site have catalogs of their own.
+        for (tag, code) in [
+            ("de-DE", "de"),
+            ("es_MX.UTF-8", "es"),
+            ("ja-JP", "ja"),
+            ("zh-Hans-CN", "zh"),
+            ("zh_TW", "zh"),
+        ] {
+            assert_eq!(Language::for_locale(tag).code(), code, "{tag}");
+        }
+        // No catalog for these: English, not the source language.
+        assert_eq!(Language::for_locale("fr-FR"), english);
         assert_eq!(Language::for_locale(""), english);
+    }
+
+    #[test]
+    fn every_language_of_the_site_has_a_name_of_its_own() {
+        let names: Vec<_> = Language::all()
+            .map(|language| (language.code(), language.name()))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("ru", "Русский"),
+                ("en", "English"),
+                ("de", "Deutsch"),
+                ("es", "Español"),
+                ("ja", "日本語"),
+                ("zh", "简体中文"),
+            ]
+        );
     }
 
     #[test]

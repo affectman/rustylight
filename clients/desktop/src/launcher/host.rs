@@ -150,19 +150,5 @@ impl Host for DesktopHost {
 /// one before it stays as `viewer-previous.log`, so a session that went well does not erase
 /// the one a user wants to report.
 fn open_viewer_log() -> Option<(std::path::PathBuf, std::fs::File)> {
-    let directory = crate::player::diagnostics::directory().ok()?;
-    let path = directory.join("viewer-last.log");
-    let opened = std::fs::create_dir_all(&directory).and_then(|()| {
-        if path.exists() {
-            std::fs::rename(&path, directory.join("viewer-previous.log"))?;
-        }
-        std::fs::File::create(&path)
-    });
-    match opened {
-        Ok(file) => Some((path, file)),
-        Err(error) => {
-            eprintln!("Viewer log not opened: {error}");
-            None
-        }
-    }
+    crate::log_file::open("viewer")
 }
