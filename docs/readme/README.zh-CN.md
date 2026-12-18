@@ -18,7 +18,7 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`，或免安装的 `Rustylight-windows-x64-portable.zip` |
 | Apple Silicon 上的 macOS 13+ | `Rustylight-macos-arm64.dmg` |
-| Android 和 Android TV 10+ | 大多数手机和电视用 `arm64-v8a` 的 APK；`armeabi-v7a` 和 `x86_64` 版本放在旁边 |
+| Android 和 Android TV 10+ | 大多数手机用 `arm64-v8a` 的 APK；很多电视是 32 位系统，需要 `armeabi-v7a`（见 [Android TV](#android-tv)）；`x86_64` 用于模拟器 |
 | webOS 22+ 的 LG 电视 | IPK，在开发者模式下安装——参见 [LG 电视](#lg-电视) |
 
 ## 首次连接
@@ -37,6 +37,8 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 在 Android 上，触控笔会把悬停、触碰、压力、倾斜和橡皮擦传给支持原生输入的主机。对于有线 Xbox 360、One 和 Series 手柄，请打开 **Settings → Direct Xbox control over USB**：会话开始时 Android 会请求权限，退出时系统驱动会重新接管设备。
 
 完整指南在 Rustyshine 网站上：[Rustylight](https://affectman.github.io/rustyshine/zh/guides/rustylight/) 和 [Mac 客户端](https://affectman.github.io/rustyshine/zh/guides/mac-client/)。
+
+电视没有声音、APK 选错、黑屏等问题，参见[常见问题](https://affectman.github.io/rustyshine/zh/start/faq/)。
 
 ## 搭配 Rustyshine 主机
 
@@ -69,6 +71,12 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 
 如何在同一设备上把会话与 Moonlight 比较：[docs/measurement.md](../measurement.md)（英文）。
 
+## Android TV
+
+1. **选择版本。** 很多电视即使用 64 位处理器，运行的也是 32 位 Android，需要 `Rustylight-android-armeabi-v7a.apk`。`arm64-v8a` 版本只能装在 64 位系统上，否则 Android 会提示 **未安装应用**。有 adb 时，`adb shell getprop ro.product.cpu.abilist` 会列出系统：排在第一位的是 `arm64-v8a` 就是 64 位。
+2. **把文件传到电视上。** 电视上 Google Play 里的免费应用 **Downloader** 可以打开 `https://github.com/affectman/rustylight/releases/latest/download/Rustylight-android-armeabi-v7a.apk`（或结尾为 `arm64-v8a.apk` 的同一地址）。也可以用 U 盘加文件管理器，或者 `adb install`。
+3. Android 询问时，允许该应用安装未知应用，然后打开 Rustylight。之后的版本通过 **设置 → 更新应用** 安装。
+
 ## LG 电视
 
 LG 客户端是一个原生 webOS 应用。LG Content Store 中没有它：商店只接受普通卖家的网页应用，而电视浏览器无法打开低延迟串流所需的 UDP 套接字。请在开发者模式下安装：
@@ -76,6 +84,8 @@ LG 客户端是一个原生 webOS 应用。LG Content Store 中没有它：商�
 1. 在电视上从 LG Content Store 安装 **Developer Mode**，登录 LG 开发者账户（在 webostv.developer.lge.com 免费注册），并打开 **Dev Mode Status** 和 **Key Server**。应用会显示电视的 IP 和 passphrase。
 2. 用 `pwsh -File scripts/release/build-webos.ps1` 构建 IPK，或从发布版本中获取。构建结果位于 `target/webos`。
 3. 安装并启动：`pwsh -File scripts/webos-deploy.ps1 -Tv <IP> -Passphrase <passphrase>`。之后只需 `scripts/webos-deploy.ps1`；`-Log` 显示电视日志。
+
+不用 PowerShell 和 webOS CLI 时，[webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) 可以安装发布版本中的 IPK：用 IP 地址和密码短语添加电视，然后安装该文件。
 
 开发者模式有效期为 1000 小时，可以用 Developer Mode 应用中的按钮延长。过期后 webOS 会删除在该模式下安装的应用，需要重新安装 Rustylight。
 

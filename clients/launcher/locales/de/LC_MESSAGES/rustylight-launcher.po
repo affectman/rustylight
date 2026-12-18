@@ -836,6 +836,9 @@ msgstr "Bildschirmgröße ohne Aussparungen"
 msgid "Растянуть изображение"
 msgstr "Bild strecken"
 
+msgid "Если звука нет, включите: звук пойдёт через обычный системный вывод, а не через вывод с низкой задержкой"
+msgstr "Wenn kein Ton kommt, schalte es ein: Der Ton läuft dann über die normale Systemausgabe statt über die mit niedriger Latenz"
+
 msgid "Системные эффекты звука"
 msgstr "System-Audioeffekte"
 
@@ -1273,6 +1276,12 @@ msgstr "Rustylight {} ist erschienen. Aktualisieren über „Einstellungen → A
 
 msgid "Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."
 msgstr "Erlaube Rustylight, Apps zu installieren, und drücke dann erneut „App aktualisieren“."
+
+msgid "Обновление уже загружается…"
+msgstr "Das Update wird bereits heruntergeladen…"
+
+msgid "Загружаем Rustylight {}…"
+msgstr "Rustylight {} wird heruntergeladen…"
 
 msgid "Проверяем обновление…"
 msgstr "Suche nach einem Update…"

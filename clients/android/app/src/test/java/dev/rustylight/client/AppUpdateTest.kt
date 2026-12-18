@@ -31,6 +31,21 @@ class AppUpdateTest {
         assertNull(AppUpdate.parse(record("v2.0.0", prerelease = true), "arm64-v8a", "1.8.0"))
     }
 
+    @Test fun aFailedLookIsRetriedWithinTheHourAndAnAnswerHoldsForADay() {
+        val hour = 60L * 60 * 1000
+        val day = 24 * hour
+        val start = 10 * day
+        assertTrue(AppUpdate.due(start, 0, 0))
+        // Answered: nothing more for a day.
+        assertFalse(AppUpdate.due(start + hour, start, start))
+        assertTrue(AppUpdate.due(start + day, start, start))
+        // Failed: the last answer is old and the try is new, so an hour later again.
+        assertFalse(AppUpdate.due(start + hour / 2, start - 2 * day, start))
+        assertTrue(AppUpdate.due(start + hour, start - 2 * day, start))
+        // A clock set back does not stop the look.
+        assertTrue(AppUpdate.due(start - day, start, start))
+    }
+
     @Test fun versionsCompareByTheirNumbers() {
         assertTrue(AppUpdate.isNewer("1.10.0", "1.9.2"))
         assertFalse(AppUpdate.isNewer("1.9.2", "1.10.0"))

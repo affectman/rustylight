@@ -18,7 +18,7 @@ Rustyshine の基本プロファイルは、60 FPS の H.264 1920×1080 と 120 
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`、またはインストール不要の `Rustylight-windows-x64-portable.zip` |
 | Apple Silicon の macOS 13+ | `Rustylight-macos-arm64.dmg` |
-| Android と Android TV 10+ | ほとんどのスマートフォンとテレビには `arm64-v8a` の APK。`armeabi-v7a` と `x86_64` のビルドも並んでいます |
+| Android と Android TV 10+ | ほとんどのスマートフォンには `arm64-v8a` の APK。多くのテレビは 32 ビットのシステムで `armeabi-v7a` が必要です（[Android TV](#android-tv) を参照）。`x86_64` はエミュレーター用です |
 | webOS 22+ の LG テレビ | 開発者モードでインストールする IPK。[LG のテレビ](#lg-のテレビ)をご覧ください |
 
 ## 初めての接続
@@ -37,6 +37,8 @@ Rustyshine の基本プロファイルは、60 FPS の H.264 1920×1080 と 120 
 Android では、ペンのホバー、タッチ、筆圧、傾き、消しゴムがネイティブ入力に対応したホストに送られます。有線の Xbox 360、One、Series のコントローラーには **Settings → Direct Xbox control over USB** をオンにします。セッションの開始時に Android が許可を求め、終了するとシステムのドライバーがデバイスを取り戻します。
 
 詳しいガイドは Rustyshine のサイトにあります：[Rustylight](https://affectman.github.io/rustyshine/ja/guides/rustylight/) と [Mac クライアント](https://affectman.github.io/rustyshine/ja/guides/mac-client/)。
+
+テレビで音が出ない、APK の選び間違い、真っ黒な画面などは[よくある質問](https://affectman.github.io/rustyshine/ja/start/faq/)を参照してください。
 
 ## Rustyshine のホストと使う
 
@@ -69,6 +71,12 @@ Android では、ペンのホバー、タッチ、筆圧、傾き、消しゴム
 
 同じデバイスでセッションを Moonlight と比べる方法：[docs/measurement.md](../measurement.md)（英語）。
 
+## Android TV
+
+1. **ビルドを選びます。** 多くのテレビは 64 ビットのプロセッサーでも 32 ビットの Android で動いており、`Rustylight-android-armeabi-v7a.apk` が必要です。`arm64-v8a` のビルドは 64 ビットのシステムにしかインストールできず、それ以外では Android が **アプリはインストールされていません** と表示します。adb があれば `adb shell getprop ro.product.cpu.abilist` でシステムがわかります。先頭が `arm64-v8a` なら 64 ビットです。
+2. **ファイルをテレビに入れます。** テレビの Google Play にある無料の **Downloader** アプリで `https://github.com/affectman/rustylight/releases/latest/download/Rustylight-android-armeabi-v7a.apk`（または末尾が `arm64-v8a.apk` の同じアドレス）を開きます。ファイルマネージャーと USB メモリ、または `adb install` でもかまいません。
+3. Android に聞かれたら、そのアプリに不明なアプリのインストールを許可し、Rustylight を開きます。以降のバージョンは **設定 → アプリを更新** から入ります。
+
 ## LG のテレビ
 
 LG 用のクライアントは webOS のネイティブアプリです。LG Content Store にはありません。ストアは一般の販売者からウェブアプリしか受け付けず、テレビのブラウザーは低遅延のストリームに必要な UDP ソケットを開けないためです。開発者モードでインストールします：
@@ -76,6 +84,8 @@ LG 用のクライアントは webOS のネイティブアプリです。LG Cont
 1. テレビで LG Content Store から **Developer Mode** をインストールし、LG の開発者アカウント（webostv.developer.lge.com で無料登録）でサインインして、**Dev Mode Status** と **Key Server** をオンにします。アプリにテレビの IP と passphrase が表示されます。
 2. `pwsh -File scripts/release/build-webos.ps1` で IPK をビルドするか、リリースから取得します。ビルドは `target/webos` にできます。
 3. インストールして起動します：`pwsh -File scripts/webos-deploy.ps1 -Tv <IP> -Passphrase <passphrase>`。2 回目からは `scripts/webos-deploy.ps1` だけで足ります。`-Log` でテレビのログを表示します。
+
+PowerShell と webOS CLI を使わない場合は、[webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) でリリースの IPK をインストールできます。IP アドレスとパスフレーズでテレビを追加し、ファイルをインストールします。
 
 開発者モードは 1000 時間有効で、Developer Mode アプリのボタンで延長できます。期限が切れると webOS はそのモードで入れたアプリを削除するので、Rustylight を入れ直す必要があります。
 

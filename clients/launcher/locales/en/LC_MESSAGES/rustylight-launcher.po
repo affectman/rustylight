@@ -835,6 +835,9 @@ msgstr "Display size without cutouts"
 msgid "Растянуть изображение"
 msgstr "Stretch the picture"
 
+msgid "Если звука нет, включите: звук пойдёт через обычный системный вывод, а не через вывод с низкой задержкой"
+msgstr "If there is no sound, turn this on: audio then goes through the ordinary system output instead of the low-latency one"
+
 msgid "Системные эффекты звука"
 msgstr "System audio effects"
 
@@ -1272,6 +1275,12 @@ msgstr "Rustylight {} is out. Update it with Settings → Update the app."
 
 msgid "Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."
 msgstr "Allow Rustylight to install apps, then press Update the app again."
+
+msgid "Обновление уже загружается…"
+msgstr "The update is already downloading…"
+
+msgid "Загружаем Rustylight {}…"
+msgstr "Downloading Rustylight {}…"
 
 msgid "Проверяем обновление…"
 msgstr "Checking for an update…"

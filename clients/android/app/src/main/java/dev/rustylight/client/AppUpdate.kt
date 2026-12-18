@@ -17,6 +17,7 @@ import androidx.core.net.toUri
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Updates of Rustylight on Android and Android TV, always with the owner's confirmation:
@@ -29,10 +30,16 @@ internal object AppUpdate {
     private const val LATEST = "https://api.github.com/repos/affectman/rustylight/releases/latest"
     private const val PREFERENCES = "rustylight-update"
     private const val CHECKED = "checked_unix_ms"
+    private const val TRIED = "tried_unix_ms"
     private const val DAY_MS = 24L * 60 * 60 * 1000
+    /** After a look that failed (no network yet at the start), the next comes an hour later. */
+    private const val RETRY_MS = 60L * 60 * 1000
     private const val RECORD_LIMIT = 1024 * 1024
     private const val APK_LIMIT = 256L * 1024 * 1024
     private const val INSTALLED = "dev.rustylight.client.UPDATE_INSTALLED"
+
+    /** One update at a time: a second press while the APK downloads only says so. */
+    private val updating = AtomicBoolean(false)
 
     data class Release(val version: String, val apk: String?, val page: String)
 
@@ -115,15 +122,24 @@ internal object AppUpdate {
         return out.toByteArray()
     }
 
+    /**
+     * Whether the daily look is due: a day after the last answer, and an hour after the last
+     * try, so a start without network is retried soon. A clock set back makes it due.
+     */
+    fun due(now: Long, checked: Long, tried: Long): Boolean =
+        now - checked !in 0 until DAY_MS && now - tried !in 0 until RETRY_MS
+
     /** Once a day, at the launcher's start: a toast names a newer version. */
     fun checkDaily(activity: Activity) {
         val context = activity.applicationContext
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - preferences.getLong(CHECKED, 0) < DAY_MS) return
-        preferences.edit { putLong(CHECKED, now) }
+        if (!due(now, preferences.getLong(CHECKED, 0), preferences.getLong(TRIED, 0))) return
+        preferences.edit { putLong(TRIED, now) }
         Thread({
-            val release = try { latest(context) } catch (error: Exception) {
+            val release = try {
+                latest(context).also { preferences.edit { putLong(CHECKED, System.currentTimeMillis()) } }
+            } catch (error: Exception) {
                 Log.i("RustylightUpdate", "The release check failed: ${error.message}")
                 null
             } ?: return@Thread
@@ -133,14 +149,15 @@ internal object AppUpdate {
         }, "Rustylight update check").start()
     }
 
-    /** "Update the app": download the newer APK and hand it to the system installer. */
+    /**
+     * "Update the app": find the newer APK first, ask Android for the right to install only
+     * when there is one, then download it and hand it to the system installer.
+     */
     fun update(activity: Activity) {
         val context = activity.applicationContext
         fun say(text: String) = activity.runOnUiThread { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
-        if (!context.packageManager.canRequestPackageInstalls()) {
-            // Android asks once whether this app may install updates.
-            say(tr("Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."))
-            activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+        if (!updating.compareAndSet(false, true)) {
+            say(tr("Обновление уже загружается…"))
             return
         }
         say(tr("Проверяем обновление…"))
@@ -152,12 +169,23 @@ internal object AppUpdate {
                     return@Thread
                 }
                 val apk = release.apk ?: error("The release has no APK for this device")
+                if (!context.packageManager.canRequestPackageInstalls()) {
+                    // Android asks once whether this app may install updates.
+                    say(tr("Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."))
+                    activity.runOnUiThread {
+                        activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+                    }
+                    return@Thread
+                }
+                say(Tr.format("Загружаем Rustylight {}…", release.version))
                 val file = download(context, apk)
                 verify(context, file)
                 install(activity, file)
             } catch (error: Exception) {
                 Log.w("RustylightUpdate", "The update failed", error)
                 say(Tr.format("Не удалось обновить приложение: {}", error.message ?: error.javaClass.simpleName))
+            } finally {
+                updating.set(false)
             }
         }, "Rustylight update").start()
     }

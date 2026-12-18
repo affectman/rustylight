@@ -234,13 +234,22 @@ pub fn open_release(release: &Release) -> Result<()> {
     Ok(())
 }
 
-/// When the launcher last asked by itself, and whether the user turned that off. Kept
-/// next to the settings in `updates.json`.
+/// When the launcher last got an answer and last tried by itself, and whether the user
+/// turned that off. Kept next to the settings in `updates.json`.
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Daily {
     pub checked_unix: u64,
+    pub tried_unix: u64,
     pub off: bool,
+}
+
+/// After a look that failed (no network yet at the start), the next comes an hour later.
+const RETRY: Duration = Duration::from_secs(60 * 60);
+
+fn unix(time: SystemTime) -> u64 {
+    time.duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
 }
 
 impl Daily {
@@ -265,18 +274,24 @@ impl Daily {
         Ok(())
     }
 
-    /// Whether the launcher asks now: on, and a day since the last time.
+    /// Whether the launcher asks now: on, a day since the last answer and an hour since the
+    /// last try. A clock set back makes it due.
     pub fn due(&self, now: SystemTime) -> bool {
-        let now = now
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs());
-        !self.off && now.saturating_sub(self.checked_unix) >= EVERY.as_secs()
+        let now = unix(now);
+        let waited = |since: u64, wait: Duration| {
+            now.checked_sub(since)
+                .is_none_or(|passed| passed >= wait.as_secs())
+        };
+        !self.off && waited(self.checked_unix, EVERY) && waited(self.tried_unix, RETRY)
+    }
+
+    /// The launcher asked; `checked` follows once GitHub answered.
+    pub fn tried(&mut self, now: SystemTime) {
+        self.tried_unix = unix(now);
     }
 
     pub fn checked(&mut self, now: SystemTime) {
-        self.checked_unix = now
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs());
+        self.checked_unix = unix(now);
     }
 }
 
@@ -344,11 +359,28 @@ mod tests {
         let now = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
         let mut daily = Daily::default();
         assert!(daily.due(now));
+        daily.tried(now);
         daily.checked(now);
         assert!(!daily.due(now + Duration::from_secs(3600)));
         assert!(daily.due(now + EVERY));
         daily.off = true;
         assert!(!daily.due(now + EVERY * 2));
+    }
+
+    #[test]
+    fn a_look_without_an_answer_is_tried_again_an_hour_later() {
+        let now = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        let mut daily = Daily::default();
+        daily.tried(now);
+        assert!(!daily.due(now + RETRY / 2));
+        assert!(daily.due(now + RETRY));
+        // A clock set back does not stop the look.
+        daily.checked(now);
+        assert!(daily.due(now - EVERY));
+        // A file of an earlier version has no time of a try.
+        let old: Daily =
+            serde_json::from_str(r#"{"checked_unix":1800000000,"off":false}"#).unwrap();
+        assert!(!old.due(now + RETRY) && old.due(now + EVERY));
     }
 
     #[test]
