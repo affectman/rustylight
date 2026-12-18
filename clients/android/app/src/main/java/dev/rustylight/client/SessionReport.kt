@@ -50,9 +50,37 @@ internal class SessionReport private constructor(
     /** A finished report waiting to be sent: [hostId] is null when the computer is not known. */
     data class Pending(val file: File, val hostId: String?)
 
+    /**
+     * The video decoder that runs: its name, the media path ("native" or "java"), the configure
+     * attempt it accepted with the options of that attempt, and the output format it announced.
+     * A decoder that accepts every frame and shows a part of them is told apart by these.
+     */
+    data class Decoder(val name: String, val path: String, val attempt: Int, val options: List<String>, val outputFormat: String?) {
+        /** The line of the report. */
+        fun json(elapsedSeconds: Double): String {
+            val keys = options.joinToString(",") { quote(it) }
+            return """{"type":"decoder","elapsed_s":$elapsedSeconds,"name":${quote(name)},"path":${quote(path)},"configure_attempt":$attempt,"options":[$keys],"output_format":${quote(outputFormat)}}"""
+        }
+    }
+
+    data class Mode(val width: Int, val height: Int, val refreshHz: Float) {
+        fun json() = """{"width":$width,"height":$height,"refresh_hz":${if (refreshHz.isFinite()) refreshHz.toString() else "null"}}"""
+    }
+
+    /** The mode the screen is in, and the one the player asked the system for, if it asked. */
+    data class Screen(val mode: Mode, val requested: Mode?) {
+        /** The line of the report. */
+        fun json(elapsedSeconds: Double) =
+            """{"type":"display","elapsed_s":$elapsedSeconds,"mode":${mode.json()},"requested":${requested?.json() ?: "null"}}"""
+    }
+
     fun event(event: Event, elapsedSeconds: Double) {
         line("""{"type":"event","event":"${event.name.lowercase(Locale.ROOT)}","elapsed_s":$elapsedSeconds}""")
     }
+
+    fun decoder(decoder: Decoder, elapsedSeconds: Double) = line(decoder.json(elapsedSeconds))
+
+    fun display(screen: Screen, elapsedSeconds: Double) = line(screen.json(elapsedSeconds))
 
     /** Samples stop at [SAMPLE_LIMIT], so even a very long session stays one report the host takes. */
     fun sample(sample: Sample) {
@@ -114,7 +142,7 @@ internal class SessionReport private constructor(
                     // How decoded frames are handed to the screen decides how many of them it shows.
                     val pacing = profile.pacing.name.lowercase(Locale.ROOT)
                     // org.json is a stub in unit tests, so the header is written by hand.
-                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":${device()},"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr},"pacing":"$pacing","refresh_hz":${profile.refreshRate}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started.","video_input_waits":"Video frames that waited for a free decoder input since report start: a pause of the network delivers its frames together.","video_keyframe_requests":"Keyframes the player asked the host for since report start.","video_skipped_frames":"Video frames discarded while a keyframe was on its way, since report start."}}""")
+                    report.line("""{"type":"header","schema_version":1,"os":"android","report_id":"${UUID.randomUUID()}","started_unix_ms":$startedUnixMs,"device":${device()},"profile":{"width":${profile.width},"height":${profile.height},"fps":${profile.fps},"bitrate_kbps":${profile.bitrate},"codec":"$codec","hdr":${profile.hdr},"pacing":"$pacing","refresh_hz":${profile.refreshRate}},"metric_definitions":{"video_received_fps":"Video frames received by the media pipeline per second since report start.","video_rendered_callback_fps":"MediaCodec frame-rendered callbacks per second since report start. Not a display presentation measurement.","video_submitted_fps":"Decoded video frames offered to the Surface per second since report start.","video_queue_drops":"Drops since the current transport connection started, reset on resume.","control_rtt_ms":"Round trip over the control channel, as the stream measures it at the sample.","latency_ms":"The latency probe of the last changed frame, when the host answers probes.","host_bitrate_mbps":"The video bitrate the host encodes at, after its adaptive bitrate.","video_queue_ms":"Average time a video frame waited in the client queue during the last second.","audio_drops":"Audio packets dropped since the stream started.","video_input_waits":"Video frames that waited for a free decoder input since report start: a pause of the network delivers its frames together.","video_keyframe_requests":"Keyframes the player asked the host for since report start.","video_skipped_frames":"Video frames discarded while a keyframe was on its way, since report start."},"line_definitions":{"decoder":"Written when the video decoder starts and when it announces an output format: its name, the media path (native or java), the configure attempt it accepted (0 has every low-latency option, 2 has none) with the options of that attempt, and the output format as the system prints it.","display":"Written when the stream starts and when the screen changes its mode: the mode the screen is in, and the mode the player asked the system for, if it asked."}}""")
                     return report
                 } catch (error: Exception) {
                     try { report.close() } catch (cleanup: Exception) { error.addSuppressed(cleanup) }

@@ -31,6 +31,8 @@ internal object Native {
     external fun startMediaVsync(mediaHandle: Long)
     external fun drainMedia(mediaHandle: Long): Boolean
     external fun mediaStat(mediaHandle: Long, kind: Int): Long
+    /** The output format the native decoder announced last, as the system prints it. */
+    external fun mediaOutputFormat(mediaHandle: Long): String?
     external fun closeMedia(mediaHandle: Long)
     external fun sendMicrophone(samples: ShortArray)
     private external fun inputKey(code: Int, down: Boolean)

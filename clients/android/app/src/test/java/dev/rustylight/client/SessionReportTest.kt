@@ -64,6 +64,28 @@ class SessionReportTest {
         assertTrue(header, header.contains("\"hdr\":false,\"pacing\":\"balanced\",\"refresh_hz\":59.94}"))
     }
 
+    @Test fun theReportNamesTheDecoderAndTheModeOfTheScreen() {
+        // A television that decodes every frame and shows a quarter of them: what tells its
+        // sessions apart is the decoder, the options it accepted and the mode of the screen.
+        val report = SessionReport.open(folder.root, profile, startedUnixMs = 57, hostId = "host-a")
+        report.display(SessionReport.Screen(SessionReport.Mode(3840, 2160, 119.88f), SessionReport.Mode(1920, 1080, 60f)), 0.0)
+        report.decoder(SessionReport.Decoder("c2.mtk.avc.decoder", "native", 1, listOf("low-latency", "priority"),
+            "{mime=video/raw, frame-rate=15, \"vendor\"=1}"), 0.5)
+        report.decoder(SessionReport.Decoder("c2.mtk.avc.decoder", "java", 2, emptyList(), null), 9.25)
+        report.display(SessionReport.Screen(SessionReport.Mode(1920, 1080, 60f), null), 9.5)
+        report.finish(SessionReport.Sample(10.0, 600, 0, 0, 0))
+        val lines = SessionReport.pending(folder.root).single().file.readLines()
+        assertEquals("""{"type":"display","elapsed_s":0.0,"mode":{"width":3840,"height":2160,"refresh_hz":119.88},"requested":{"width":1920,"height":1080,"refresh_hz":60.0}}""", lines[1])
+        assertEquals("""{"type":"decoder","elapsed_s":0.5,"name":"c2.mtk.avc.decoder","path":"native","configure_attempt":1,"options":["low-latency","priority"],"output_format":"{mime=video/raw, frame-rate=15, \"vendor\"=1}"}""", lines[2])
+        assertEquals("""{"type":"decoder","elapsed_s":9.25,"name":"c2.mtk.avc.decoder","path":"java","configure_attempt":2,"options":[],"output_format":null}""", lines[3])
+        assertEquals("""{"type":"display","elapsed_s":9.5,"mode":{"width":1920,"height":1080,"refresh_hz":60.0},"requested":null}""", lines[4])
+        for (line in listOf("decoder", "display")) {
+            assertTrue("the header explains the $line line", lines[0].contains("\"line_definitions\":{") && lines[0].contains("\"$line\":\"Written when"))
+        }
+        // A rate the system could not name is not a number in JSON either.
+        assertEquals("""{"width":1,"height":1,"refresh_hz":null}""", SessionReport.Mode(1, 1, Float.NaN).json())
+    }
+
     @Test fun unfinishedReportIsNotPending() {
         finished(10, "host-a")
         SessionReport.open(folder.root, profile, startedUnixMs = 42, hostId = "host-a").use {

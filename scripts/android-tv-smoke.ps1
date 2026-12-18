@@ -16,6 +16,10 @@ param(
     # Turns off "Stop Wi-Fi Direct during a session" and expects the player to leave Wi-Fi Direct
     # alone. Without it the setting is on, as installed, and the player has to ask the system.
     [switch]$KeepWifiDirect,
+    # Turns on "Save session metrics to a file". The report of the stream has to name the
+    # decoder, how it was set up, and the mode of the screen: the player writes those lines to
+    # the log too, which is where this test can read them.
+    [switch]$SessionReport,
     [switch]$SkipStream,
     [switch]$ExpectNativeMedia,
     [switch]$KeepEmulator
@@ -339,17 +343,29 @@ try {
     Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
     Wait-Log 'Launcher setting edited: stretch'
     $null = Save-Screenshot '02-settings'
-    if ($KeepWifiDirect) {
+    if ($KeepWifiDirect -or $SessionReport) {
         # Back to the list of sections, down to "During a session" (after Display, Sound and
-        # Input), into its controls and down to the switch.
+        # Input), into its controls and down to the switches.
         Press-Keys KEYCODE_DPAD_LEFT
         Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
         Press-Keys KEYCODE_DPAD_RIGHT
         Wait-Log 'Launcher setting focus: stats-overlay'
-        Press-Keys KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
-        Wait-Log 'Launcher setting focus: quiet-wifi-direct'
-        Press-Keys KEYCODE_DPAD_CENTER
-        Wait-Log 'Launcher setting edited: quiet-wifi-direct'
+        # The report switch is the second control, Wi-Fi Direct the fifth.
+        $below = 4
+        if ($SessionReport) {
+            Press-Keys KEYCODE_DPAD_DOWN
+            Wait-Log 'Launcher setting focus: session-reports'
+            Press-Keys KEYCODE_DPAD_CENTER
+            Wait-Log 'Launcher setting edited: session-reports'
+            $below = 3
+        }
+        if ($KeepWifiDirect) {
+            $down = @('KEYCODE_DPAD_DOWN') * $below
+            Press-Keys @down
+            Wait-Log 'Launcher setting focus: quiet-wifi-direct'
+            Press-Keys KEYCODE_DPAD_CENTER
+            Wait-Log 'Launcher setting edited: quiet-wifi-direct'
+        }
         $null = Save-Screenshot '02b-session-settings'
     }
 
@@ -455,6 +471,29 @@ try {
         Press-Keys KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
         Wait-LogMatch 'Rustylight: Session ended$'
         Start-Sleep -Milliseconds 700
+        if ($SessionReport) {
+            # The report is the app's private file, and the AVD is a user build: no root, no
+            # run-as for a release build. The player writes these two lines to the log as well.
+            $lines = @(Get-LogLines | ForEach-Object {
+                if ($_ -match 'RustylightStats\s*:\s*(\{"type":"(?:decoder|display)".*\})\s*$') { $Matches[1] | ConvertFrom-Json }
+            })
+            $decoder = @($lines | Where-Object type -eq 'decoder')
+            $display = @($lines | Where-Object type -eq 'display')
+            if (!$decoder.Count) { throw 'The session report does not name the decoder.' }
+            $started = $decoder[0]
+            if (!$started.name -or $started.path -notin 'native', 'java' -or
+                $started.configure_attempt -notin 0, 1, 2 -or $null -eq $started.options) {
+                throw "The decoder line of the session report is incomplete: $($started | ConvertTo-Json -Compress)"
+            }
+            if ($ExpectNativeMedia -and $started.path -ne 'native') {
+                throw "The session report says the $($started.path) media path decoded the stream."
+            }
+            if (!$display.Count -or $display[0].mode.width -le 0 -or $display[0].mode.refresh_hz -le 0) {
+                throw 'The session report does not name the mode of the screen.'
+            }
+            @($decoder + $display | ForEach-Object { $_ | ConvertTo-Json -Compress -Depth 4 }) |
+                Tee-Object -FilePath (Join-Path $runDirectory 'session-report-lines.txt')
+        }
     }
 
     # The computer's Manage tile follows the lab's three app tiles.
