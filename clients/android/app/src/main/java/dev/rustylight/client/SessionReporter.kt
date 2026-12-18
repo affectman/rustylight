@@ -35,6 +35,20 @@ internal class SessionReporter(private val application: Application, private val
 
     fun sample(sample: SessionReport.Sample) = write { it.sample(sample) }
 
+    // These two lines go to the system log as well: a report is the app's private file, and a
+    // television without root gives nobody else a way to it (the TV smoke test reads them there).
+    fun decoder(decoder: SessionReport.Decoder) = write {
+        val at = elapsed()
+        Log.i("RustylightStats", decoder.json(at))
+        it.decoder(decoder, at)
+    }
+
+    fun display(screen: SessionReport.Screen) = write {
+        val at = elapsed()
+        Log.i("RustylightStats", screen.json(at))
+        it.display(screen, at)
+    }
+
     /** The closing event and summary. `last` is asked for only while a report is being written. */
     fun finish(event: SessionReport.Event, last: () -> SessionReport.Sample) = write { report ->
         val sample = last()

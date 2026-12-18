@@ -148,6 +148,11 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
     private var totalWaited = 0L; private var totalKeyframes = 0L; private var totalSkipped = 0L
     private var runStart = 0L; private var lastLog = 0L; private var reconnects = 0
     private val reporter = SessionReporter(application, main)
+    /** The screen's mode, set by the player's activity; the session report keeps every change. */
+    @Volatile internal var screen: SessionReport.Screen? = null
+    private var reportedScreen: SessionReport.Screen? = null
+    /** [MediaPipeline.decoderChanges] the report has seen. */
+    private var reportedDecoder = -1L
 
     init {
         Tr.use(application)
@@ -374,6 +379,7 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
                 runStart = SystemClock.elapsedRealtime(); lastLog = runStart
             }
             reporter.start(settings.sessionReports, session.profile, if (settings.sessionReports) hostId(session.address) else null)
+            reportedScreen = null
             try {
                 active = connect(session, resume, replace, takeover)
             } catch (e: Exception) {
@@ -440,7 +446,13 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         }
         sendInput()
         pumpMicrophone()
+        val shown = screen
+        if (reporter.active && shown != null && shown != reportedScreen) {
+            reportedScreen = shown
+            reporter.display(shown)
+        }
         var reportSample: SessionReport.Sample? = null
+        var reportDecoder: SessionReport.Decoder? = null
         synchronized(mediaLock) {
             val surface = display?.takeIf { it.isValid } ?: return
             val mediaEpoch = current.inputEpoch
@@ -456,7 +468,7 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
                 onSessionMoved = { moved = true },
                 wake = wake,
             ) { command("idr") }.also {
-                media = it; lastDisplayTick = now; lastRendered = 0; lastSubmitted = 0
+                media = it; lastDisplayTick = now; lastRendered = 0; lastSubmitted = 0; reportedDecoder = -1
                 if (Build.VERSION.SDK_INT >= 31 && television && settings.switchTvDisplayMode) {
                     surface.setFrameRate(session.profile.fps.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
                         Surface.CHANGE_FRAME_RATE_ALWAYS)
@@ -487,6 +499,11 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
                 val controlJitter = milliseconds("control_jitter_us")
                 val queueDrops = stats?.optLong("video_queue_drops")
                 if (reporter.active) {
+                    val changes = player.decoderChanges
+                    if (changes != reportedDecoder) {
+                        reportedDecoder = changes
+                        reportDecoder = player.decoderState()
+                    }
                     reportSample = reportSample(now).copy(controlRttMs = controlRtt, controlJitterMs = controlJitter,
                         videoQueueDrops = queueDrops, latencyMs = latencyMs, hostBitrateMbps = hostBitrateMbps,
                         videoQueueMs = if (videoDequeued == 0L) null else milliseconds("video_queue_total_us")?.div(videoDequeued),
@@ -500,6 +517,7 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
             }
             if (now - lastLog >= 5000) logStats()
         }
+        reportDecoder?.let(reporter::decoder)
         reportSample?.let(reporter::sample)
         if (moved) finishMoved()
     }

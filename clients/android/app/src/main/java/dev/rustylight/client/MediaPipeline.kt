@@ -197,6 +197,10 @@ internal class MediaPipeline(
     private val requestKeyframe: () -> Unit,
 ) : AutoCloseable {
     private val decoderInfo = requireNotNull(hardwareDecoder(profile)) { "Аппаратный декодер не поддерживает этот профиль" }
+    // What the decoder is asked for, the same on both media paths. Asked once: the MediaTek
+    // answer opens a codec. Set before the native path opens, which reads them.
+    private val vendorKeys = vendorLowLatencyFor(decoderInfo, profile.codec.mime)
+    private val lowLatencyFeature = standardLowLatency(decoderInfo, profile.codec.mime)
     // Native state is exclusively used under this instance's monitor, including the call
     // that starts Choreographer on the UI thread and the detach path releasing the Surface.
     private var nativeHandle = if (BuildConfig.NDK_MEDIA &&
@@ -205,13 +209,11 @@ internal class MediaPipeline(
 
 
     private fun openNative(): Long = try {
-        val lowLatency = standardLowLatency(decoderInfo, profile.codec.mime)
         val flags = (if (profile.hdr) 1 else 0) or (if (profile.fullRange) 2 else 0) or
-            (if (lowLatency) 4 else 0) or (if (profile.audioEffects) 8 else 0) or
+            (if (lowLatencyFeature) 4 else 0) or (if (profile.audioEffects) 8 else 0) or
             (if (isQualcommDecoder(decoderInfo.name)) 16 else 0)
         Native.createMedia(surface, decoderInfo.name, profile.codec.mime,
-            intArrayOf(profile.width, profile.height, profile.fps, flags, profile.pacing.ordinal,
-                vendorLowLatencyFor(decoderInfo, profile.codec.mime)), wake).also {
+            intArrayOf(profile.width, profile.height, profile.fps, flags, profile.pacing.ordinal, vendorKeys), wake).also {
             check(it != 0L) { "Не удалось открыть нативный медиатракт" }
         }
     } catch (error: NativeMediaFailure) {
@@ -250,6 +252,10 @@ internal class MediaPipeline(
     private var javaWaited = 0L
     private var javaKeyframes = 0L
     private var javaSkipped = 0L
+    /** The configure attempt the Java decoder accepted; -1 until it runs. */
+    private var javaAttempt = -1
+    private var javaOutputFormat: String? = null
+    private var javaDecoderChanges = 0L
     private var fallbackNeedsIdr = false
     private val javaDrainBudget = CodecDrainBudget()
     private var nativeAudioTail: Long? = null
@@ -270,9 +276,24 @@ internal class MediaPipeline(
     /** Frames discarded while a keyframe was on its way. */
     val skipped get() = stat(8, 0) + javaSkipped
     val renderedAvailable get() = stat(5, 1) != 0L
+    /** Grows when a decoder starts and when it announces an output format. */
+    val decoderChanges get() = stat(9, 0) + javaDecoderChanges
 
     @Synchronized private fun stat(kind: Int, fallback: Long): Long =
         if (nativeHandle != 0L) Native.mediaStat(nativeHandle, kind) else fallback
+
+    /**
+     * The decoder that runs and how it was set up, for the session report; null until one runs.
+     * The options are those of the configure attempt it accepted, the same on both media paths.
+     */
+    @Synchronized fun decoderState(): SessionReport.Decoder? {
+        val native = nativeHandle != 0L
+        val attempt = if (native) Native.mediaStat(nativeHandle, 10).toInt() else javaAttempt
+        if (attempt < 0) return null
+        val options = lowLatencyOptions(attempt, vendorKeys, lowLatencyFeature, isQualcommDecoder(decoderInfo.name))
+        return SessionReport.Decoder(decoderInfo.name, if (native) "native" else "java", attempt, options.map { it.first },
+            if (native) Native.mediaOutputFormat(nativeHandle) else javaOutputFormat)
+    }
 
     init {
         val limits = decoderInfo.getCapabilitiesForType(profile.codec.mime).videoCapabilities
@@ -345,17 +366,17 @@ internal class MediaPipeline(
                     }
                 }
                 Log.i(SESSION_LOG_TAG, "Configuring MediaCodec ${decoderInfo.name}: ${profile.width}x${profile.height}@${profile.fps}")
-                val vendor = vendorLowLatencyFor(decoderInfo, mime)
-                val standard = standardLowLatency(decoderInfo, mime)
                 var codec: MediaCodec? = null
                 for (attempt in 0 until CONFIGURE_ATTEMPTS) {
                     val candidate = MediaCodec.createByCodecName(decoderInfo.name)
-                    val options = lowLatencyOptions(attempt, vendor, standard, isQualcommDecoder(decoderInfo.name))
+                    val options = lowLatencyOptions(attempt, vendorKeys, lowLatencyFeature, isQualcommDecoder(decoderInfo.name))
                     val attemptFormat = MediaFormat(format).apply { options.forEach { (key, value) -> setInteger(key, value) } }
                     try {
                         candidate.configure(attemptFormat, surface, null, 0)
                         Log.i(SESSION_LOG_TAG, "Decoder options: ${options.joinToString { it.first }.ifEmpty { "none" }}")
                         codec = candidate
+                        javaAttempt = attempt
+                        javaDecoderChanges++
                         break
                     } catch (e: Exception) {
                         candidate.release()
@@ -396,7 +417,11 @@ internal class MediaPipeline(
         val codec = videoCodec ?: return
         while (true) {
             val index = codec.dequeueOutputBuffer(videoInfo, 0)
-            if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) continue
+            if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                javaOutputFormat = codec.outputFormat.toString()
+                javaDecoderChanges++
+                continue
+            }
             if (index < 0) break
             javaDrainBudget.output(true)
             if (profile.pacing == FramePacing.SMOOTH || profile.pacing == FramePacing.LIMITED) {
@@ -564,6 +589,8 @@ internal class MediaPipeline(
         javaReceived += received; javaRendered.addAndGet(rendered); javaSubmitted += submitted
         javaDecodeDrops += decodeDrops; javaAudioDrops += audioDrops
         javaWaited = waited; javaKeyframes = keyframeRequests; javaSkipped = skipped
+        // The count keeps growing across the change of path, so the report sees the next decoder.
+        javaDecoderChanges = decoderChanges + 1
         releaseNative()
         fallbackNeedsIdr = true
         if (profile.pacing == FramePacing.BALANCED) {

@@ -14,7 +14,7 @@ use jni::{
     Env, EnvUnowned, JValue, jni_sig, jni_str,
     objects::{JByteArray, JIntArray, JObject, JObjectArray, JString},
     refs::Global,
-    sys::{jboolean, jint, jlong},
+    sys::{jboolean, jint, jlong, jstring},
 };
 use ndk_sys::*;
 
@@ -148,6 +148,11 @@ struct Callbacks {
     output_ready: Condvar,
     /// Where shown and dropped frames are told to the stream, for the host.
     report: OnceLock<rustylight_app::DecoderReport>,
+    /// The output format the decoder announced, as the system prints it: the session report
+    /// keeps it, since a decoder that shows a part of its frames may say so here.
+    format: Mutex<Option<String>>,
+    /// Counts decoder starts and output formats: the session report writes a line for each.
+    decoder_changes: AtomicU64,
 }
 
 #[derive(Clone, Copy)]
@@ -378,23 +383,25 @@ unsafe extern "C" fn on_error(
 /// The format is the NDK's copy handed to the callback, so the callback deletes it.
 unsafe extern "C" fn on_format_changed(
     _: *mut AMediaCodec,
-    _: *mut c_void,
+    data: *mut c_void,
     format: *mut AMediaFormat,
 ) {
     if format.is_null() {
         return;
     }
     // SAFETY: format is a live AMediaFormat owned by this callback; the string it returns
-    // lives as long as the format.
-    unsafe {
+    // lives as long as the format, and is copied before the format goes.
+    let text = unsafe {
         let text = AMediaFormat_toString(format);
-        if !text.is_null() {
-            log::info!(
-                "Decoder output format: {}",
-                std::ffi::CStr::from_ptr(text).to_string_lossy()
-            );
-        }
+        let text = (!text.is_null()).then(|| CStr::from_ptr(text).to_string_lossy().into_owned());
         AMediaFormat_delete(format);
+        text
+    };
+    let Some(text) = text else { return };
+    log::info!("Decoder output format: {text}");
+    if let Some(callbacks) = callback(data) {
+        *locked(&callbacks.format) = Some(text);
+        callbacks.decoder_changes.fetch_add(1, Ordering::Relaxed);
     }
 }
 
@@ -455,11 +462,12 @@ impl Drop for Format {
 }
 
 /// Configure the decoder, dropping the optional low-latency keys if the decoder rejects them.
-fn configure(media: &Video, csd: &[Vec<u8>], packet_size: usize) -> Result<Decoder> {
+/// Returns it with the attempt it accepted: which keys it runs with.
+fn configure(media: &Video, csd: &[Vec<u8>], packet_size: usize) -> Result<(Decoder, u8)> {
     let mut attempt = 0;
     loop {
         match configure_attempt(media, csd, packet_size, attempt) {
-            Ok(decoder) => return Ok(decoder),
+            Ok(decoder) => return Ok((decoder, attempt)),
             Err(error) if attempt + 1 < CONFIGURE_ATTEMPTS => {
                 log::warn!("Decoder configure attempt {attempt} failed: {error:#}");
                 attempt += 1;
@@ -698,6 +706,8 @@ pub(crate) struct Video {
     keyframes: u64,
     /// Frames discarded while a keyframe was on its way.
     skipped: u64,
+    /// The configure attempt the decoder accepted (see `configure_attempt`), once it runs.
+    attempt: Option<u8>,
 }
 
 // SAFETY: ANativeWindow is reference counted and thread-safe; it is used under the Mutex that
@@ -782,7 +792,12 @@ impl Video {
                 return Ok(self.request_idr());
             };
             if needs_config {
-                self.decoder = Some(configure(self, &config, bytes.len())?);
+                let (decoder, attempt) = configure(self, &config, bytes.len())?;
+                self.decoder = Some(decoder);
+                self.attempt = Some(attempt);
+                self.callbacks
+                    .decoder_changes
+                    .fetch_add(1, Ordering::Relaxed);
                 env.call_method(output, jni_str!("nativeVideoStarted"), jni_sig!("()V"), &[])?;
             }
             self.waiting_for_key = false;
@@ -1098,6 +1113,8 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
             output: Mutex::new(Output::new(profile.pacing, profile.fps)),
             output_ready: Condvar::new(),
             report: OnceLock::new(),
+            format: Mutex::new(None),
+            decoder_changes: AtomicU64::new(0),
         });
         let effects = profile.packing & 8 != 0;
         let backlog = Backlog::new(profile.fps);
@@ -1120,6 +1137,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_createMedia(
                 waited: 0,
                 keyframes: 0,
                 skipped: 0,
+                attempt: None,
             }),
             audio: Mutex::new(Audio {
                 output: None,
@@ -1211,8 +1229,29 @@ pub extern "system" fn Java_dev_rustylight_client_Native_mediaStat(
         6 => locked(&media.video).waited as jlong,
         7 => locked(&media.video).keyframes as jlong,
         8 => locked(&media.video).skipped as jlong,
+        9 => media.callbacks.decoder_changes.load(Ordering::Relaxed) as jlong,
+        // -1 until a decoder runs.
+        10 => locked(&media.video).attempt.map_or(-1, jlong::from),
         _ => 0,
     }
+}
+
+/// The output format the decoder announced last, as the system prints it; null before it did.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_rustylight_client_Native_mediaOutputFormat(
+    mut env: EnvUnowned<'_>,
+    _: JObject<'_>,
+    handle: jlong,
+) -> jstring {
+    native_boundary(&mut env, ptr::null_mut(), |env| {
+        // SAFETY: Kotlin holds the pipeline monitor during this call.
+        let media = unsafe { get(handle) };
+        let format = locked(&media.callbacks.format).clone();
+        Ok(match format {
+            Some(format) => env.new_string(format)?.into_raw(),
+            None => ptr::null_mut(),
+        })
+    })
 }
 
 #[unsafe(no_mangle)]

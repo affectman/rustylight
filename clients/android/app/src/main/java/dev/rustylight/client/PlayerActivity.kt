@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
@@ -80,6 +81,15 @@ class PlayerActivity : ComponentActivity() {
     private var terminalError: String? = null
     private var tvStatsOverride by mutableStateOf<Boolean?>(null)
     private var previousDisplayMode: Int? = null
+    /** The mode this player asked the system for, for the session report. */
+    private var requestedMode: TvDisplayMode? = null
+    private val screenListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == window.decorView.display?.displayId) publishScreen()
+        }
+    }
     private val remoteHandler = Handler(Looper.getMainLooper())
     private var statsKey = KeyEvent.KEYCODE_UNKNOWN
     private var statsKeyHeld = false
@@ -124,6 +134,7 @@ class PlayerActivity : ComponentActivity() {
             localNetwork.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK)
         }
         live = true
+        getSystemService(DisplayManager::class.java)?.registerDisplayListener(screenListener, remoteHandler)
         if (Build.VERSION.SDK_INT >= 30) window.setPreferMinimalPostProcessing(true)
         pip = isInPictureInPictureMode
         pictureInPicture = pip
@@ -150,6 +161,8 @@ class PlayerActivity : ComponentActivity() {
                         request = null
                     } else if (playerVisible && screen.initialized && !screen.busy && pending != null) {
                         val preferred = if (tv && settings.switchTvDisplayMode) preferDisplayMode(display, suggested) else null
+                        requestedMode = preferred
+                        publishScreen()
                         val hdrOutput = preferred?.hdr10 ?: supportsHdr10(display)
                         val accepted = when (pending) {
                             is StreamRequest.Direct -> model.launch(pending.address, pending.app, pending.mode, suggested,
@@ -242,6 +255,17 @@ class PlayerActivity : ComponentActivity() {
         return mode
     }
 
+    /**
+     * Tell the session the mode the screen is in. Its report keeps it next to the mode asked
+     * for: a television that stays in another mode, or switches late, shows up there.
+     */
+    private fun publishScreen() {
+        val mode = window.decorView.display?.mode ?: return
+        model.screen = SessionReport.Screen(
+            SessionReport.Mode(mode.physicalWidth, mode.physicalHeight, mode.refreshRate),
+            requestedMode?.let { SessionReport.Mode(it.width, it.height, it.refresh) })
+    }
+
     private var wifiLock: WifiManager.WifiLock? = null
 
     /** Wi-Fi power saving delays packets by tens of milliseconds; hold it off while streaming. */
@@ -291,6 +315,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(screenListener)
         lowLatencyWifi(false)
         wifiDirect?.close()
         wifiDirect = null
