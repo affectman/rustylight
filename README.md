@@ -16,7 +16,7 @@ Take the file for your device from [Releases](https://github.com/affectman/rusty
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`, or `Rustylight-windows-x64-portable.zip` without installation |
 | macOS 13+ on Apple Silicon | `Rustylight-macos-arm64.dmg` |
-| Android and Android TV 10+ | `Rustylight-android-arm64-v8a.apk` for most phones and TVs; `armeabi-v7a` and `x86_64` builds are next to it |
+| Android and Android TV 10+ | `Rustylight-android-arm64-v8a.apk` for most phones; many TVs have a 32-bit system and take `armeabi-v7a` (see [Android TV](#android-tv)); `x86_64` is for emulators |
 | LG TVs with webOS 22+ | `Rustylight-lg-webos-arm.ipk`, installed in developer mode — see [LG TVs](#lg-tvs) |
 
 ## First connection
@@ -35,6 +35,8 @@ A checked computer address is saved right after you add it, even if pairing is n
 On Android a pen sends hover, touch, pressure, tilt and the eraser to hosts with native input. For wired Xbox 360, One and Series controllers turn on **Settings → Direct Xbox control over USB**: Android asks for permission when the session starts, and the system driver gets the device back when you leave.
 
 The full guide is on the Rustyshine site: [Rustylight](https://affectman.github.io/rustyshine/en/guides/rustylight/) and [the Mac client](https://affectman.github.io/rustyshine/en/guides/mac-client/).
+
+No sound on the TV, the wrong APK, a black screen: see [Questions and answers](https://affectman.github.io/rustyshine/en/start/faq/).
 
 ## With a Rustyshine host
 
@@ -67,6 +69,12 @@ Turn on **Settings → Diagnostics → Save session metrics to a file** and star
 
 How to compare a session with Moonlight on the same device: [docs/measurement.md](docs/measurement.md).
 
+## Android TV
+
+1. **Pick the build.** Many televisions run a 32-bit Android even on a 64-bit processor and take `Rustylight-android-armeabi-v7a.apk`. The `arm64-v8a` build installs only on a 64-bit system; elsewhere Android says **App not installed**. With adb, `adb shell getprop ro.product.cpu.abilist` names the system: `arm64-v8a` first means 64-bit.
+2. **Put the file on the TV.** The free **Downloader** app from Google Play on the TV opens `https://github.com/affectman/rustylight/releases/latest/download/Rustylight-android-armeabi-v7a.apk` (or the same address ending in `arm64-v8a.apk`). A USB stick with a file manager, or `adb install`, works too.
+3. When Android asks, allow that app to install unknown apps, then open Rustylight. Later versions come from **Settings → Update the app**.
+
 ## LG TVs
 
 The LG client is a native webOS app. It is not in the LG Content Store: the store takes only web apps from ordinary sellers, and the TV browser cannot open the UDP sockets a low-latency stream needs. Install it in developer mode:
@@ -74,6 +82,8 @@ The LG client is a native webOS app. It is not in the LG Content Store: the stor
 1. On the TV install **Developer Mode** from the LG Content Store, sign in with an LG developer account (free at webostv.developer.lge.com) and turn on **Dev Mode Status** and **Key Server**. The app shows the TV's IP and a passphrase.
 2. Build the IPK with `pwsh -File scripts/release/build-webos.ps1`, or take it from a release. A build lands in `target/webos`.
 3. Install and start it: `pwsh -File scripts/webos-deploy.ps1 -Tv <IP> -Passphrase <passphrase>`. Later just `scripts/webos-deploy.ps1`; `-Log` shows the TV log.
+
+Without PowerShell and the webOS CLI, [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) installs the IPK from a release: add the TV by its IP address and passphrase, then install the file.
 
 Developer mode lasts 1000 hours and is extended with a button in the Developer Mode app. If it runs out, webOS removes the apps installed in it, and Rustylight has to be installed again.
 

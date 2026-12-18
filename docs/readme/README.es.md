@@ -18,7 +18,7 @@ Descarga el archivo para tu dispositivo desde [Releases](https://github.com/affe
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`, o `Rustylight-windows-x64-portable.zip` sin instalación |
 | macOS 13+ en Apple Silicon | `Rustylight-macos-arm64.dmg` |
-| Android y Android TV 10+ | El APK `arm64-v8a` para la mayoría de teléfonos y televisores; las versiones `armeabi-v7a` y `x86_64` están al lado |
+| Android y Android TV 10+ | El APK `arm64-v8a` para la mayoría de teléfonos; muchos televisores tienen un sistema de 32 bits y necesitan `armeabi-v7a` (ver [Android TV](#android-tv)); `x86_64` es para emuladores |
 | Televisores LG con webOS 22+ | El IPK, instalado en modo de desarrollador; consulta [Televisores LG](#televisores-lg) |
 
 ## Primera conexión
@@ -37,6 +37,8 @@ La dirección comprobada de un equipo se guarda nada más añadirla, aunque el e
 En Android un lápiz envía el desplazamiento sin contacto, el toque, la presión, la inclinación y el borrador a hosts con entrada nativa. Para mandos Xbox 360, One y Series con cable activa **Settings → Direct Xbox control over USB**: Android pide permiso al iniciar la sesión, y el controlador del sistema recupera el dispositivo al salir.
 
 La guía completa está en el sitio de Rustyshine: [Rustylight](https://affectman.github.io/rustyshine/es/guides/rustylight/) y [el cliente para Mac](https://affectman.github.io/rustyshine/es/guides/mac-client/).
+
+Sin sonido en el televisor, el APK equivocado, pantalla negra: consulta [Preguntas y respuestas](https://affectman.github.io/rustyshine/es/start/faq/).
 
 ## Con un host Rustyshine
 
@@ -69,6 +71,12 @@ Activa **Settings → Diagnostics → Save session metrics to a file** e inicia 
 
 Cómo comparar una sesión con Moonlight en el mismo dispositivo: [docs/measurement.md](../measurement.md) (en inglés).
 
+## Android TV
+
+1. **Elige la compilación.** Muchos televisores usan un Android de 32 bits incluso con un procesador de 64 bits y necesitan `Rustylight-android-armeabi-v7a.apk`. La compilación `arm64-v8a` solo se instala en un sistema de 64 bits; en otro, Android dice **No se ha instalado la aplicación**. Con adb, `adb shell getprop ro.product.cpu.abilist` indica el sistema: si `arm64-v8a` va primero, es de 64 bits.
+2. **Lleva el archivo al televisor.** La app gratuita **Downloader** de Google Play en el televisor abre `https://github.com/affectman/rustylight/releases/latest/download/Rustylight-android-armeabi-v7a.apk` (o la misma dirección terminada en `arm64-v8a.apk`). También sirven una memoria USB con un gestor de archivos o `adb install`.
+3. Cuando Android lo pida, permite a esa app instalar aplicaciones desconocidas y abre Rustylight. Las versiones siguientes llegan desde **Ajustes → Actualizar la aplicación**.
+
 ## Televisores LG
 
 El cliente para LG es una aplicación nativa de webOS. No está en la LG Content Store: la tienda solo acepta aplicaciones web de vendedores normales, y el navegador del televisor no puede abrir los sockets UDP que necesita una transmisión de baja latencia. Se instala en modo de desarrollador:
@@ -76,6 +84,8 @@ El cliente para LG es una aplicación nativa de webOS. No está en la LG Content
 1. En el televisor instala **Developer Mode** desde la LG Content Store, inicia sesión con una cuenta de desarrollador de LG (gratuita en webostv.developer.lge.com) y activa **Dev Mode Status** y **Key Server**. La aplicación muestra la IP del televisor y una passphrase.
 2. Compila el IPK con `pwsh -File scripts/release/build-webos.ps1` o tómalo de una versión. La compilación queda en `target/webos`.
 3. Instálalo e inícialo: `pwsh -File scripts/webos-deploy.ps1 -Tv <IP> -Passphrase <passphrase>`. Las veces siguientes basta con `scripts/webos-deploy.ps1`; `-Log` muestra el registro del televisor.
+
+Sin PowerShell ni la CLI de webOS, [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) instala el IPK de una versión: añade el televisor con su dirección IP y su frase de acceso e instala el archivo.
 
 El modo de desarrollador dura 1000 horas y se amplía con un botón de la aplicación Developer Mode. Si caduca, webOS elimina las aplicaciones instaladas en él y habrá que instalar Rustylight de nuevo.
 

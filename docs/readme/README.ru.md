@@ -16,7 +16,7 @@ Rustylight — клиент GameStream для удалённого рабоче�
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi` или `Rustylight-windows-x64-portable.zip` без установки |
 | macOS 13+ на Apple Silicon | `Rustylight-macos-arm64.dmg` |
-| Android и Android TV 10+ | APK `arm64-v8a` для большинства телефонов и ТВ; сборки `armeabi-v7a` и `x86_64` лежат рядом |
+| Android и Android TV 10+ | APK `arm64-v8a` для большинства телефонов; у многих ТВ 32-битная система, им нужен `armeabi-v7a` (см. [Android TV](#android-tv)); `x86_64` — для эмуляторов |
 | Телевизоры LG с webOS 22+ | IPK, ставится в режиме разработчика — см. [Телевизоры LG](#телевизоры-lg) |
 
 ## Первое подключение
@@ -35,6 +35,8 @@ Rustylight — клиент GameStream для удалённого рабоче�
 На Android перо передаёт наведение, касание, давление, наклон и ластик хостам с нативным вводом. Для проводных контроллеров Xbox 360, One и Series включите **Настройки → Прямое управление Xbox по USB**: Android запросит разрешение при запуске сеанса, а при выходе системный драйвер снова получит устройство.
 
 Полное руководство — на сайте Rustyshine: [Rustylight](https://affectman.github.io/rustyshine/ru/guides/rustylight/) и [клиент для Mac](https://affectman.github.io/rustyshine/ru/guides/mac-client/).
+
+Нет звука на телевизоре, не тот APK, чёрный экран — см. [Частые вопросы](https://affectman.github.io/rustyshine/ru/start/faq/).
 
 ## С хостом Rustyshine
 
@@ -67,6 +69,12 @@ Rustylight — клиент GameStream для удалённого рабоче�
 
 Как сравнить сеанс с Moonlight на том же устройстве: [docs/measurement.md](../measurement.md) (на английском).
 
+## Android TV
+
+1. **Выберите сборку.** На многих телевизорах 32-битный Android даже при 64-битном процессоре, им нужен `Rustylight-android-armeabi-v7a.apk`. Сборка `arm64-v8a` ставится только на 64-битную систему, на другой Android ответит **Приложение не установлено**. С adb систему называет `adb shell getprop ro.product.cpu.abilist`: `arm64-v8a` первым — значит, 64-битная.
+2. **Передайте файл на ТВ.** Бесплатное приложение **Downloader** из Google Play на телевизоре откроет `https://github.com/affectman/rustylight/releases/latest/download/Rustylight-android-armeabi-v7a.apk` (или тот же адрес с окончанием `arm64-v8a.apk`). Подойдут и флешка с файловым менеджером, и `adb install`.
+3. Когда Android спросит, разрешите этому приложению установку неизвестных приложений и откройте Rustylight. Следующие версии — из **Настройки → Обновить приложение**.
+
 ## Телевизоры LG
 
 Клиент для LG — нативное приложение webOS. В LG Content Store его нет: магазин принимает от обычных продавцов только веб-приложения, а браузер ТВ не открывает UDP-сокеты, без которых нет потока с низкой задержкой. Приложение ставится в режиме разработчика:
@@ -74,6 +82,8 @@ Rustylight — клиент GameStream для удалённого рабоче�
 1. На телевизоре установите из LG Content Store приложение **Developer Mode**, войдите в аккаунт разработчика LG (бесплатная регистрация на webostv.developer.lge.com) и включите **Dev Mode Status** и **Key Server**. Приложение покажет IP телевизора и passphrase.
 2. Соберите IPK командой `pwsh -File scripts/release/build-webos.ps1` или возьмите его из выпуска. Сборка появится в `target/webos`.
 3. Установите и запустите: `pwsh -File scripts/webos-deploy.ps1 -Tv <IP> -Passphrase <passphrase>`. Повторно достаточно `scripts/webos-deploy.ps1`; `-Log` показывает журнал ТВ.
+
+Без PowerShell и CLI webOS IPK из выпуска ставит [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop): добавьте ТВ по IP-адресу и ключевой фразе и установите файл.
 
 Режим разработчика действует 1000 часов и продлевается кнопкой в приложении Developer Mode. Если он истечёт, webOS удалит установленные в нём приложения, и Rustylight придётся поставить заново.
 
