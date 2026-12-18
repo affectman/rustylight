@@ -17,6 +17,7 @@ import androidx.core.net.toUri
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Updates of Rustylight on Android and Android TV, always with the owner's confirmation:
@@ -36,6 +37,9 @@ internal object AppUpdate {
     private const val RECORD_LIMIT = 1024 * 1024
     private const val APK_LIMIT = 256L * 1024 * 1024
     private const val INSTALLED = "dev.rustylight.client.UPDATE_INSTALLED"
+
+    /** One update at a time: a second press while the APK downloads only says so. */
+    private val updating = AtomicBoolean(false)
 
     data class Release(val version: String, val apk: String?, val page: String)
 
@@ -145,14 +149,15 @@ internal object AppUpdate {
         }, "Rustylight update check").start()
     }
 
-    /** "Update the app": download the newer APK and hand it to the system installer. */
+    /**
+     * "Update the app": find the newer APK first, ask Android for the right to install only
+     * when there is one, then download it and hand it to the system installer.
+     */
     fun update(activity: Activity) {
         val context = activity.applicationContext
         fun say(text: String) = activity.runOnUiThread { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
-        if (!context.packageManager.canRequestPackageInstalls()) {
-            // Android asks once whether this app may install updates.
-            say(tr("Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."))
-            activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+        if (!updating.compareAndSet(false, true)) {
+            say(tr("Обновление уже загружается…"))
             return
         }
         say(tr("Проверяем обновление…"))
@@ -164,12 +169,23 @@ internal object AppUpdate {
                     return@Thread
                 }
                 val apk = release.apk ?: error("The release has no APK for this device")
+                if (!context.packageManager.canRequestPackageInstalls()) {
+                    // Android asks once whether this app may install updates.
+                    say(tr("Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."))
+                    activity.runOnUiThread {
+                        activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+                    }
+                    return@Thread
+                }
+                say(Tr.format("Загружаем Rustylight {}…", release.version))
                 val file = download(context, apk)
                 verify(context, file)
                 install(activity, file)
             } catch (error: Exception) {
                 Log.w("RustylightUpdate", "The update failed", error)
                 say(Tr.format("Не удалось обновить приложение: {}", error.message ?: error.javaClass.simpleName))
+            } finally {
+                updating.set(false)
             }
         }, "Rustylight update").start()
     }

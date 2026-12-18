@@ -1273,6 +1273,12 @@ msgstr "Rustylight {} is out. Update it with Settings → Update the app."
 msgid "Разрешите Rustylight устанавливать приложения, затем нажмите «Обновить приложение» ещё раз."
 msgstr "Allow Rustylight to install apps, then press Update the app again."
 
+msgid "Обновление уже загружается…"
+msgstr "The update is already downloading…"
+
+msgid "Загружаем Rustylight {}…"
+msgstr "Downloading Rustylight {}…"
+
 msgid "Проверяем обновление…"
 msgstr "Checking for an update…"
 
