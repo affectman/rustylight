@@ -29,7 +29,10 @@ internal object AppUpdate {
     private const val LATEST = "https://api.github.com/repos/affectman/rustylight/releases/latest"
     private const val PREFERENCES = "rustylight-update"
     private const val CHECKED = "checked_unix_ms"
+    private const val TRIED = "tried_unix_ms"
     private const val DAY_MS = 24L * 60 * 60 * 1000
+    /** After a look that failed (no network yet at the start), the next comes an hour later. */
+    private const val RETRY_MS = 60L * 60 * 1000
     private const val RECORD_LIMIT = 1024 * 1024
     private const val APK_LIMIT = 256L * 1024 * 1024
     private const val INSTALLED = "dev.rustylight.client.UPDATE_INSTALLED"
@@ -115,15 +118,24 @@ internal object AppUpdate {
         return out.toByteArray()
     }
 
+    /**
+     * Whether the daily look is due: a day after the last answer, and an hour after the last
+     * try, so a start without network is retried soon. A clock set back makes it due.
+     */
+    fun due(now: Long, checked: Long, tried: Long): Boolean =
+        now - checked !in 0 until DAY_MS && now - tried !in 0 until RETRY_MS
+
     /** Once a day, at the launcher's start: a toast names a newer version. */
     fun checkDaily(activity: Activity) {
         val context = activity.applicationContext
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - preferences.getLong(CHECKED, 0) < DAY_MS) return
-        preferences.edit { putLong(CHECKED, now) }
+        if (!due(now, preferences.getLong(CHECKED, 0), preferences.getLong(TRIED, 0))) return
+        preferences.edit { putLong(TRIED, now) }
         Thread({
-            val release = try { latest(context) } catch (error: Exception) {
+            val release = try {
+                latest(context).also { preferences.edit { putLong(CHECKED, System.currentTimeMillis()) } }
+            } catch (error: Exception) {
                 Log.i("RustylightUpdate", "The release check failed: ${error.message}")
                 null
             } ?: return@Thread

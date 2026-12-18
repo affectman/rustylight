@@ -132,7 +132,7 @@ impl Front for DesktopFront {
         if !daily.due(now) {
             return;
         }
-        daily.checked(now);
+        daily.tried(now);
         if let Err(error) = daily.save() {
             log::warn!("The time of the update check was not saved: {error:#}");
         }
@@ -146,6 +146,13 @@ impl Front for DesktopFront {
                 .and_then(Option::as_ref)
                 .map(|release| release.version.to_string());
             sender.send(Update::Front(Box::new(move |front| {
+                if result.is_ok() {
+                    let mut daily = updates::Daily::load();
+                    daily.checked(std::time::SystemTime::now());
+                    if let Err(error) = daily.save() {
+                        log::warn!("The time of the update check was not saved: {error:#}");
+                    }
+                }
                 if let Some(front) = front.any().downcast_mut::<DesktopFront>() {
                     front.release = ReleaseStatus::Checked(result);
                 }
