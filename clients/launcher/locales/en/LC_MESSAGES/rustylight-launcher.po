@@ -835,6 +835,9 @@ msgstr "Display size without cutouts"
 msgid "Растянуть изображение"
 msgstr "Stretch the picture"
 
+msgid "Если звука нет, включите: звук пойдёт через обычный системный вывод, а не через вывод с низкой задержкой"
+msgstr "If there is no sound, turn this on: audio then goes through the ordinary system output instead of the low-latency one"
+
 msgid "Системные эффекты звука"
 msgstr "System audio effects"
 

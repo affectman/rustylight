@@ -836,6 +836,9 @@ msgstr "Tamaño de pantalla sin recortes"
 msgid "Растянуть изображение"
 msgstr "Estirar la imagen"
 
+msgid "Если звука нет, включите: звук пойдёт через обычный системный вывод, а не через вывод с низкой задержкой"
+msgstr "Si no hay sonido, actívalo: el audio irá por la salida normal del sistema en lugar de la de baja latencia"
+
 msgid "Системные эффекты звука"
 msgstr "Efectos de audio del sistema"
 

@@ -81,7 +81,9 @@ const FIELDS: &[Field<AndroidFront>] = &[
         "Системные эффекты звука",
         |f| f.draft.0.audio_effects,
         |f, value| f.draft.0.audio_effects = value,
-    ),
+    )
+    // Some televisions keep the low-latency AAudio output silent; this one is the way out.
+    .hint("Если звука нет, включите: звук пойдёт через обычный системный вывод, а не через вывод с низкой задержкой"),
     Entry::toggle(
         "audio",
         "local-audio",
