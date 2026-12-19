@@ -53,6 +53,12 @@ if ($HostTag) {
 Push-Location $repo
 try {
     cargo update --workspace --offline
+    if ($LASTEXITCODE) {
+        # The registry cache of this machine can lack what the lockfile names: a dependency
+        # update merged on GitHub and never built here. The index settles it; only the
+        # workspace's own entries change either way.
+        cargo update --workspace
+    }
     if ($LASTEXITCODE) { throw "cargo update failed with exit code $LASTEXITCODE" }
 } finally {
     Pop-Location
