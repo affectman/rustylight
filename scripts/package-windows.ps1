@@ -29,7 +29,22 @@ if ($LASTEXITCODE) { throw 'Third-party notices failed' }
 $digest = '6AC824E1642D6F7277D0ED7EA09411A508F6116BA6FAE0AA5F2C7DAA2FF43D31'
 $archive = Join-Path $cache 'wix314-binaries.zip'
 if (!(Test-Path $archive)) {
-    Invoke-WebRequest 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile $archive
+    # GitHub drops a download now and then: one such drop hung a build of main for a quarter
+    # of an hour and failed it. Give up on a silent connection, try again, and keep a
+    # partial file from being taken for the archive the next time.
+    $partial = "$archive.part"
+    foreach ($attempt in 1..4) {
+        try {
+            Invoke-WebRequest 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' `
+                -OutFile $partial -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 60
+            break
+        } catch {
+            if ($attempt -eq 4) { throw }
+            Write-Host "WiX download, attempt $attempt`: $($_.Exception.Message)"
+            Start-Sleep -Seconds (5 * $attempt)
+        }
+    }
+    Move-Item -LiteralPath $partial -Destination $archive -Force
 }
 if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $digest) { throw 'WiX archive checksum mismatch' }
 $wix = Join-Path $cache 'wix314'
