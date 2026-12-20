@@ -252,7 +252,9 @@ pub fn run(host: &ProtocolServer, client: &Host, app: i32) -> Result<()> {
         ));
         let finish = Instant::now() + LIMIT;
         loop {
-            if matches!(events.recv_deadline(finish)?, SessionEvent::Interrupted {generation:g} if g==generation)
+            // The event has more to say in a newer host (why the stream ended): this run
+            // asks only whose stream it was, and builds against either.
+            if matches!(events.recv_deadline(finish)?, SessionEvent::Interrupted { generation: g, .. } if g == generation)
             {
                 break;
             }
