@@ -15,7 +15,6 @@ use super::{
 };
 use crate::{
     config::settings::Pointer,
-    extras::discord::Presence,
     input::controls::LocalAction,
     media::{
         sound::{Output, Sound},
@@ -68,7 +67,6 @@ pub(super) struct Panel {
 /// them and whose window goes after the decoder.
 pub(super) struct Session<'a> {
     pub(super) overlay: Overlay,
-    _discord: Option<Presence>,
     /// Wi-Fi without background scans for as long as the session lasts, recovery included.
     _wifi: super::wifi::WifiStreaming,
     pub(super) sinks: SinkGuard,
@@ -129,7 +127,6 @@ impl<'a> Session<'a> {
         shell.pads.announce_all(client)?;
         sound.output().resume();
         let hidden = shell.stage.hidden;
-        let discord = Presence::start(shell.settings.discord_presence && !hidden);
         // A mode that had to change is a short notice; the metrics panel stays the user's choice.
         for notice in [&report.video_notice, &report.audio_notice]
             .into_iter()
@@ -153,7 +150,6 @@ impl<'a> Session<'a> {
             .map(Duration::from_millis);
         Ok(Self {
             overlay: Overlay::default(),
-            _discord: discord,
             _wifi: super::wifi::WifiStreaming::start(),
             sinks,
             sound,

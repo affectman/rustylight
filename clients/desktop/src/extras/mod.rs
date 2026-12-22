@@ -4,7 +4,6 @@
 pub mod binary_clipboard;
 #[cfg(any(windows, target_os = "macos", test))]
 pub mod clipboard_platform;
-pub mod discord;
 
 use crate::media::microphone::Microphone;
 use anyhow::Result;

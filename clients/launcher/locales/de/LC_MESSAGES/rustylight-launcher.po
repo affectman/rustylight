@@ -347,9 +347,6 @@ msgstr "Messwerte beim Stream-Start anzeigen"
 msgid "Показывать скрытые приложения"
 msgstr "Ausgeblendete Apps anzeigen"
 
-msgid "Показывать трансляцию в статусе Discord"
-msgstr "Stream-Status in Discord anzeigen"
-
 msgid "Пока нет добавленных компьютеров"
 msgstr "Keine gespeicherten Computer"
 

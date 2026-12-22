@@ -52,7 +52,6 @@ pub struct DesktopFront {
     /// The draft being saved: what the user changes meanwhile stays in the draft.
     pending: Option<Draft>,
     caps: Caps,
-    discord_configured: bool,
     native_size: Option<(u32, u32)>,
     native_rate: Option<u32>,
     release_feed: Option<url::Url>,
@@ -80,7 +79,6 @@ impl DesktopFront {
             draft: saved,
             pending: None,
             caps,
-            discord_configured: crate::extras::discord::application_id().is_some(),
             native_size: None,
             native_rate: None,
             release_feed,

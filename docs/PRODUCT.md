@@ -33,7 +33,7 @@ A Moonlight-compatible client built on one Rust core shared by every platform, p
 - Diagnostics: metrics overlay hotkey, optional per-session JSONL reports.
 - Localization: Russian and English UI (`clients/launcher/src/locale.rs`).
 - Gamepad navigation in the desktop launcher exists via SDL (`clients/desktop/src/launcher/navigation.rs`).
-- Hidden apps, host rename, forget host, update check, Discord presence exist and must survive the redesign.
+- Hidden apps, host rename, forget host, update check exist and must survive the redesign.
 
 ## Brand Commitments
 
