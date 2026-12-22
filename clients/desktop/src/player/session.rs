@@ -139,7 +139,6 @@ impl<'a> Session<'a> {
         let metrics_text = show_metrics.then(|| report.overlay_text(shell.profile));
         let counters = Counters::new(report.origin);
         report.event("stream_started");
-        #[cfg(any(windows, target_os = "macos"))]
         shell
             .extras
             .local_clipboard(client, &shell.stage.video, shell.controls.is_focused());

@@ -57,6 +57,8 @@ struct GithubAsset {
 fn installer() -> &'static str {
     if cfg!(target_os = "macos") {
         "Rustylight-macos-arm64.dmg"
+    } else if cfg!(target_os = "linux") {
+        "Rustylight-linux-x64.tar.gz"
     } else {
         "Rustylight-windows-x64.msi"
     }
@@ -211,7 +213,7 @@ fn system_curl() -> Result<PathBuf> {
     {
         Ok(windows_root()?.join("System32").join("curl.exe"))
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     {
         Ok(PathBuf::from("/usr/bin/curl"))
     }
@@ -230,6 +232,8 @@ pub fn open_release(release: &Release) -> Result<()> {
     let browser = windows_root()?.join("explorer.exe");
     #[cfg(target_os = "macos")]
     let browser = "/usr/bin/open";
+    #[cfg(target_os = "linux")]
+    let browser = "/usr/bin/xdg-open";
     Command::new(browser).arg(release.url.as_str()).spawn()?;
     Ok(())
 }
@@ -332,6 +336,7 @@ mod tests {
                 "assets": [
                     {"name": "Rustylight-windows-x64.msi", "browser_download_url": "https://github.com/a/Rustylight-windows-x64.msi"},
                     {"name": "Rustylight-macos-arm64.dmg", "browser_download_url": "https://github.com/a/Rustylight-macos-arm64.dmg"},
+                    {"name": "Rustylight-linux-x64.tar.gz", "browser_download_url": "https://github.com/a/Rustylight-linux-x64.tar.gz"},
                 ]
             })
             .to_string()

@@ -30,6 +30,7 @@ def encoder_for(width, height, fps, codec):
 def picture(width, height):
     image = np.zeros((height, width, 3), dtype=np.uint8)
     image[:, :, 1] = np.arange(width, dtype=np.uint16) % 256
+    image[height // 2:, :, 2] = 96
     return image
 
 
@@ -76,7 +77,8 @@ def main():
             image[:, :, 0] = 32
             left = (i * 15) % (width - 80)
             image[:, left:left + 80, 0] = 224
-            frame = av.VideoFrame.from_ndarray(image, format="rgb24").reformat(format="yuv420p")
+            frame = av.VideoFrame.from_ndarray(image, format="rgb24").reformat(
+                format="yuv420p", dst_colorspace="ITU709")
             frame.pts, frame.time_base = i, Fraction(1, fps)
             write_packets(encoder.encode(frame))
         write_packets(encoder.encode(None))

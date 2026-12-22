@@ -57,6 +57,32 @@ fn main() {
                 println!("cargo:rustc-link-lib=framework={framework}");
             }
         }
+        "linux" => {
+            for file in ["native/linux.cpp", "native/video_color.hpp"] {
+                println!("cargo:rerun-if-changed={file}");
+            }
+            // Headers and libraries of the system: FFmpeg 6 or later, libva and Mesa's (or
+            // another vendor's) EGL and OpenGL ES.
+            let mut build = cc::Build::new();
+            for library in [
+                "libavcodec",
+                "libavutil",
+                "libva",
+                "libva-drm",
+                "egl",
+                "glesv2",
+            ] {
+                let found = pkg_config::probe_library(library).unwrap_or_else(|error| {
+                    panic!("Rustylight for Linux needs {library}: {error}")
+                });
+                build.includes(found.include_paths);
+            }
+            build
+                .cpp(true)
+                .file("native/linux.cpp")
+                .flag("-std=c++17")
+                .compile("rustylight_video");
+        }
         _ => {}
     }
 }

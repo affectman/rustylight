@@ -72,6 +72,11 @@ impl Stage {
             .position(place.x(), place.y());
         #[cfg(target_os = "macos")]
         builder.metal_view();
+        #[cfg(target_os = "linux")]
+        {
+            crate::media::video::prepare(&video);
+            builder.opengl();
+        }
         if hidden {
             builder.hidden();
         }

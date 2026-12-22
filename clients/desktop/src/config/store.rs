@@ -9,6 +9,8 @@ pub fn save(client: &Client) -> Result<()> {
     platform::write(&client.snapshot()?)
 }
 
+/// Linux has no profiles from before the last session kept its options.
+#[cfg(any(windows, target_os = "macos", test))]
 fn needs_parity_backup(previous: &[u8]) -> Result<bool> {
     let document: serde_json::Value = serde_json::from_slice(previous)?;
     Ok(!document
@@ -60,9 +62,10 @@ pub fn reset() -> Result<String> {
 
 pub fn directory() -> Result<std::path::PathBuf> {
     use anyhow::Context;
-    #[cfg(windows)]
+    // On a Mac the profile is in the Keychain, one for the user, whatever the folder.
+    #[cfg(not(target_os = "macos"))]
     let custom = std::env::var_os("RUSTYLIGHT_PROFILE_DIR").map(std::path::PathBuf::from);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     let custom: Option<std::path::PathBuf> = None;
     custom
         .or_else(|| dirs::data_local_dir().map(|d| d.join("Rustylight")))
@@ -286,5 +289,69 @@ mod platform {
             Err(error) => return Err(error.into()),
         }
         Ok(set_generic_password(SERVICE, "profile", data)?)
+    }
+}
+
+/// Linux: a file only the user can read, like the keys of SSH. A secret service (GNOME Keyring,
+/// KWallet) is not there in every session: Steam Deck's gaming mode has none.
+#[cfg(target_os = "linux")]
+mod platform {
+    use anyhow::{Context, Result, ensure};
+    use std::io::{ErrorKind, Write};
+    use std::os::unix::fs::DirBuilderExt;
+    use std::path::{Path, PathBuf};
+
+    fn path() -> Result<PathBuf> {
+        Ok(super::directory()?.join("profile.json"))
+    }
+    pub(super) fn read() -> Result<Option<Vec<u8>>> {
+        match std::fs::read(path()?) {
+            Ok(data) => Ok(Some(data)),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+    pub(super) fn write(data: &[u8]) -> Result<()> {
+        write_to(&path()?, data)
+    }
+    pub(super) fn reset() -> Result<String> {
+        Ok(match super::move_aside(&path()?)? {
+            Some(copy) => copy.display().to_string(),
+            None => String::new(),
+        })
+    }
+    fn write_to(path: &Path, data: &[u8]) -> Result<()> {
+        ensure!(!data.is_empty(), "Пустой профиль");
+        let parent = path.parent().context("Некорректный путь")?;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(parent)?;
+        // Created with mode 0600 (tempfile), and the rename keeps it.
+        let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+        temporary.write_all(data)?;
+        temporary.as_file().sync_all()?;
+        temporary.persist(path)?;
+        Ok(())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use std::os::unix::fs::PermissionsExt;
+
+        #[test]
+        fn only_the_user_can_read_the_profile() {
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("Rustylight/profile.json");
+            super::write_to(&path, b"first").unwrap();
+            super::write_to(&path, b"second").unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), b"second");
+            let mode = |path: &std::path::Path| {
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+            };
+            assert_eq!(mode(&path), 0o600);
+            assert_eq!(mode(path.parent().unwrap()), 0o700);
+            assert!(super::write_to(&path, b"").is_err());
+        }
     }
 }

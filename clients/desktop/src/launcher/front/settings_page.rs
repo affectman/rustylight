@@ -333,6 +333,8 @@ pub(super) fn open_reports() -> Result<()> {
     Command::new("/usr/bin/open").arg(&path).spawn()?;
     #[cfg(windows)]
     Command::new("explorer.exe").arg(&path).spawn()?;
+    #[cfg(target_os = "linux")]
+    Command::new("/usr/bin/xdg-open").arg(&path).spawn()?;
     Ok(())
 }
 
