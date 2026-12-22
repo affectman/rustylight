@@ -398,8 +398,8 @@ msgstr "Reiniciar el equipo…"
 msgid "Усыпить компьютер…"
 msgstr "Suspender el equipo…"
 
-msgid "Усыпить"
-msgstr "Suspender"
+msgid "Усыпить {}?"
+msgstr "¿Suspender {}?"
 
 msgid "Усыпить компьютер"
 msgstr "Suspender el equipo"
@@ -2203,6 +2203,12 @@ msgstr "Hilo de salida de fotogramas"
 
 msgid "Завершить игру?"
 msgstr "¿Cerrar el juego?"
+
+msgid "Усыпить компьютер?"
+msgstr "¿Suspender el equipo?"
+
+msgid "Открытые программы останутся как есть."
+msgstr "Los programas abiertos quedan como están."
 
 msgid "Меню трансляции"
 msgstr "Menú de transmisión"

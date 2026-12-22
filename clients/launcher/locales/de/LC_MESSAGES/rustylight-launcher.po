@@ -398,8 +398,8 @@ msgstr "Computer neu starten…"
 msgid "Усыпить компьютер…"
 msgstr "Computer in den Energiesparmodus…"
 
-msgid "Усыпить"
-msgstr "Energiesparmodus:"
+msgid "Усыпить {}?"
+msgstr "{} in den Energiesparmodus versetzen?"
 
 msgid "Усыпить компьютер"
 msgstr "In den Energiesparmodus"
@@ -2203,6 +2203,12 @@ msgstr "Thread der Bildausgabe"
 
 msgid "Завершить игру?"
 msgstr "Spiel beenden?"
+
+msgid "Усыпить компьютер?"
+msgstr "Computer in den Energiesparmodus versetzen?"
+
+msgid "Открытые программы останутся как есть."
+msgstr "Offene Programme bleiben, wie sie sind."
 
 msgid "Меню трансляции"
 msgstr "Stream-Menü"

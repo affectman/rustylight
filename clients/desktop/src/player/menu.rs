@@ -32,6 +32,8 @@ pub(super) enum Item {
     Disconnect,
     /// Asks first: the game's unsaved progress may be lost.
     EndGame,
+    /// Asks first: the way back may be a walk to the power button.
+    Sleep,
     Exit,
 }
 
@@ -47,6 +49,8 @@ pub(super) struct Context {
     pub files: bool,
     /// Leaving ends the game anyway (the launcher's setting).
     pub end_on_leave: bool,
+    /// The host puts its computer to sleep when this client asks.
+    pub sleep: bool,
 }
 
 /// What a key in the menu asks for.
@@ -61,8 +65,8 @@ pub(super) enum Choice {
 pub(super) struct Menu {
     open: bool,
     selected: usize,
-    /// The question before the game is ended.
-    confirming: bool,
+    /// The entry whose question is open.
+    confirming: Option<Item>,
     /// The entries as the menu last showed them: a key acts on what the user saw.
     shown: Vec<Item>,
 }
@@ -101,19 +105,22 @@ impl Menu {
             Item::SystemKey,
             Item::Disconnect,
             Item::EndGame,
-            Item::Exit,
         ]);
+        if context.sleep {
+            items.push(Item::Sleep);
+        }
+        items.push(Item::Exit);
         items
     }
 
-    /// The lines the confirmation offers: "cancel" first, so a hasty press keeps the game.
+    /// The lines the confirmation offers: "cancel" first, so a hasty press changes nothing.
     const CONFIRMATION: [bool; 2] = [false, true];
 
     pub(super) fn key(&mut self, key: MenuKey) -> Choice {
         if !self.open {
             return Choice::Stay;
         }
-        let count = if self.confirming {
+        let count = if self.confirming.is_some() {
             Self::CONFIRMATION.len()
         } else {
             self.shown.len()
@@ -122,33 +129,33 @@ impl Menu {
             MenuKey::Up if count > 0 => self.selected = (self.selected + count - 1) % count,
             MenuKey::Down if count > 0 => self.selected = (self.selected + 1) % count,
             MenuKey::Up | MenuKey::Down => {}
-            MenuKey::Back if self.confirming => self.back_to_list(),
+            MenuKey::Back if self.confirming.is_some() => self.back_to_list(),
             MenuKey::Back => return Choice::Close,
-            MenuKey::Choose if self.confirming => {
-                if Self::CONFIRMATION[self.selected.min(1)] {
-                    return Choice::Run(Item::EndGame);
+            MenuKey::Choose => match (self.confirming, self.shown.get(self.selected).copied()) {
+                (Some(item), _) => {
+                    if Self::CONFIRMATION[self.selected.min(1)] {
+                        return Choice::Run(item);
+                    }
+                    self.back_to_list();
                 }
-                self.back_to_list();
-            }
-            MenuKey::Choose => match self.shown.get(self.selected).copied() {
-                Some(Item::EndGame) => {
-                    self.confirming = true;
+                (None, Some(item @ (Item::EndGame | Item::Sleep))) => {
+                    self.confirming = Some(item);
                     self.selected = 0;
                 }
-                Some(Item::Resume) => return Choice::Close,
-                Some(item) => return Choice::Run(item),
-                None => {}
+                (None, Some(Item::Resume)) => return Choice::Close,
+                (None, Some(item)) => return Choice::Run(item),
+                (None, None) => {}
             },
         }
         Choice::Stay
     }
 
     fn back_to_list(&mut self) {
-        self.confirming = false;
+        let asked = self.confirming.take();
         self.selected = self
             .shown
             .iter()
-            .position(|item| *item == Item::EndGame)
+            .position(|item| Some(*item) == asked)
             .unwrap_or(0);
     }
 
@@ -156,13 +163,23 @@ impl Menu {
     /// for the next key.
     pub(super) fn render(&mut self, context: &Context) -> String {
         self.shown = Self::items(context);
-        let lines: Vec<String> = if self.confirming {
+        let lines: Vec<String> = if let Some(item) = self.confirming {
             self.selected = self.selected.min(1);
-            let mut lines = vec![
-                crate::tr("Завершить игру?"),
-                crate::tr("Несохранённый прогресс может быть потерян."),
-            ];
-            for (index, label) in ["Отмена", "Завершить"].into_iter().enumerate() {
+            let (question, warning, confirm) = if item == Item::Sleep {
+                (
+                    "Усыпить компьютер?",
+                    "Открытые программы останутся как есть.",
+                    "Усыпить компьютер",
+                )
+            } else {
+                (
+                    "Завершить игру?",
+                    "Несохранённый прогресс может быть потерян.",
+                    "Завершить",
+                )
+            };
+            let mut lines = vec![crate::tr(question), crate::tr(warning)];
+            for (index, label) in ["Отмена", confirm].into_iter().enumerate() {
                 lines.push(row(index == self.selected, &crate::tr(label)));
             }
             lines
@@ -204,6 +221,7 @@ fn label(item: Item, context: &Context) -> String {
         Item::Disconnect if context.end_on_leave => "Отключиться и завершить".to_owned(),
         Item::Disconnect => "Отключиться".to_owned(),
         Item::EndGame => "Завершить игру".to_owned(),
+        Item::Sleep => "Усыпить компьютер".to_owned(),
         Item::Exit => "Отключиться и закрыть Rustylight".to_owned(),
     };
     crate::tr(&text)
@@ -378,8 +396,29 @@ mod tests {
     }
 
     #[test]
+    fn the_sleep_asks_its_own_question_and_cancel_is_the_default() {
+        let offered = Context {
+            sleep: true,
+            ..context()
+        };
+        let mut menu = opened();
+        menu.render(&offered);
+        select(&mut menu, Item::Sleep);
+        assert_eq!(menu.key(MenuKey::Choose), Choice::Stay);
+        let question = menu.render(&offered);
+        assert!(question.contains("Усыпить компьютер?"));
+        assert!(!question.contains("Несохранённый прогресс"));
+        assert_eq!(menu.key(MenuKey::Choose), Choice::Stay);
+        assert_eq!(menu.shown[menu.selected], Item::Sleep);
+        menu.key(MenuKey::Choose);
+        menu.key(MenuKey::Down);
+        assert_eq!(menu.key(MenuKey::Choose), Choice::Run(Item::Sleep));
+    }
+
+    #[test]
     fn entries_follow_what_the_host_allows() {
         let plain = Menu::items(&context());
+        assert!(!plain.contains(&Item::Sleep));
         assert!(!plain.contains(&Item::NextDisplay));
         assert!(!plain.contains(&Item::Microphone));
         let rich = Menu::items(&Context {

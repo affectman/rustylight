@@ -464,7 +464,9 @@ impl Launcher {
 
     fn prompt_sleep(&mut self, address: String) {
         self.show_sheet(SheetState {
-            title: format!("{} {}?", self.tr("Усыпить"), self.host_name(&address)),
+            title: self
+                .tr("Усыпить {}?")
+                .replace("{}", &self.host_name(&address)),
             body: self
                 .tr("Открытые программы останутся как есть. Разбудить компьютер отсюда получится, только если на нём настроено пробуждение по сети.")
                 .to_owned(),

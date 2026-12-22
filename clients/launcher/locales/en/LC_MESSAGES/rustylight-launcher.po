@@ -397,8 +397,8 @@ msgstr "Restart computer…"
 msgid "Усыпить компьютер…"
 msgstr "Put computer to sleep…"
 
-msgid "Усыпить"
-msgstr "Put to sleep:"
+msgid "Усыпить {}?"
+msgstr "Put {} to sleep?"
 
 msgid "Усыпить компьютер"
 msgstr "Put to sleep"
@@ -2202,6 +2202,12 @@ msgstr "Frame output thread"
 
 msgid "Завершить игру?"
 msgstr "End the game?"
+
+msgid "Усыпить компьютер?"
+msgstr "Put the computer to sleep?"
+
+msgid "Открытые программы останутся как есть."
+msgstr "Open programs stay as they are."
 
 msgid "Меню трансляции"
 msgstr "Stream menu"
