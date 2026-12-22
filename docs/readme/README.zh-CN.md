@@ -36,6 +36,8 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 
 在 Android 上，触控笔会把悬停、触碰、压力、倾斜和橡皮擦传给支持原生输入的主机。对于有线 Xbox 360、One 和 Series 手柄，请打开 **Settings → Direct Xbox control over USB**：会话开始时 Android 会请求权限，退出时系统驱动会重新接管设备。
 
+在 Windows 和 macOS 上，DualSense 的自适应扳机可以使用：当主机像 Rustyshine 那样向游戏提供虚拟 DualSense 时，扳机会按游戏的要求产生阻力。
+
 完整指南在 Rustyshine 网站上：[Rustylight](https://affectman.github.io/rustyshine/zh/guides/rustylight/) 和 [Mac 客户端](https://affectman.github.io/rustyshine/zh/guides/mac-client/)。
 
 电视没有声音、APK 选错、黑屏等问题，参见[常见问题](https://affectman.github.io/rustyshine/zh/start/faq/)。

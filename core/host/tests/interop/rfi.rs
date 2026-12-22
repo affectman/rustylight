@@ -1,7 +1,7 @@
 //! Reference invalidation (`-Rfi`): Rustyshine announces `refPicInvalidation` (its `nvenc-rfi`
-//! feature with `RUSTYSHINE_NVENC_RFI=1`), the client opts in and drops a share of the video
-//! packets. This scenario plays the encoder: P-frames carry reference stamps, and when the host
-//! asks to invalidate references it sends a recovery frame (wire type 5) instead of a keyframe.
+//! feature), the client opts in for HEVC and drops a share of the video packets. This scenario
+//! plays the encoder: P-frames carry reference stamps, and when the host asks to invalidate
+//! references it sends a recovery frame (wire type 5) instead of a keyframe.
 //! Lost frames must reach the host as invalidations, and the recovery frames must resume the
 //! picture with few keyframes.
 use anyhow::{Context, Result, bail, ensure};
@@ -36,7 +36,7 @@ pub fn run(host: &ProtocolServer, client: &Host, app: i32) -> Result<()> {
             height: 1080,
             fps: 60,
             bitrate_kbps: 20_000,
-            hevc: false,
+            hevc: true,
         },
         StreamOptions {
             reference_invalidation: true,
@@ -72,7 +72,8 @@ pub fn run(host: &ProtocolServer, client: &Host, app: i32) -> Result<()> {
         recover_next = false;
         keyframes += usize::from(key);
         recoveries += usize::from(recovered);
-        let mut data = vec![0, 0, 0, 1, if key { 0x65 } else { 0x41 }];
+        // The first byte of an HEVC slice: IDR_W_RADL or TRAIL_R.
+        let mut data = vec![0, 0, 0, 1, if key { 0x26 } else { 0x02 }, 0x01];
         data.extend((0..30_000).map(|byte| (byte * 31 + index * 7) as u8));
         let now = Instant::now();
         pipes

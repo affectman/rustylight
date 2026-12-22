@@ -4,7 +4,7 @@
 //! each kind and controller slot, so neither a burst of media nor a slow consumer can drop a
 //! "stop vibrating", an LED colour or an HDR change: they replace an older value instead of
 //! waiting for room. The end of the stream (an error or the host's termination) has its own slot.
-use crate::{Event, HdrMode, HostCursor, HostDisplay, LatencySample};
+use crate::{Event, HdrMode, HostCursor, HostDisplay, LatencySample, TriggerEffect};
 use std::{
     collections::{BTreeMap, VecDeque},
     sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, mpsc::RecvTimeoutError},
@@ -46,6 +46,8 @@ struct State {
     rumble: [Option<(u16, u16)>; SLOTS],
     trigger_rumble: [Option<(u16, u16)>; SLOTS],
     led: [Option<[u8; 3]>; SLOTS],
+    /// Left and right.
+    trigger_effects: [[Option<TriggerEffect>; 2]; SLOTS],
     motion: BTreeMap<(u8, u8), u16>,
     bitrate: Option<u32>,
     latency: VecDeque<LatencySample>,
@@ -64,6 +66,7 @@ impl State {
             && self.rumble.iter().all(Option::is_none)
             && self.trigger_rumble.iter().all(Option::is_none)
             && self.led.iter().all(Option::is_none)
+            && self.trigger_effects.iter().flatten().all(Option::is_none)
             && self.motion.is_empty()
             && self.bitrate.is_none()
             && self.latency.is_empty()
@@ -91,6 +94,17 @@ impl State {
             Event::GamepadTriggerRumble { slot, left, right }
         } else if let Some((slot, rgb)) = take_slot(&mut self.led) {
             Event::GamepadLed { slot, rgb }
+        } else if let Some(slot) = self
+            .trigger_effects
+            .iter()
+            .position(|sides| sides.iter().any(Option::is_some))
+        {
+            let [left, right] = std::mem::take(&mut self.trigger_effects[slot]);
+            Event::GamepadTriggerEffects {
+                slot: slot as u8,
+                left,
+                right,
+            }
         } else if let Some(((slot, sensor), rate_hz)) = self.motion.pop_first() {
             Event::GamepadMotionRequest {
                 slot,
@@ -278,6 +292,16 @@ impl Mailbox {
                 right,
             } => state.trigger_rumble[slot(s)] = Some((left, right)),
             Event::GamepadLed { slot: s, rgb } => state.led[slot(s)] = Some(rgb),
+            Event::GamepadTriggerEffects {
+                slot: s,
+                left,
+                right,
+            } => {
+                let sides = &mut state.trigger_effects[slot(s)];
+                for (waiting, new) in sides.iter_mut().zip([left, right]) {
+                    *waiting = new.or(*waiting);
+                }
+            }
             Event::GamepadMotionRequest {
                 slot,
                 sensor,
@@ -455,6 +479,17 @@ mod tests {
             slot: 0,
             rgb: [4, 5, 6],
         });
+        for (left, right) in [
+            (Some([1; 11]), None),
+            (None, Some([2; 11])),
+            (Some([3; 11]), None),
+        ] {
+            mailbox.control(Event::GamepadTriggerEffects {
+                slot: 2,
+                left,
+                right,
+            });
+        }
         mailbox.control(Event::GamepadMotionRequest {
             slot: 0,
             sensor: 1,
@@ -480,6 +515,17 @@ mod tests {
                 rgb: [4, 5, 6]
             }
         ));
+        assert!(
+            matches!(
+                next(&mailbox),
+                Event::GamepadTriggerEffects {
+                    slot: 2,
+                    left: Some([3, ..]),
+                    right: Some([2, ..])
+                }
+            ),
+            "the newest of each trigger, both in one event"
+        );
         assert!(matches!(
             next(&mailbox),
             Event::GamepadMotionRequest {

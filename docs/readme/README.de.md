@@ -36,6 +36,8 @@ Eine geprüfte Computeradresse wird direkt nach dem Hinzufügen gespeichert, auc
 
 Unter Android überträgt ein Stift Schweben, Berührung, Druck, Neigung und Radierer an Hosts mit nativer Eingabe. Für kabelgebundene Xbox-360-, One- und Series-Controller schalte **Settings → Direct Xbox control over USB** ein: Android fragt beim Start der Sitzung nach der Erlaubnis, und beim Verlassen bekommt der Systemtreiber das Gerät zurück.
 
+Unter Windows und macOS behält ein DualSense seine adaptiven Trigger: Zeigt der Host den Spielen einen virtuellen DualSense, wie Rustyshine es tut, leisten die Trigger den Widerstand, den das Spiel verlangt.
+
 Die vollständige Anleitung steht auf der Rustyshine-Website: [Rustylight](https://affectman.github.io/rustyshine/de/guides/rustylight/) und [der Mac-Client](https://affectman.github.io/rustyshine/de/guides/mac-client/).
 
 Kein Ton auf dem Fernseher, das falsche APK, ein schwarzer Bildschirm: siehe [Fragen und Antworten](https://affectman.github.io/rustyshine/de/start/faq/).

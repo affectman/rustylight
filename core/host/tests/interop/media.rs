@@ -117,6 +117,7 @@ pub fn run(host: &ProtocolServer, client: &Host, app: i32) -> Result<()> {
                 | Event::GamepadMotionRequest { .. }
                 | Event::GamepadTriggerRumble { .. }
                 | Event::GamepadLed { .. }
+                | Event::GamepadTriggerEffects { .. }
                 | Event::Clipboard(_)
                 | Event::Displays(_)
                 | Event::HostCursor(_)

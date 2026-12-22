@@ -20,7 +20,8 @@ pub use rustylight_host::{
 pub use rustylight_stream::{
     AudioLayout, ControlClosed, CursorImage, DecoderReport, Event, HdrMetadata, HostCursor,
     HostDisplay, HostTermination, Input, InputSender, LatencySample, MediaSinks, Pen, Stream,
-    StreamMetrics, StreamOptions, VideoCodec, battery, extensions, raise_current_thread,
+    StreamMetrics, StreamOptions, TriggerEffect, VideoCodec, battery, extensions,
+    raise_current_thread,
 };
 pub use session::Begin;
 pub use state::{HostStatus, Info};

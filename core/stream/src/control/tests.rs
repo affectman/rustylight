@@ -476,6 +476,28 @@ fn feedback_checks_lengths_slots_and_replay() {
     assert!(seen.accept(65));
     assert!(feedback(0x5500, &[16, 0, 0, 0, 0, 0]).is_none());
     assert!(feedback(0x5501, &[1, 0, 60, 0]).is_none());
+    // Moonlight's adaptive triggers: flags, both types, left and right parameters.
+    let mut triggers = [0u8; 25];
+    triggers[..5].copy_from_slice(&[3, 0, 0x08, 0x21, 0x26]);
+    triggers[5..15].fill(1);
+    triggers[15..].fill(2);
+    let (left, right) = (
+        [0x21, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [0x26, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    );
+    for (flags, expected) in [
+        (0x08, (Some(left), None)),
+        (0x04, (None, Some(right))),
+        (0x0c, (Some(left), Some(right))),
+    ] {
+        triggers[2] = flags;
+        let Some(Event::GamepadTriggerEffects { slot, left, right }) = feedback(0x5503, &triggers)
+        else {
+            panic!("no trigger effects for flags {flags:#x}");
+        };
+        assert_eq!((slot, (left, right)), (3, expected));
+    }
+    assert!(feedback(0x5503, &triggers[..24]).is_none());
     assert!(matches!(
         feedback(0x5501, &[15, 0, 60, 0, 2]),
         Some(Event::GamepadMotionRequest {

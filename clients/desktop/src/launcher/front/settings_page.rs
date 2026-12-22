@@ -177,6 +177,21 @@ pub(super) const FIELDS: &[Field<DesktopFront>] = &[
             }
         },
     ),
+    Entry::toggle(
+        "display",
+        "auto-quit",
+        "Закрывать приложение на хосте при отключении",
+        |f| f.draft.playback.auto_quit,
+        |f, value| f.draft.playback.auto_quit = value,
+    ),
+    Entry::toggle(
+        "display",
+        "discord",
+        "Показывать трансляцию в статусе Discord",
+        |f| f.draft.playback.discord_presence,
+        |f, value| f.draft.playback.discord_presence = value,
+    )
+    .when(|f| f.discord_configured),
     Entry::choice(
         "display",
         "language",
@@ -273,21 +288,6 @@ pub(super) const FIELDS: &[Field<DesktopFront>] = &[
         |f| f.draft.playback.force_player_one,
         |f, value| f.draft.playback.force_player_one = value,
     ),
-    Entry::toggle(
-        "gamepad",
-        "auto-quit",
-        "Закрывать приложение на хосте при отключении",
-        |f| f.draft.playback.auto_quit,
-        |f, value| f.draft.playback.auto_quit = value,
-    ),
-    Entry::toggle(
-        "gamepad",
-        "discord",
-        "Показывать трансляцию в статусе Discord",
-        |f| f.draft.playback.discord_presence,
-        |f, value| f.draft.playback.discord_presence = value,
-    )
-    .when(|f| f.discord_configured),
     Entry::toggle(
         "diagnostics",
         "record-metrics",

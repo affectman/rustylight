@@ -536,8 +536,8 @@ pub(crate) fn negotiate(
     }
     let audio_layout = audio_layout(&sdp, options.audio_channels)?;
     let host_features = flag("a=x-ss-general.featureFlags:", 0)?;
-    let reference_invalidation =
-        options.reference_invalidation && flag("a=x-nv-video[0].refPicInvalidation:", 0)? == 1;
+    let reference_invalidation = options.takes_many_references(config.hevc)
+        && flag("a=x-nv-video[0].refPicInvalidation:", 0)? == 1;
     let (a, a_binding) = client.setup("audio")?;
     let (v, v_binding) = client.setup("video")?;
     let (c, c_binding) = client.setup("control")?;
@@ -627,6 +627,17 @@ mod tests {
         ] {
             assert!(remote.lines().any(|line| line == attr), "{attr}");
         }
+    }
+
+    #[test]
+    fn h264_takes_many_references_only_where_its_decoder_was_checked() {
+        let on = StreamOptions {
+            reference_invalidation: true,
+            ..StreamOptions::default()
+        };
+        assert!(on.takes_many_references(true));
+        assert_eq!(on.takes_many_references(false), cfg!(windows), "H.264");
+        assert!(!StreamOptions::default().takes_many_references(true));
     }
 
     #[test]

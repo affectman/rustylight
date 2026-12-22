@@ -25,5 +25,5 @@ pub use scheduling::raise_current_thread;
 pub use session::{InputSender, MediaSinks, Stream};
 pub use types::{
     AudioLayout, Config, ControlClosed, Event, HostTermination, Input, Pen, StreamOptions,
-    VideoCodec, battery, is_tailscale,
+    TriggerEffect, VideoCodec, battery, is_tailscale,
 };

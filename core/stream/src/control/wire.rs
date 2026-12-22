@@ -89,6 +89,19 @@ pub(super) fn feedback(kind: u16, body: &[u8]) -> Option<Event> {
             slot: slot(0)?,
             rgb: body[2..].try_into().ok()?,
         }),
+        (0x5503, 25) => {
+            // Flags, both effect types, then both sets of parameters: left before right.
+            let effect = |flag: u8, side: usize| {
+                let mut effect = [body[3 + side]; 11];
+                effect[1..].copy_from_slice(&body[5 + 10 * side..15 + 10 * side]);
+                (body[2] & flag != 0).then_some(effect)
+            };
+            Some(Event::GamepadTriggerEffects {
+                slot: slot(0)?,
+                left: effect(0x08, 0),
+                right: effect(0x04, 1),
+            })
+        }
         _ => None,
     }
 }

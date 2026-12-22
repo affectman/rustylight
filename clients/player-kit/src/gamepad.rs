@@ -1,5 +1,5 @@
 use anyhow::Result;
-use rustylight_app::{Client, Input};
+use rustylight_app::{Client, Input, TriggerEffect};
 use sdl2::{
     GameControllerSubsystem,
     controller::{Axis, Button, GameController},
@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 
 const MAX_PADS: usize = 16;
 const RUMBLE_DURATION_MS: u32 = 30_000;
+/// The effect that lets a DualSense trigger move freely again.
+const TRIGGER_OFF: TriggerEffect = [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 const BUTTONS: [(Button, u32); 21] = [
     (Button::DPadUp, 0x0001),
@@ -43,6 +45,41 @@ struct Pad {
     start_until: Option<Instant>,
     /// The battery report the host has, to send only changes.
     battery: Option<(u8, u8)>,
+    /// The motors' strength and when the host last asked for it.
+    rumble: Option<([u16; 2], Instant)>,
+    /// The game has set the triggers of this DualSense, and they are to be released.
+    stiff_triggers: bool,
+}
+
+/// An output report of the DualSense without its ID, as SDL's `DS5EffectsState_t`: it sets the
+/// given triggers and leaves the light bar alone. The pad hands its motors back to the haptic
+/// sound channels when a report does not mention them, so a running rumble (low, high) goes
+/// along, in the form SDL uses for the pad's firmware.
+fn trigger_report(
+    [left, right]: [Option<TriggerEffect>; 2],
+    [low, high]: [u16; 2],
+    firmware: u16,
+) -> [u8; 47] {
+    let mut report = [0; 47];
+    for (effect, flag, at) in [(right, 0x04, 10), (left, 0x08, 21)] {
+        if let Some(effect) = effect {
+            report[0] |= flag;
+            report[at..at + effect.len()].copy_from_slice(&effect);
+        }
+    }
+    let motors = [high, low].map(|level| (level >> 8) as u8);
+    if motors != [0, 0] {
+        // The motors, not the sound channels.
+        report[0] |= 0x02;
+        if firmware < 0x0224 {
+            report[0] |= 0x01;
+            report[2..4].copy_from_slice(&motors.map(|level| level >> 1));
+        } else {
+            report[38] |= 0x04;
+            report[2..4].copy_from_slice(&motors);
+        }
+    }
+    report
 }
 
 /// How often controller batteries are looked at; SDL reads them from the driver.
@@ -155,6 +192,8 @@ impl Pads {
             holding_start: None,
             start_until: None,
             battery: None,
+            rumble: None,
+            stiff_triggers: false,
         });
         Some(slot as u8)
     }
@@ -228,9 +267,7 @@ impl Pads {
             if let Some(pad) = pad {
                 pad.holding_start = None;
                 let slot = slot as u8;
-                if pad.device.has_rumble() {
-                    report_feedback(pad.device.set_rumble(0, 0, 0));
-                }
+                pad.rumble(0, 0);
                 if pad.device.has_rumble_triggers() {
                     report_feedback(pad.device.set_rumble_triggers(0, 0, 0));
                 }
@@ -486,9 +523,24 @@ impl Pads {
             .slots
             .get_mut(usize::from(slot))
             .and_then(Option::as_mut)
-            && pad.device.has_rumble()
         {
-            report_feedback(pad.device.set_rumble(low, high, RUMBLE_DURATION_MS));
+            pad.rumble(low, high);
+        }
+    }
+
+    /// The resistance a game gives the triggers of a DualSense; other pads have none.
+    pub fn trigger_effects(
+        &mut self,
+        slot: u8,
+        left: Option<TriggerEffect>,
+        right: Option<TriggerEffect>,
+    ) {
+        if let Some(pad) = self
+            .slots
+            .get_mut(usize::from(slot))
+            .and_then(Option::as_mut)
+        {
+            pad.trigger_effects([left, right]);
         }
     }
 
@@ -538,11 +590,14 @@ impl Pads {
         self.mouse_slot = None;
         for pad in self.slots.iter_mut().flatten() {
             pad.holding_start = None;
-            if pad.device.has_rumble() {
-                report_feedback(pad.device.set_rumble(0, 0, 0));
-            }
+            pad.rumble(0, 0);
             if pad.device.has_rumble_triggers() {
                 report_feedback(pad.device.set_rumble_triggers(0, 0, 0));
+            }
+            // The pad would keep its last effects after the stream, in every other game too.
+            if pad.stiff_triggers {
+                pad.trigger_effects([Some(TRIGGER_OFF); 2]);
+                pad.stiff_triggers = false;
             }
             pad.request_motion(SensorType::Accelerometer, 0);
             pad.request_motion(SensorType::Gyroscope, 0);
@@ -551,6 +606,51 @@ impl Pads {
 }
 
 impl Pad {
+    fn rumble(&mut self, low: u16, high: u16) {
+        if self.device.has_rumble() {
+            self.rumble = Some(([low, high], Instant::now()));
+            let duration = if (low, high) == (0, 0) {
+                0
+            } else {
+                RUMBLE_DURATION_MS
+            };
+            report_feedback(self.device.set_rumble(low, high, duration));
+        }
+    }
+
+    fn trigger_effects(&mut self, effects: [Option<TriggerEffect>; 2]) {
+        // SAFETY: the controller is open for as long as this pad lives, so SDL finds it by its
+        // instance; SDL takes null for one that is gone.
+        let (controller, kind, firmware) = unsafe {
+            let controller =
+                sdl2::sys::SDL_GameControllerFromInstanceID(self.device.instance_id() as i32);
+            (
+                controller,
+                sdl2::sys::SDL_GameControllerGetType(controller),
+                sdl2::sys::SDL_GameControllerGetFirmwareVersion(controller),
+            )
+        };
+        if kind != sdl2::sys::SDL_GameControllerType::SDL_CONTROLLER_TYPE_PS5 {
+            return;
+        }
+        let lasts = Duration::from_millis(u64::from(RUMBLE_DURATION_MS));
+        let running = self
+            .rumble
+            .filter(|(_, since)| since.elapsed() < lasts)
+            .map_or([0; 2], |(motors, _)| motors);
+        let report = trigger_report(effects, running, firmware);
+        // SAFETY: an open controller, and a report of the length passed with it.
+        let sent = unsafe {
+            sdl2::sys::SDL_GameControllerSendEffect(
+                controller,
+                report.as_ptr().cast(),
+                report.len() as i32,
+            )
+        };
+        // A pad SDL does not drive itself takes no raw reports: it stays without effects.
+        self.stiff_triggers |= sent == 0;
+    }
+
     fn has_touchpad(&self) -> bool {
         self.device.vendor_id() == Some(0x054c)
             && self
@@ -653,6 +753,63 @@ fn swapped_face_buttons(buttons: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_trigger_report_sets_its_triggers_and_keeps_the_rumble() {
+        let (left, right) = ([0x21; 11], [0x26; 11]);
+        let quiet = trigger_report([Some(left), None], [0, 0xff], 0x0224);
+        assert_eq!(quiet[..4], [0x08, 0, 0, 0], "a level below one step is off");
+        assert_eq!((&quiet[10..21], &quiet[21..32]), (&[0; 11][..], &left[..]));
+        let both = trigger_report([Some(left), Some(right)], [0x9300, 0x3d00], 0x0224);
+        assert_eq!(
+            both[..4],
+            [0x0e, 0, 0x3d, 0x93],
+            "the light motor comes first"
+        );
+        assert_eq!((&both[10..21], &both[21..32]), (&right[..], &left[..]));
+        assert_eq!(both[38], 0x04);
+        assert_eq!(both[44..], [0; 3], "the light bar keeps its colour");
+        let older = trigger_report([None, Some(right)], [0x9300, 0x3d00], 0x0220);
+        assert_eq!((older[0], older[38]), (0x07, 0));
+        assert_eq!(
+            older[2..4],
+            [0x3d / 2, 0x93 / 2],
+            "half strength, as SDL sends"
+        );
+    }
+
+    /// The first DualSense gets a wall in its right trigger, a rumble and a stiff left trigger,
+    /// a second each, and is let go. `pad.exe hold dualsense` of Rustyshine's driver lab plugs
+    /// in a virtual one and prints every report it receives.
+    #[test]
+    #[ignore = "needs a DualSense"]
+    fn a_dualsense_takes_trigger_effects_and_is_let_go() -> Result<()> {
+        let sdl = sdl2::init().map_err(anyhow::Error::msg)?;
+        let host = sdl.game_controller().map_err(anyhow::Error::msg)?;
+        let mut pads = Pads::new(host, PadOptions::default())?;
+        let found = pads.slots.iter().flatten().position(|pad| {
+            // SAFETY: the controller is open for as long as this pad lives.
+            unsafe {
+                let controller =
+                    sdl2::sys::SDL_GameControllerFromInstanceID(pad.device.instance_id() as i32);
+                sdl2::sys::SDL_GameControllerGetType(controller)
+                    == sdl2::sys::SDL_GameControllerType::SDL_CONTROLLER_TYPE_PS5
+            }
+        });
+        let slot = found.ok_or_else(|| anyhow::anyhow!("no DualSense"))? as u8;
+        let second = || std::thread::sleep(Duration::from_secs(1));
+        pads.trigger_effects(slot, None, Some([0x25, 0x84, 0, 7, 0, 0, 0, 0, 0, 0, 0]));
+        second();
+        pads.rumble(slot, 0x9300, 0x3d00);
+        second();
+        pads.trigger_effects(slot, Some([0x21, 0xfe, 3, 0, 0, 0, 0, 0, 0, 0, 0]), None);
+        second();
+        let pad = pads.slots[usize::from(slot)].as_ref();
+        assert!(pad.is_some_and(|pad| pad.stiff_triggers));
+        drop(pads);
+        second();
+        Ok(())
+    }
 
     #[test]
     fn nintendo_layout_only_swaps_face_buttons() {
