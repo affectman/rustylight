@@ -12,6 +12,20 @@ use zeroize::Zeroizing;
 
 use crate::{Host, HostError, http};
 
+/// How the host lists this device until its owner names it: the client and the system it
+/// runs on. Pairing starts over plain HTTP, so the computer's own name stays out.
+const DEVICE_NAME: &str = if cfg!(windows) {
+    "Rustylight · Windows"
+} else if cfg!(target_os = "macos") {
+    "Rustylight · Mac"
+} else if cfg!(target_os = "android") {
+    "Rustylight · Android"
+} else if cfg!(target_arch = "arm") {
+    "Rustylight · webOS"
+} else {
+    "Rustylight · Linux"
+};
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Identity {
     pem: String,
@@ -82,7 +96,7 @@ impl Host {
                 ("phrase", "getservercert".into()),
                 ("salt", hex::encode(salt)),
                 ("clientcert", hex::encode(&self.identity.pem)),
-                ("devicename", "Rustylight".into()),
+                ("devicename", DEVICE_NAME.into()),
             ],
             Duration::from_secs(125),
             live,
