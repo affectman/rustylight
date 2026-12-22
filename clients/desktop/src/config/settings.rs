@@ -254,7 +254,6 @@ pub struct Playback {
     pub scaling: Scaling,
     pub auto_quit: bool,
     pub show_metrics: bool,
-    pub discord_presence: bool,
     /// Rustyshine extensions this client enables.
     pub rustyshine: rustylight_launcher::ExtensionPrefs,
 }
@@ -289,7 +288,6 @@ impl Default for Playback {
             scaling: Scaling::Fit,
             auto_quit: false,
             show_metrics: false,
-            discord_presence: false,
             rustyshine: rustylight_launcher::ExtensionPrefs::default(),
         }
     }

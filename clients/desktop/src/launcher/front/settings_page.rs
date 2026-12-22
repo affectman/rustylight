@@ -184,14 +184,6 @@ pub(super) const FIELDS: &[Field<DesktopFront>] = &[
         |f| f.draft.playback.auto_quit,
         |f, value| f.draft.playback.auto_quit = value,
     ),
-    Entry::toggle(
-        "display",
-        "discord",
-        "Показывать трансляцию в статусе Discord",
-        |f| f.draft.playback.discord_presence,
-        |f, value| f.draft.playback.discord_presence = value,
-    )
-    .when(|f| f.discord_configured),
     Entry::choice(
         "display",
         "language",

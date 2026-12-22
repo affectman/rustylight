@@ -107,7 +107,7 @@ Remote: the arrows and OK move around the launcher, the Magic Remote pointer wor
 | `clients/tv` | Shared TV code: TV settings and pages, app files, the remote (an accelerating cursor), the session |
 | `clients/webos` | LG TVs: launcher and session in one SDL2-webOS window, video and sound through NDL DirectMedia, IPK packaging |
 
-`clients/desktop/src` is split by purpose: `player` (stream window and session), `input`, `media` (decoder, sound, microphone), `extras` (clipboard, file transfer, Discord), `launcher`, `config` (settings and the protected profile).
+`clients/desktop/src` is split by purpose: `player` (stream window and session), `input`, `media` (decoder, sound, microphone), `extras` (clipboard, file transfer), `launcher`, `config` (settings and the protected profile).
 
 One repository is deliberate: a protocol change touches the core and every client in one pull request. CI is split by platform and runs on the changed paths.
 
@@ -128,7 +128,7 @@ To run the desktop client from a checkout on Windows, load the environment with 
 
 **Android signing.** A local preview is signed with the debug key. For a stable signature set `RUSTYLIGHT_ANDROID_KEYSTORE` to the keystore and `RUSTYLIGHT_ANDROID_STORE_PASSWORD`, `RUSTYLIGHT_ANDROID_KEY_ALIAS` and `RUSTYLIGHT_ANDROID_KEY_PASSWORD`; `-Prustylight.unsignedPreview=true` builds unsigned APKs. For `android-v*` tags CI first builds unsigned APKs; a separate `sign-android` job with no checkout and no Gradle aligns them for 16 KiB pages and signs them with the Android SDK tools. It needs the `android-signing` environment with required approval, the secrets `RUSTYLIGHT_ANDROID_KEYSTORE_BASE64`, `RUSTYLIGHT_ANDROID_STORE_PASSWORD`, `RUSTYLIGHT_ANDROID_KEY_ALIAS`, `RUSTYLIGHT_ANDROID_KEY_PASSWORD` and the variable `RUSTYLIGHT_ANDROID_CERT_SHA256`. Keep one signing certificate across updates. [Android app signing](https://developer.android.com/studio/publish/app-signing)
 
-**Optional build settings.** `RUSTYLIGHT_UPDATE_FEED` turns on manual update checks: an HTTPS address returning JSON with `version` (SemVer) and `url` (an HTTPS release page). `RUSTYLIGHT_DISCORD_APP_ID` enables Discord Rich Presence, which the user turns on in the settings; Discord gets only a general session status.
+**Optional build setting.** `RUSTYLIGHT_UPDATE_FEED` turns on manual update checks: an HTTPS address returning JSON with `version` (SemVer) and `url` (an HTTPS release page).
 
 **Translations.** The interface is translated with gettext catalogs in `clients/launcher/locales/<language>/LC_MESSAGES/rustylight-launcher.po`, shared by desktop, Android and TV. A new language is a new file, with no code changes; see `clients/launcher/locales/README.md`.
 

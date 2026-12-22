@@ -347,9 +347,6 @@ msgstr "Mostrar métricas al iniciar la transmisión"
 msgid "Показывать скрытые приложения"
 msgstr "Mostrar aplicaciones ocultas"
 
-msgid "Показывать трансляцию в статусе Discord"
-msgstr "Mostrar el estado de transmisión en Discord"
-
 msgid "Пока нет добавленных компьютеров"
 msgstr "No hay equipos guardados"
 

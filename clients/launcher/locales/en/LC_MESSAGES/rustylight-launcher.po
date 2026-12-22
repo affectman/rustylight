@@ -346,9 +346,6 @@ msgstr "Show metrics when streaming starts"
 msgid "Показывать скрытые приложения"
 msgstr "Show hidden apps"
 
-msgid "Показывать трансляцию в статусе Discord"
-msgstr "Show streaming status in Discord"
-
 msgid "Пока нет добавленных компьютеров"
 msgstr "No saved computers"
 
