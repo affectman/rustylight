@@ -36,6 +36,8 @@ Rustyshine の基本プロファイルは、60 FPS の H.264 1920×1080 と 120 
 
 Android では、ペンのホバー、タッチ、筆圧、傾き、消しゴムがネイティブ入力に対応したホストに送られます。有線の Xbox 360、One、Series のコントローラーには **Settings → Direct Xbox control over USB** をオンにします。セッションの開始時に Android が許可を求め、終了するとシステムのドライバーがデバイスを取り戻します。
 
+Windows と macOS では DualSense のアダプティブトリガーが使えます。Rustyshine のようにホストがゲームに仮想の DualSense を見せると、ゲームの指示どおりにトリガーが重くなります。
+
 詳しいガイドは Rustyshine のサイトにあります：[Rustylight](https://affectman.github.io/rustyshine/ja/guides/rustylight/) と [Mac クライアント](https://affectman.github.io/rustyshine/ja/guides/mac-client/)。
 
 テレビで音が出ない、APK の選び間違い、真っ黒な画面などは[よくある質問](https://affectman.github.io/rustyshine/ja/start/faq/)を参照してください。

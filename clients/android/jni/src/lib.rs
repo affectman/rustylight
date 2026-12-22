@@ -513,6 +513,7 @@ pub extern "system" fn Java_dev_rustylight_client_Native_pump(
             }
             Event::GamepadMotionRequest { .. }
             | Event::GamepadLed { .. }
+            | Event::GamepadTriggerEffects { .. }
             // Android does not ask for the host's pointer shape.
             | Event::HostCursor(_)
             // Counted in the stream metrics.

@@ -89,6 +89,9 @@ impl Session<'_> {
                     slot,
                     rgb: [red, green, blue],
                 })) => self.shell.pads.led(slot, red, green, blue),
+                Ok(Some(Packet::GamepadTriggerEffects { slot, left, right })) => {
+                    self.shell.pads.trigger_effects(slot, left, right);
+                }
                 Ok(Some(Packet::Clipboard(text))) => self.shell.extras.host_clipboard(
                     &self.shell.stage.video,
                     text,

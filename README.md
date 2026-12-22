@@ -34,6 +34,8 @@ A checked computer address is saved right after you add it, even if pairing is n
 
 On Android a pen sends hover, touch, pressure, tilt and the eraser to hosts with native input. For wired Xbox 360, One and Series controllers turn on **Settings → Direct Xbox control over USB**: Android asks for permission when the session starts, and the system driver gets the device back when you leave.
 
+On Windows and macOS a DualSense keeps its adaptive triggers: when the host shows games a virtual DualSense, as Rustyshine does, the triggers resist as the game asks.
+
 The full guide is on the Rustyshine site: [Rustylight](https://affectman.github.io/rustyshine/en/guides/rustylight/) and [the Mac client](https://affectman.github.io/rustyshine/en/guides/mac-client/).
 
 No sound on the TV, the wrong APK, a black screen: see [Questions and answers](https://affectman.github.io/rustyshine/en/start/faq/).
@@ -101,7 +103,7 @@ Remote: the arrows and OK move around the launcher, the Magic Remote pointer wor
 | `clients/launcher` | The Slint launcher for every platform: home with rows of computers and apps, pairing, profiles, settings |
 | `clients/desktop` | Windows and macOS: the stream window, native decoders, the profile, `--viewer` for the launcher, packaging |
 | `clients/android` | Android and Android TV: the launcher as a `NativeActivity`, the stream in `PlayerActivity`, the JNI crate in `jni/` |
-| `clients/player-kit` | Shared SDL player parts: keyboard, mouse and gamepads (rumble, LED, sensors, battery) for desktop and webOS |
+| `clients/player-kit` | Shared SDL player parts: keyboard, mouse and gamepads (rumble, trigger effects, LED, sensors, battery) for desktop and webOS |
 | `clients/tv` | Shared TV code: TV settings and pages, app files, the remote (an accelerating cursor), the session |
 | `clients/webos` | LG TVs: launcher and session in one SDL2-webOS window, video and sound through NDL DirectMedia, IPK packaging |
 

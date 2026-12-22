@@ -115,6 +115,10 @@ pub struct AudioLayout {
     pub mapping: Vec<u8>,
 }
 
+/// How a DualSense trigger resists the finger: the effect type and its ten parameters, as
+/// the pad takes them.
+pub type TriggerEffect = [u8; 11];
+
 pub enum Event {
     /// Complete compressed video access unit.
     Video(Vec<u8>),
@@ -139,6 +143,12 @@ pub enum Event {
     GamepadLed {
         slot: u8,
         rgb: [u8; 3],
+    },
+    /// Adaptive triggers of a DualSense. `None` leaves that trigger as it is.
+    GamepadTriggerEffects {
+        slot: u8,
+        left: Option<TriggerEffect>,
+        right: Option<TriggerEffect>,
     },
     /// Rustyshine: text copied on the host.
     Clipboard(String),
@@ -200,6 +210,12 @@ impl std::fmt::Debug for Event {
                 .debug_struct("GamepadLed")
                 .field("slot", slot)
                 .field("rgb", rgb)
+                .finish(),
+            Self::GamepadTriggerEffects { slot, left, right } => f
+                .debug_struct("GamepadTriggerEffects")
+                .field("slot", slot)
+                .field("left", left)
+                .field("right", right)
                 .finish(),
             Self::Displays(displays) => f.debug_tuple("Displays").field(displays).finish(),
             Self::HostBitrate(kbps) => f.debug_tuple("HostBitrate").field(kbps).finish(),

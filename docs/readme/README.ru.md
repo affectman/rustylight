@@ -34,6 +34,8 @@ Rustylight — клиент GameStream для удалённого рабоче�
 
 На Android перо передаёт наведение, касание, давление, наклон и ластик хостам с нативным вводом. Для проводных контроллеров Xbox 360, One и Series включите **Настройки → Прямое управление Xbox по USB**: Android запросит разрешение при запуске сеанса, а при выходе системный драйвер снова получит устройство.
 
+На Windows и macOS у DualSense работают адаптивные курки: если хост показывает играм виртуальный DualSense, как Rustyshine, курки сопротивляются так, как задаёт игра.
+
 Полное руководство — на сайте Rustyshine: [Rustylight](https://affectman.github.io/rustyshine/ru/guides/rustylight/) и [клиент для Mac](https://affectman.github.io/rustyshine/ru/guides/mac-client/).
 
 Нет звука на телевизоре, не тот APK, чёрный экран — см. [Частые вопросы](https://affectman.github.io/rustyshine/ru/start/faq/).

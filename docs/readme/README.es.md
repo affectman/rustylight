@@ -36,6 +36,8 @@ La dirección comprobada de un equipo se guarda nada más añadirla, aunque el e
 
 En Android un lápiz envía el desplazamiento sin contacto, el toque, la presión, la inclinación y el borrador a hosts con entrada nativa. Para mandos Xbox 360, One y Series con cable activa **Settings → Direct Xbox control over USB**: Android pide permiso al iniciar la sesión, y el controlador del sistema recupera el dispositivo al salir.
 
+En Windows y macOS un DualSense conserva sus gatillos adaptativos: si el host muestra a los juegos un DualSense virtual, como hace Rustyshine, los gatillos ofrecen la resistencia que pide el juego.
+
 La guía completa está en el sitio de Rustyshine: [Rustylight](https://affectman.github.io/rustyshine/es/guides/rustylight/) y [el cliente para Mac](https://affectman.github.io/rustyshine/es/guides/mac-client/).
 
 Sin sonido en el televisor, el APK equivocado, pantalla negra: consulta [Preguntas y respuestas](https://affectman.github.io/rustyshine/es/start/faq/).

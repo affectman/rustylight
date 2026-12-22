@@ -511,6 +511,9 @@ fn feedback(pads: &mut Option<Pads>, event: Event) {
             slot,
             rgb: [r, g, b],
         } => pads.led(slot, r, g, b),
+        Event::GamepadTriggerEffects { slot, left, right } => {
+            pads.trigger_effects(slot, left, right);
+        }
         Event::GamepadMotionRequest {
             slot,
             sensor,
