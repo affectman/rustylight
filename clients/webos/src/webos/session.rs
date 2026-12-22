@@ -7,7 +7,7 @@ use rustylight_player_kit::{PadOptions, Pads, keyboard};
 use rustylight_tv::{
     TvSettings,
     remote::{RemoteCursor, RemoteKey},
-    session::{Outcome, Phase, Plan, Session, finish},
+    session::{Leave, Outcome, Phase, Plan, Session, finish},
     store::PROFILE,
 };
 use sdl2::{event::Event as SdlEvent, keyboard::Keycode};
@@ -26,19 +26,21 @@ enum Choice {
     Continue,
     Disconnect,
     EndGame,
+    /// Only where the host lets this TV put its computer to sleep.
+    Sleep,
     RemoteCursor,
     Metrics,
     Escape,
 }
 
-const MENU: [Choice; 6] = [
-    Choice::Continue,
-    Choice::Disconnect,
-    Choice::EndGame,
-    Choice::RemoteCursor,
-    Choice::Metrics,
-    Choice::Escape,
-];
+fn choices(offers_sleep: bool) -> Vec<Choice> {
+    let mut choices = vec![Choice::Continue, Choice::Disconnect, Choice::EndGame];
+    if offers_sleep {
+        choices.push(Choice::Sleep);
+    }
+    choices.extend([Choice::RemoteCursor, Choice::Metrics, Choice::Escape]);
+    choices
+}
 
 /// Clicks in the overlay, read after the event that caused them: the overlay's callbacks run
 /// while the app is borrowed.
@@ -55,6 +57,7 @@ pub struct Active {
     pads: Option<Pads>,
     cursor: RemoteCursor,
     settings: TvSettings,
+    choices: Vec<Choice>,
     menu: Option<usize>,
     origin: Instant,
     notice_until: Option<Instant>,
@@ -121,6 +124,7 @@ impl Active {
             pads,
             cursor: RemoteCursor::for_height(height),
             settings,
+            choices: choices(client.offers_sleep()),
             menu: None,
             origin: Instant::now(),
             notice_until: None,
@@ -224,8 +228,8 @@ impl Active {
         );
     }
 
-    /// An SDL event while the session runs. True when the user leaves.
-    pub fn event(&mut self, event: SdlEvent, area: (u32, u32)) -> Option<bool> {
+    /// An SDL event while the session runs. `Some` when the user leaves.
+    pub fn event(&mut self, event: SdlEvent, area: (u32, u32)) -> Option<Leave> {
         let leave = match &event {
             SdlEvent::KeyDown {
                 keycode: Some(code),
@@ -265,7 +269,7 @@ impl Active {
                 self.send(Input::Scroll(keyboard::short(y * 120)));
                 None
             }
-            SdlEvent::AppWillEnterBackground { .. } => Some(false),
+            SdlEvent::AppWillEnterBackground { .. } => Some(Leave::Session),
             _ => {
                 self.controller(event);
                 None
@@ -312,7 +316,7 @@ impl Active {
         scancode: Option<sdl2::keyboard::Scancode>,
         down: bool,
         repeat: bool,
-    ) -> Option<bool> {
+    ) -> Option<Leave> {
         let remote = keys::remote(code);
         if remote == Some(RemoteKey::Back) || code == Keycode::ESCAPE && self.menu.is_some() {
             if down && !repeat {
@@ -324,7 +328,7 @@ impl Active {
             if !down {
                 return None;
             }
-            let last = MENU.len() - 1;
+            let last = self.choices.len() - 1;
             match remote {
                 Some(RemoteKey::Up) => self.set_menu(index.saturating_sub(1)),
                 Some(RemoteKey::Down) => self.set_menu((index + 1).min(last)),
@@ -370,13 +374,15 @@ impl Active {
 
     fn refresh_menu(&self) {
         let on_off = |on: bool| language_text(if on { "вкл." } else { "выкл." });
-        let items: Vec<MenuItem> = MENU
+        let items: Vec<MenuItem> = self
+            .choices
             .iter()
             .map(|choice| {
                 let (label, hint) = match choice {
                     Choice::Continue => ("Продолжить", String::new()),
                     Choice::Disconnect => ("Отключиться", String::new()),
                     Choice::EndGame => ("Завершить игру на хосте", String::new()),
+                    Choice::Sleep => ("Усыпить компьютер", String::new()),
                     Choice::RemoteCursor => (
                         "Стрелки пульта: курсор",
                         on_off(self.settings.remote_cursor).to_owned(),
@@ -400,13 +406,14 @@ impl Active {
             .set_menu_index(i32::try_from(index).unwrap_or(0));
     }
 
-    /// A menu entry was chosen. `Some(end_game)` when the user leaves.
-    fn choose(&mut self, index: usize) -> Option<bool> {
-        let choice = *MENU.get(index)?;
+    /// A menu entry was chosen. `Some` when the user leaves.
+    fn choose(&mut self, index: usize) -> Option<Leave> {
+        let choice = *self.choices.get(index)?;
         match choice {
             Choice::Continue => self.toggle_menu(),
-            Choice::Disconnect => return Some(false),
-            Choice::EndGame => return Some(true),
+            Choice::Disconnect => return Some(Leave::Session),
+            Choice::EndGame => return Some(Leave::EndGame),
+            Choice::Sleep => return Some(Leave::Sleep),
             Choice::RemoteCursor => {
                 // For this session only, as on Android TV.
                 self.settings.remote_cursor = !self.settings.remote_cursor;
@@ -453,7 +460,7 @@ impl Active {
         window.dispatch_event(event);
     }
 
-    fn apply_clicks(&mut self) -> Option<bool> {
+    fn apply_clicks(&mut self) -> Option<Leave> {
         let (chosen, hovered) = {
             let mut clicks = self.clicks.borrow_mut();
             (clicks.chosen.take(), clicks.hovered.take())
@@ -465,7 +472,7 @@ impl Active {
     }
 
     /// The user left: give the stream up, close the overlay; the rest runs on a thread.
-    pub fn leave(self, media: &mut NdlMedia, end_game: bool) -> Outcome {
+    pub fn leave(self, media: &mut NdlMedia, leave: Leave) -> Outcome {
         let Self {
             session,
             overlay,
@@ -480,7 +487,7 @@ impl Active {
         if let Err(error) = overlay.hide() {
             log::warn!("Overlay not hidden: {error}");
         }
-        session.leave(media, end_game)
+        session.leave(media, leave)
     }
 
     pub fn close(self) {
@@ -532,18 +539,24 @@ fn language_text(source: &str) -> &str {
 pub fn wrap_up(app: &App, outcome: Outcome, game: i32, auto_end: bool) {
     let store = app.store.clone();
     let generation = app.generation.clone();
-    let (client, end_game, message) = match outcome {
-        Outcome::Left { client, end_app } => (Some(client), end_app || auto_end, None),
-        Outcome::Failed { client, message } => {
-            (client, false, (!message.is_empty()).then_some(message))
-        }
+    let (client, leave, message) = match outcome {
+        Outcome::Left {
+            client,
+            leave: Leave::Session,
+        } if auto_end => (Some(client), Leave::EndGame, None),
+        Outcome::Left { client, leave } => (Some(client), leave, None),
+        Outcome::Failed { client, message } => (
+            client,
+            Leave::Session,
+            (!message.is_empty()).then_some(message),
+        ),
     };
     let spawned = std::thread::Builder::new()
         .name("session-end".into())
         .spawn(move || {
             let mut message = message;
             if let Some(mut client) = client {
-                if let Err(error) = finish(&mut client, game, end_game) {
+                if let Err(error) = finish(&mut client, game, leave) {
                     message.get_or_insert_with(|| rustylight_app::user_error(&error));
                 }
                 match client

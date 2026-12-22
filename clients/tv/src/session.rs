@@ -55,10 +55,21 @@ pub enum Phase {
     },
 }
 
+/// What the user leaves behind on the host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Leave {
+    /// The session, to come back to.
+    Session,
+    /// Nothing: the game ends as well.
+    EndGame,
+    /// A computer that goes to sleep, with the game still open.
+    Sleep,
+}
+
 /// How a session ended.
 pub enum Outcome {
     /// The user left; the client goes back to be finished and stored.
-    Left { client: Client, end_app: bool },
+    Left { client: Client, leave: Leave },
     /// The session could not start or went away; the message is for the user.
     Failed {
         client: Option<Client>,
@@ -161,7 +172,7 @@ impl Session {
     }
 
     /// The user leaves (Back, the session menu). While connecting, the start is given up.
-    pub fn leave(mut self, media: &mut dyn Media, end_app: bool) -> Outcome {
+    pub fn leave(mut self, media: &mut dyn Media, leave: Leave) -> Outcome {
         self.cancelled.store(true, Ordering::Relaxed);
         match self.client.take() {
             Some(mut client) => {
@@ -169,7 +180,7 @@ impl Session {
                     media.detach(&client);
                 }
                 client.disconnect();
-                Outcome::Left { client, end_app }
+                Outcome::Left { client, leave }
             }
             None => Outcome::Failed {
                 client: None,
@@ -382,11 +393,15 @@ fn failed(client: Option<Client>, error: anyhow::Error) -> Outcome {
     }
 }
 
-/// After the session, on a worker thread: closes the app on the host if asked to.
-pub fn finish(client: &mut Client, app: i32, end_app: bool) -> Result<()> {
-    if end_app {
-        // The app may have closed itself, or never started: that is the wanted outcome.
-        client.end_session_app(app)?;
+/// After the session, on a worker thread: what the user asked of the host when leaving.
+pub fn finish(client: &mut Client, app: i32, leave: Leave) -> Result<()> {
+    match leave {
+        Leave::Session => {}
+        Leave::EndGame => {
+            // The app may have closed itself, or never started: that is the wanted outcome.
+            client.end_session_app(app)?;
+        }
+        Leave::Sleep => client.sleep_host()?,
     }
     Ok(())
 }

@@ -398,6 +398,11 @@ impl Client {
         self.forget_last_session()
     }
 
+    /// The selected host puts its computer to sleep when this client asks.
+    pub fn offers_sleep(&self) -> bool {
+        self.selected().is_ok_and(|s| s.info.offers_sleep())
+    }
+
     /// Put the selected host's computer to sleep. The host ends this client's session first,
     /// so there is none left to resume; a game that ran stays open.
     pub fn sleep_host(&mut self) -> Result<()> {

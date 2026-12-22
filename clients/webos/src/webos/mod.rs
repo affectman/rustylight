@@ -8,7 +8,7 @@ mod session;
 
 use anyhow::{Context, Result, anyhow};
 use platform::{Gl, Shell, TvPlatform};
-use rustylight_tv::{Store, TvCaps, TvFront, remote::RemoteKey};
+use rustylight_tv::{Store, TvCaps, TvFront, remote::RemoteKey, session::Leave};
 use sdl2::event::{Event as SdlEvent, WindowEvent as SdlWindowEvent};
 use slint::platform::{PointerEventButton, WindowEvent};
 use std::{
@@ -235,19 +235,19 @@ impl App {
         Some(Duration::from_millis(16))
     }
 
-    fn leave(&mut self, end_game: bool) {
+    fn leave(&mut self, leave: Leave) {
         let (Some(active), Some(media)) = (self.session.take(), self.media.as_mut()) else {
             return;
         };
         let (game, auto_end) = (active.app(), active.auto_end_app());
-        let outcome = active.leave(media, end_game);
+        let outcome = active.leave(media, leave);
         session::wrap_up(self, outcome, game, auto_end);
     }
 
     fn event(&mut self, event: SdlEvent, surface: Option<&slint::Window>) {
         match &event {
             SdlEvent::Quit { .. } | SdlEvent::AppTerminating { .. } => {
-                self.leave(false);
+                self.leave(Leave::Session);
                 self.quit = true;
                 return;
             }
@@ -260,8 +260,8 @@ impl App {
         }
         if let Some(active) = self.session.as_mut() {
             let area = self.gl.size();
-            if let Some(end_game) = active.event(event, area) {
-                self.leave(end_game);
+            if let Some(leave) = active.event(event, area) {
+                self.leave(leave);
             }
             return;
         }

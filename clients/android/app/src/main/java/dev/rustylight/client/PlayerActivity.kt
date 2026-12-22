@@ -491,6 +491,7 @@ class PlayerActivity : ComponentActivity() {
 ) {
     var keyboard by remember(screen.inputEpoch) { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+    var confirmSleep by remember { mutableStateOf(false) }
     var text by remember(screen.inputEpoch) { mutableStateOf("") }
     val menuFocus = remember { FocusRequester() }
     val profile = screen.last?.profile ?: standard
@@ -565,6 +566,10 @@ class PlayerActivity : ComponentActivity() {
                                 Text(tr(if (remoteCursor) "Стрелки пульта: курсор" else "Стрелки пульта: клавиши"))
                             }
                         }
+                        // A row of its own: on a phone the row above has no room left.
+                        if (screen.offersSleep) TextButton(onClick = { confirmSleep = true }, modifier = Modifier.focusRing()) {
+                            Text(tr("Усыпить компьютер"))
+                        }
                         if (screen.displays.size > 1) {
                             val current = screen.displays.indexOfFirst { it.active }.coerceAtLeast(0)
                             val next = screen.displays[(current + 1) % screen.displays.size]
@@ -593,12 +598,14 @@ class PlayerActivity : ComponentActivity() {
             model.input(screen.inputEpoch, StreamInput.Text(text)); text = ""; keyboard = false; showMenu(false)
         }, enabled = text.isNotEmpty() && textAllowed) { Text(tr("Отправить")) } },
         dismissButton = { TextButton(onClick = { keyboard = false }) { Text(tr("Отмена")) } })
-    if (confirmEnd && !pip) EndConfirmation(screen.name, { confirmEnd = false }) { confirmEnd = false; model.leave(true) }
+    if (confirmEnd && !pip) Confirmation(Tr.format("Завершить игру на {}?", screen.name),
+        tr("Несохранённый прогресс может быть потерян."), tr("Завершить"), { confirmEnd = false }) { confirmEnd = false; model.leave(true) }
+    if (confirmSleep && !pip) Confirmation(Tr.format("Усыпить {}?", screen.name),
+        tr("Открытые программы останутся как есть."), tr("Усыпить компьютер"), { confirmSleep = false }) { confirmSleep = false; model.sleep() }
 }
 
-@Composable private fun EndConfirmation(host: String, dismiss: () -> Unit, confirm: () -> Unit) {
-    AlertDialog(onDismissRequest = dismiss, title = { Text(Tr.format("Завершить игру на {}?", host)) },
-        text = { Text(tr("Несохранённый прогресс может быть потерян.")) },
-        confirmButton = { TextButton(onClick = confirm) { Text(tr("Завершить")) } },
+@Composable private fun Confirmation(title: String, text: String, action: String, dismiss: () -> Unit, confirm: () -> Unit) {
+    AlertDialog(onDismissRequest = dismiss, title = { Text(title) }, text = { Text(text) },
+        confirmButton = { TextButton(onClick = confirm) { Text(action) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(tr("Отмена")) } })
 }
