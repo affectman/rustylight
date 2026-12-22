@@ -834,6 +834,35 @@ fn typing_on_the_wall_filters_the_catalog_and_escape_clears_it() {
 }
 
 #[test]
+fn a_host_that_offers_it_is_put_to_sleep_only_after_a_confirmation() {
+    let address = "192.0.2.10:47989";
+    let action_of = |launcher: &Launcher, label: &str| {
+        launcher
+            .sheet
+            .as_ref()
+            .and_then(|sheet| sheet.actions.iter().position(|(text, _)| text == label))
+    };
+    for (paired, extensions) in [(true, 0), (false, 1 << 10), (true, 1 << 10)] {
+        let (mut launcher, requests) = launcher();
+        let mut host = info(address, paired);
+        // Bit 10 of the Rustyshine extensions: the host sleeps when this client asks.
+        host.extensions = extensions;
+        online(&mut launcher, host, vec![app(1, "Desktop")]);
+        drain(&requests);
+        launcher.host_menu(address);
+        let item = action_of(&launcher, "Усыпить компьютер…");
+        assert_eq!(item.is_some(), paired && extensions != 0);
+        let Some(item) = item else { continue };
+        launcher.sheet_action(item as i32, "");
+        // The menu item only asks: nothing is sent before the confirmation.
+        assert!(requests.try_recv().is_err());
+        let confirm = action_of(&launcher, "Усыпить компьютер").unwrap();
+        launcher.sheet_action(confirm as i32, "");
+        assert!(matches!(requests.try_recv(), Ok(Action::Sleep(to)) if to == address));
+    }
+}
+
+#[test]
 fn a_host_that_offers_it_is_restarted_only_after_a_confirmation() {
     let address = "192.168.1.120:47989";
     let action_of = |launcher: &Launcher, label: &str| {

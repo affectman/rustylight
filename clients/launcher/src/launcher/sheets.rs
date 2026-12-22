@@ -27,6 +27,8 @@ pub(super) enum Step {
     Forget(String),
     RestartPrompt(String),
     Restart(String),
+    SleepPrompt(String),
+    Sleep(String),
     Hide(String, String, i32, bool),
     Autostart(String, String, Option<i32>),
     Wake(String),
@@ -240,6 +242,16 @@ impl Launcher {
                 ),
             );
         }
+        if self.info(address).is_some_and(|info| info.offers_sleep()) {
+            let forget = actions.len() - 1;
+            actions.insert(
+                forget,
+                (
+                    self.tr("Усыпить компьютер…").to_owned(),
+                    Step::SleepPrompt(address.to_owned()),
+                ),
+            );
+        }
         if self.offers_restart(address) {
             let forget = actions.len() - 1;
             actions.insert(
@@ -308,6 +320,7 @@ impl Launcher {
             Some(Step::Rename(_)) => "rename",
             Some(Step::Forget(_)) => "forget",
             Some(Step::Restart(_)) => "restart",
+            Some(Step::Sleep(_)) => "sleep",
             _ => "other",
         };
         log::info!("Launcher dialog: {kind}");
@@ -375,6 +388,8 @@ impl Launcher {
             }
             Step::RestartPrompt(address) => self.prompt_restart(address),
             Step::Restart(address) => self.send(Action::Restart(address)),
+            Step::SleepPrompt(address) => self.prompt_sleep(address),
+            Step::Sleep(address) => self.send(Action::Sleep(address)),
             Step::ForgetPrompt(address) => self.prompt_forget(address),
             Step::Forget(address) => {
                 self.hosts.catalogs.remove(&address);
@@ -444,6 +459,24 @@ impl Launcher {
                 (self.tr("Отмена").to_owned(), Step::Cancel),
             ],
             danger: true,
+        });
+    }
+
+    fn prompt_sleep(&mut self, address: String) {
+        self.show_sheet(SheetState {
+            title: format!("{} {}?", self.tr("Усыпить"), self.host_name(&address)),
+            body: self
+                .tr("Открытые программы останутся как есть. Разбудить компьютер отсюда получится, только если на нём настроено пробуждение по сети.")
+                .to_owned(),
+            input: None,
+            actions: vec![
+                (
+                    self.tr("Усыпить компьютер").to_owned(),
+                    Step::Sleep(address),
+                ),
+                (self.tr("Отмена").to_owned(), Step::Cancel),
+            ],
+            danger: false,
         });
     }
 

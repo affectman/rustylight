@@ -395,6 +395,21 @@ msgstr "Computer aufwecken"
 msgid "Перезагрузить компьютер…"
 msgstr "Computer neu starten…"
 
+msgid "Усыпить компьютер…"
+msgstr "Computer in den Energiesparmodus…"
+
+msgid "Усыпить"
+msgstr "Energiesparmodus:"
+
+msgid "Усыпить компьютер"
+msgstr "In den Energiesparmodus"
+
+msgid "Усыпляем компьютер…"
+msgstr "Computer geht in den Energiesparmodus…"
+
+msgid "Открытые программы останутся как есть. Разбудить компьютер отсюда получится, только если на нём настроено пробуждение по сети."
+msgstr "Offene Programme bleiben, wie sie sind. Von hier aus wecken lässt sich der Computer nur, wenn Wake-on-LAN auf ihm eingerichtet ist."
+
 msgid "Перезагрузить"
 msgstr "Neu starten"
 

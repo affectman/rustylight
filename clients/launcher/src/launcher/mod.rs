@@ -204,6 +204,7 @@ impl Launcher {
             | Action::SetAppPreset(..) => "Сохраняем настройки…",
             Action::Forget(_) => "Удаляем компьютер…",
             Action::Restart(_) => "Перезагружаем компьютер…",
+            Action::Sleep(_) => "Усыпляем компьютер…",
             Action::RetryStart => "Открываем сохранённые данные…",
             Action::ResetSettings => "Сбрасываем настройки…",
             Action::ResetProfile => "Сбрасываем профиль…",

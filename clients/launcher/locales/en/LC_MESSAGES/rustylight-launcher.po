@@ -394,6 +394,21 @@ msgstr "Wake computer"
 msgid "Перезагрузить компьютер…"
 msgstr "Restart computer…"
 
+msgid "Усыпить компьютер…"
+msgstr "Put computer to sleep…"
+
+msgid "Усыпить"
+msgstr "Put to sleep:"
+
+msgid "Усыпить компьютер"
+msgstr "Put to sleep"
+
+msgid "Усыпляем компьютер…"
+msgstr "Putting the computer to sleep…"
+
+msgid "Открытые программы останутся как есть. Разбудить компьютер отсюда получится, только если на нём настроено пробуждение по сети."
+msgstr "Open programs stay as they are. Waking the computer from here works only if Wake-on-LAN is set up on it."
+
 msgid "Перезагрузить"
 msgstr "Restart"
 

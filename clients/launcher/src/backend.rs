@@ -87,6 +87,8 @@ pub enum Action {
     Forget(String),
     /// Restart the computer at this address (Rustyshine).
     Restart(String),
+    /// Put the computer at this address to sleep (Rustyshine).
+    Sleep(String),
     Play(String, i32, bool),
     /// Continue the game another paired device runs (Rustyshine).
     TakeOver(String, i32),
@@ -414,6 +416,13 @@ impl Worker {
                 self.client.restart_host()?;
                 self.host.save_client(&self.client)?;
                 log::info!("Launcher asked the computer to restart");
+                Ok(Outcome::Hosts)
+            }
+            Action::Sleep(address) => {
+                self.client.inspect(&address)?;
+                self.client.sleep_host()?;
+                self.host.save_client(&self.client)?;
+                log::info!("Launcher asked the computer to sleep");
                 Ok(Outcome::Hosts)
             }
             Action::Rename(address, name) => {
