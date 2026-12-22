@@ -12,11 +12,19 @@ const REMOTE_RESTART: u32 = 1 << 7;
 /// The bit with which Rustyshine takes this paired client's session reports
 /// (`/rustylight/report/v1`). Not a stream feature either.
 const CLIENT_REPORTS: u32 = 1 << 9;
+/// The bit with which Rustyshine lets this paired client put its computer to sleep
+/// (`/sleep`). Not a stream feature either.
+const REMOTE_SLEEP: u32 = 1 << 10;
 
 impl Info {
     /// The host restarts its computer when this paired client asks.
     pub fn offers_restart(&self) -> bool {
         self.paired && self.extensions & REMOTE_RESTART != 0
+    }
+
+    /// The host puts its computer to sleep when this paired client asks.
+    pub fn offers_sleep(&self) -> bool {
+        self.paired && self.extensions & REMOTE_SLEEP != 0
     }
 
     /// The host keeps the session reports this paired client sends it.
@@ -171,10 +179,10 @@ impl State {
 mod tests {
     use super::*;
 
-    /// The two bits stand in Rustyshine's extension contract, the file `rustylight-stream`
+    /// The three bits stand in Rustyshine's extension contract, the file `rustylight-stream`
     /// checks its own extensions against (see `core/stream/src/extensions/contract.rs`).
     #[test]
-    fn the_restart_and_report_bits_follow_the_contract() {
+    fn the_restart_report_and_sleep_bits_follow_the_contract() {
         let path = std::env::var("RUSTYSHINE_CONTRACT").unwrap_or_else(|_| {
             concat!(
                 env!("CARGO_MANIFEST_DIR"),
@@ -187,6 +195,7 @@ mod tests {
         let bit = |name: &str| 1u32 << file["capability_bits"][name].as_u64().unwrap();
         assert_eq!(bit("remote_restart"), REMOTE_RESTART);
         assert_eq!(bit("client_reports"), CLIENT_REPORTS);
+        assert_eq!(bit("remote_sleep"), REMOTE_SLEEP);
     }
 
     /// The packages that keep their own copy of the version carry the workspace's: the

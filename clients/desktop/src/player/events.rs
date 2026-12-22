@@ -37,6 +37,8 @@ pub(super) enum Decision {
     ToggleHelp,
     /// Leave, and end the game on the host.
     EndGame,
+    /// Leave, and put the host computer to sleep.
+    Sleep,
     /// An action that needs the stream.
     Stream(LocalAction),
 }
@@ -56,9 +58,13 @@ pub(super) fn decide(phase: Phase, action: LocalAction) -> Decision {
         (LocalAction::Metrics, Phase::Streaming | Phase::Recovering) => Decision::ToggleMetrics,
         (LocalAction::Help, Phase::Streaming) => Decision::ToggleHelp,
         (LocalAction::EndGame, Phase::Streaming) => Decision::EndGame,
+        (LocalAction::Sleep, Phase::Streaming) => Decision::Sleep,
         // The shell opens and closes the menu itself, and only with a stream.
         (LocalAction::Menu, _) => Decision::Nothing,
-        (LocalAction::Metrics | LocalAction::Help | LocalAction::EndGame, _) => Decision::Nothing,
+        (
+            LocalAction::Metrics | LocalAction::Help | LocalAction::EndGame | LocalAction::Sleep,
+            _,
+        ) => Decision::Nothing,
         (action, Phase::Streaming) => Decision::Stream(action),
         _ => Decision::Nothing,
     }
@@ -238,6 +244,7 @@ impl Shell {
             }
             Item::Disconnect => LocalAction::Disconnect,
             Item::EndGame => LocalAction::EndGame,
+            Item::Sleep => LocalAction::Sleep,
             Item::Exit => LocalAction::Exit,
         })
     }
@@ -390,13 +397,18 @@ mod tests {
     }
 
     #[test]
-    fn the_game_is_ended_only_from_a_stream() {
+    fn the_game_is_ended_and_the_computer_put_to_sleep_only_from_a_stream() {
         assert_eq!(
             decide(Phase::Streaming, LocalAction::EndGame),
             Decision::EndGame
         );
+        assert_eq!(
+            decide(Phase::Streaming, LocalAction::Sleep),
+            Decision::Sleep
+        );
         for phase in [Phase::Connecting, Phase::Recovering] {
             assert_eq!(decide(phase, LocalAction::EndGame), Decision::Nothing);
+            assert_eq!(decide(phase, LocalAction::Sleep), Decision::Nothing);
         }
         // The shell handles the menu before the table: nothing here for any phase.
         for phase in PHASES {

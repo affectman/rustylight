@@ -131,6 +131,7 @@ pub fn run_with_playback(
     }
     let options = resolved.options;
     let mut end_app = settings.auto_quit;
+    let mut sleep = false;
     let mut result = play(
         &mut client,
         app,
@@ -141,15 +142,23 @@ pub fn run_with_playback(
             options,
             preference,
             host_modes: info.codec_modes,
+            offers_sleep: info.offers_sleep(),
         },
         &mut report,
     )
     .map(|ending| {
         end_app |= ending.end_app;
+        sleep = ending.sleep;
         ending.exit_launcher
     });
     client.disconnect();
-    if result.is_ok() && end_app {
+    if result.is_ok() && sleep {
+        result = result.and_then(|exit| {
+            client.sleep_host()?;
+            store::save(&client)?;
+            Ok(exit)
+        });
+    } else if result.is_ok() && end_app {
         result = result.and_then(|exit| {
             // The app may have closed itself, or never started: that is the wanted outcome.
             client.end_session_app(app)?;
@@ -171,6 +180,7 @@ struct SessionConfig {
     options: StreamOptions,
     preference: CodecPreference,
     host_modes: u32,
+    offers_sleep: bool,
 }
 
 /// One session in three phases: the shell waits for the host to start the app, then the session
@@ -193,7 +203,7 @@ fn play(
     if let Connected::Abandoned { exit_launcher } = shell.connect(client, begin, app)? {
         return Ok(session::Ending {
             exit_launcher,
-            end_app: false,
+            ..Default::default()
         });
     }
     Session::start(shell, output, client, app, report)?.run(client)

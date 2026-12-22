@@ -15,6 +15,11 @@ class SessionModelTest {
         assertEquals("MediaCodec configure failed", ended.sessionResult())
     }
 
+    @Test fun theSleepIsOfferedOnlyWhileTheSessionRuns() {
+        val ended = Screen(phase = SessionPhase.STREAMING, offersSleep = true).endSession("")
+        assertFalse(ended.offersSleep)
+    }
+
     @Test fun initializationFailureEndsPlayerWithError() {
         val ended = Screen().initializationFailed(IllegalStateException("Invalid profile"))
         assertEquals(SessionPhase.ENDED, ended.phase)

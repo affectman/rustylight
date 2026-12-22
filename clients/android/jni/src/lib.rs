@@ -310,6 +310,8 @@ enum Request {
     Cancel {
         expected: i32,
     },
+    /// Rustyshine: end the session and put the computer to sleep.
+    Sleep,
     Idr,
 }
 
@@ -376,6 +378,7 @@ impl Request {
                     "opus": c.audio_layout(),
                     "native_pen": c.supports_touch_input(),
                     "extensions": c.stream().map_or(0, rustylight_app::Stream::extensions),
+                    "offers_sleep": c.offers_sleep(),
                 }))
             }
             Self::Clipboard { text } => {
@@ -396,6 +399,10 @@ impl Request {
             }
             Self::Cancel { expected } => {
                 c.cancel_expected(expected)?;
+                Ok(Value::Null)
+            }
+            Self::Sleep => {
+                c.sleep_host()?;
                 Ok(Value::Null)
             }
             Self::Idr => {

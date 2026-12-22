@@ -57,6 +57,8 @@ pub(super) struct Shell {
     pub(super) settings: Playback,
     /// What is streamed: the request, less what the decoder could not open.
     pub(super) options: StreamOptions,
+    /// The host puts its computer to sleep when this client asks: an entry of the menu.
+    pub(super) offers_sleep: bool,
     /// Tests and benchmarks: the session ends by itself after this long.
     pub(super) run_limit: Option<Duration>,
     /// The text file of the benchmark tooling (`RUSTYLIGHT_STATS`).
@@ -76,6 +78,7 @@ impl Shell {
             mut options,
             preference,
             host_modes,
+            offers_sleep,
         } = config;
         // Keep the explicit benchmark output compatible with existing tooling.
         let stats = std::env::var_os("RUSTYLIGHT_STATS")
@@ -147,6 +150,7 @@ impl Shell {
                 profile,
                 settings,
                 options,
+                offers_sleep,
                 run_limit,
                 stats,
                 hooks,

@@ -34,6 +34,8 @@ pub enum LocalAction {
     Menu,
     /// Leave and end the game on the host (the menu asked first).
     EndGame,
+    /// Leave and put the host computer to sleep (the menu asked first).
+    Sleep,
     #[cfg(any(windows, target_os = "macos"))]
     BinaryClipboard,
 }

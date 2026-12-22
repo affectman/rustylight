@@ -42,6 +42,8 @@ internal data class Screen(
     val microphoneAvailable: Boolean = false,
     val microphoneActive: Boolean = false,
     val microphoneError: String = "",
+    /** The host puts its computer to sleep when this device asks. */
+    val offersSleep: Boolean = false,
     val maxAudioChannels: Int = 2,
     val artwork: Map<Int, Bitmap> = emptyMap(), val audioDrops: Long = 0,
     val rttMs: Double? = null, val jitterMs: Double? = null,
@@ -54,7 +56,7 @@ internal const val SESSION_LOG_TAG = "Rustylight"
 internal fun Screen.endSession(error: String) =
     copy(streaming = false, phase = SessionPhase.ENDED, inputEpoch = 0, nativePen = false, status = "", error = error,
         displays = emptyList(), latencyMs = null, hostBitrateMbps = null,
-        microphoneAvailable = false, microphoneActive = false, microphoneError = "")
+        microphoneAvailable = false, microphoneActive = false, microphoneError = "", offersSleep = false)
 
 internal fun Screen.initializationFailed(cause: Exception) =
     endSession(cause.localizedMessage ?: "Не удалось инициализировать клиент")
@@ -359,7 +361,8 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
             val profile = session.profile.withNegotiatedAudio(media)
             val negotiated = media?.optInt("extensions") ?: 0
             change { copy(nativePen = media?.optBoolean("native_pen") == true,
-                microphoneAvailable = negotiated and RUSTYSHINE_MICROPHONE != 0) }
+                microphoneAvailable = negotiated and RUSTYSHINE_MICROPHONE != 0,
+                offersSleep = media?.optBoolean("offers_sleep") == true) }
             Log.i(SESSION_LOG_TAG, "Stream connected: audioChannels=${profile.audioChannels}")
             return session.copy(profile = profile)
         } catch (e: Exception) {
@@ -628,24 +631,34 @@ class SessionModel(application: Application) : AndroidViewModel(application) {
         else Log.w(SESSION_LOG_TAG, "Session ended: $reason")
         change { endSession(reason) }
     }
-    internal fun leave(end: Boolean) {
+    internal fun leave(end: Boolean) = close {
+        if (end) {
+            // Cancel only the game this session started: another device may have switched it.
+            val expected = requireNotNull(active) { "Сеанс уже завершён" }.app
+            commandOrDisconnect("cancel", "expected" to expected)
+            change { copy(currentApp = 0) }
+        } else command("disconnect")
+    }
+    /** Leaves and puts the computer to sleep. The host ends the session; the game stays open. */
+    internal fun sleep() = close {
+        commandOrDisconnect("sleep")
+        change { copy(currentApp = 0) }
+    }
+    /** A refused request still closes the stream. */
+    private fun commandOrDisconnect(op: String, vararg fields: Pair<String, Any>) {
+        try { command(op, *fields) }
+        catch (e: Exception) {
+            try { command("disconnect") } catch (closeError: Exception) { e.addSuppressed(closeError) }
+            throw e
+        }
+    }
+    private fun close(ask: () -> Unit) {
         runAction {
             inputs.close()
             stopMicrophone()
             var error = ""
             try {
-                launchWithSnapshot({
-                    if (end) {
-                        // Cancel only the game this session started: another device may have switched it.
-                        val expected = requireNotNull(active) { "Сеанс уже завершён" }.app
-                        try { command("cancel", "expected" to expected) }
-                        catch (e: Exception) {
-                            try { command("disconnect") } catch (closeError: Exception) { e.addSuppressed(closeError) }
-                            throw e
-                        }
-                    } else command("disconnect")
-                    if (end) change { copy(currentApp = 0) }
-                }, ::persist)
+                launchWithSnapshot(ask, ::persist)
             } catch (e: Exception) {
                 Log.w(SESSION_LOG_TAG, "Could not close the session", e)
                 error = e.localizedMessage ?: "Не удалось закрыть сеанс"

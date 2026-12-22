@@ -552,6 +552,17 @@ impl Host {
         Ok(())
     }
 
+    /// Put the host computer to sleep, only after the user explicitly requests it. Rustyshine
+    /// offers it with the `REMOTE_SLEEP` extension; it ends this client's session first and
+    /// refuses while another device is streaming.
+    pub fn sleep(&self) -> Result<()> {
+        ensure!(
+            self.private("/sleep", &[])?.field("sleep")? == "1",
+            "Host did not confirm the sleep"
+        );
+        Ok(())
+    }
+
     /// Hand a session report to the host (Rustyshine `CLIENT_REPORTS`): JSON Lines, as the
     /// client recorded it. The host keeps it with its logs.
     pub fn send_report(&self, report: &[u8]) -> Result<()> {

@@ -88,6 +88,8 @@ pub(super) struct Session<'a> {
     pub(super) ended_by_host: bool,
     /// The user ended the game from the menu: the host closes it once the stream is gone.
     end_app: bool,
+    /// The user put the computer to sleep from the menu: asked once the stream is gone.
+    sleep: bool,
 }
 
 /// How the session ended, for the launcher.
@@ -96,6 +98,8 @@ pub(super) struct Ending {
     pub(super) exit_launcher: bool,
     /// End the game on the host, whatever the launcher's setting.
     pub(super) end_app: bool,
+    /// Put the host computer to sleep, which ends the session as well.
+    pub(super) sleep: bool,
 }
 
 impl<'a> Session<'a> {
@@ -170,6 +174,7 @@ impl<'a> Session<'a> {
             test_stall,
             ended_by_host: false,
             end_app: false,
+            sleep: false,
         })
     }
 
@@ -190,11 +195,12 @@ impl<'a> Session<'a> {
         };
         // An attempt still running is told to stop before the last sample is taken.
         let recovering = recovery.take().is_some();
-        let end_app = self.end_app;
+        let (end_app, sleep) = (self.end_app, self.sleep);
         self.finish(client, recovering)?;
         Ok(Ending {
             exit_launcher,
             end_app,
+            sleep,
         })
     }
 
@@ -281,6 +287,7 @@ impl<'a> Session<'a> {
                 microphone: shell.extras.microphone_offered(client),
                 files: shell.extras.files_offered(client),
                 end_on_leave: shell.settings.auto_quit,
+                sleep: shell.offers_sleep,
             };
             shell.menu.render(&context)
         });
@@ -370,6 +377,10 @@ impl<'a> Session<'a> {
             Decision::ToggleHelp => self.panel.show_help = !self.panel.show_help,
             Decision::EndGame => {
                 self.end_app = true;
+                return Some(false);
+            }
+            Decision::Sleep => {
+                self.sleep = true;
                 return Some(false);
             }
             Decision::Stream(LocalAction::FocusLost) => {
