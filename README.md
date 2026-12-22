@@ -2,7 +2,7 @@
 
 **English** · [Русский](docs/readme/README.ru.md) · [简体中文](docs/readme/README.zh-CN.md) · [日本語](docs/readme/README.ja.md) · [Español](docs/readme/README.es.md) · [Deutsch](docs/readme/README.de.md)
 
-Rustylight is a GameStream client for remote desktop and games. It connects to [Rustyshine](https://github.com/affectman/rustyshine) and to Sunshine, on Windows, macOS, Android, Android TV and LG TVs. The network protocol, pairing and the session are written in Rust; one Slint launcher serves every platform.
+Rustylight is a GameStream client for remote desktop and games. It connects to [Rustyshine](https://github.com/affectman/rustyshine) and to Sunshine, on Windows, macOS, Linux, Android, Android TV and LG TVs. The network protocol, pairing and the session are written in Rust; one Slint launcher serves every platform.
 
 ![Rustylight: the home screen with the last game and the apps of two computers](docs/images/hero.png)
 
@@ -16,6 +16,7 @@ Take the file for your device from [Releases](https://github.com/affectman/rusty
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`, or `Rustylight-windows-x64-portable.zip` without installation |
 | macOS 13+ on Apple Silicon | `Rustylight-macos-arm64.dmg` |
+| Linux x64: SteamOS 3, Ubuntu 22.04+, Debian 12+, Fedora, Arch | `Rustylight-linux-x64.AppImage` — see [Linux and Steam Deck](#linux-and-steam-deck) |
 | Android and Android TV 10+ | `Rustylight-android-arm64-v8a.apk` for most phones; many TVs have a 32-bit system and take `armeabi-v7a` (see [Android TV](#android-tv)); `x86_64` is for emulators |
 | LG TVs with webOS 22+ | `Rustylight-lg-webos-arm.ipk`, installed in developer mode — see [LG TVs](#lg-tvs) |
 
@@ -24,7 +25,7 @@ Take the file for your device from [Releases](https://github.com/affectman/rusty
 1. Start Rustylight. Computers on the local network appear in rows on the home screen. Over a VPN choose **Add computer → Enter address**, for example `192.168.1.50:47989`.
 2. On the computer's tile click **Connect**: Rustylight shows a PIN at once. In the Rustyshine panel the request opens on **Home**: enter the four digits and click **Confirm PIN**. In Sunshine use the **PIN** tab. After that the computer's row shows its apps.
 3. Pick the desktop or a game. Quality is set on the **Stream profiles** page: **Work** (1080p60), **Game 120**, **Economy** or your own values. The last session is always the first button on the home screen.
-4. **Alt+Enter** toggles full screen on Windows and macOS; on macOS **Ctrl+Cmd+F** works too. For a separate Space on the Mac, like the window's green button gives, choose **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** closes the stream and releases input. **End the game on the host** stops the app on the remote computer. On Android the screen works as a touchpad, with the system keyboard and physical controllers.
+4. **Alt+Enter** toggles full screen on Windows, macOS and Linux; on macOS **Ctrl+Cmd+F** works too. For a separate Space on the Mac, like the window's green button gives, choose **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** closes the stream and releases input. **End the game on the host** stops the app on the remote computer. On Android the screen works as a touchpad, with the system keyboard and physical controllers.
 
 The interface follows the system language: Russian, English, German, Spanish, Japanese or Chinese (simplified), and English on any other system. You can change it in **Settings**. The languages other than Russian and English are machine translations.
 
@@ -55,7 +56,7 @@ Extra features are chosen in **Settings → Rustyshine features** and allowed by
 
 ## Shortcuts and metrics
 
-In the stream window **Ctrl+Shift+Option+H** on the Mac or **Ctrl+Shift+Alt+H** on Windows lists all stream shortcuts. **Ctrl+Shift+Option+S** or **Ctrl+Shift+Alt+S** shows and hides the metrics: receive, submit and presented FPS, compressed bitrate, queue wait, frame assembly with FEC, receive thread load, drops, the audio buffer and reconnects. `N/A` means the platform does not confirm actual presentation.
+In the stream window **Ctrl+Shift+Option+H** on the Mac or **Ctrl+Shift+Alt+H** on Windows and Linux lists all stream shortcuts. **Ctrl+Shift+Option+S** or **Ctrl+Shift+Alt+S** shows and hides the metrics: receive, submit and presented FPS, compressed bitrate, queue wait, frame assembly with FEC, receive thread load, drops, the audio buffer and reconnects. `N/A` means the platform does not confirm actual presentation.
 
 **Ctrl+Shift+Option+O** or **Ctrl+Shift+Alt+O**, or **Select** and **Start** held together for a second on a controller, open the stream menu: resume, metrics, fullscreen, the next host display, the microphone, file transfer, Alt+Tab and the Win key on the computer, disconnect, end the game (it asks first) and close Rustylight. The arrows or the D-pad move through it, Enter or **A** chooses, Escape or **B** goes back. While it is open, nothing reaches the computer.
 
@@ -67,9 +68,27 @@ On the home screen typing searches apps by name, Backspace shortens the query an
 
 ## Session reports
 
-Turn on **Settings → Diagnostics → Save session metrics to a file** and start a session. **Open reports folder** shows the files; on the Mac it is `~/Library/Application Support/Rustylight/logs`. Each session writes its own `rustylight-*.jsonl` with the parameters, per-second measurements, events and a summary. Keys, certificates, the host address and your input are never written. On Android and Android TV **Send session reports** hands every finished report to the computer its session ran on; Rustyshine keeps it next to its logs, and its diagnostics archive carries it under `client-reports/`. Sent reports are removed from the device, and at most the 20 newest are kept until then. A computer that does not take reports (Sunshine, an older Rustyshine) leaves them on the device, and the newest is saved as a file instead: through the system file picker, or into Downloads on a TV without one.
+Turn on **Settings → Diagnostics → Save session metrics to a file** and start a session. **Open reports folder** shows the files; on the Mac it is `~/Library/Application Support/Rustylight/logs`, on Linux `~/.local/share/Rustylight/logs`. Each session writes its own `rustylight-*.jsonl` with the parameters, per-second measurements, events and a summary. Keys, certificates, the host address and your input are never written. On Android and Android TV **Send session reports** hands every finished report to the computer its session ran on; Rustyshine keeps it next to its logs, and its diagnostics archive carries it under `client-reports/`. Sent reports are removed from the device, and at most the 20 newest are kept until then. A computer that does not take reports (Sunshine, an older Rustyshine) leaves them on the device, and the newest is saved as a file instead: through the system file picker, or into Downloads on a TV without one.
 
 How to compare a session with Moonlight on the same device: [docs/measurement.md](docs/measurement.md).
+
+## Linux and Steam Deck
+
+The client for Linux is new and has less than the others: H.264, HEVC and AV1 in SDR, without HDR10, 4:4:4 and file transfer; the shared clipboard carries text. It is one file for every distribution. Make it executable and start it:
+
+```sh
+chmod +x Rustylight-linux-x64.AppImage
+./Rustylight-linux-x64.AppImage
+```
+
+Video is decoded on the GPU through VA-API, and on the CPU when the system has no driver for it. SteamOS and Arch have one. Elsewhere it is a package:
+
+| System | AMD | Intel | NVIDIA |
+|---|---|---|---|
+| Ubuntu, Debian | `mesa-va-drivers` | `intel-media-va-driver` | `nvidia-vaapi-driver` |
+| Fedora | `mesa-va-drivers-freeworld`, from [RPM Fusion](https://rpmfusion.org/) | `intel-media-driver`, from [RPM Fusion](https://rpmfusion.org/) | `libva-nvidia-driver` |
+
+On a Steam Deck do this in desktop mode, then choose **Add to Steam** in the file's menu: Rustylight starts from the gaming mode like a game.
 
 ## Android TV
 
@@ -101,7 +120,7 @@ Remote: the arrows and OK move around the launcher, the Magic Remote pointer wor
 | `core/stream` | RTSP, control, media, FEC, encryption, input |
 | `core/app` | The session and profiles shared by all clients |
 | `clients/launcher` | The Slint launcher for every platform: home with rows of computers and apps, pairing, profiles, settings |
-| `clients/desktop` | Windows and macOS: the stream window, native decoders, the profile, `--viewer` for the launcher, packaging |
+| `clients/desktop` | Windows, macOS and Linux: the stream window, native decoders, the profile, `--viewer` for the launcher, packaging |
 | `clients/android` | Android and Android TV: the launcher as a `NativeActivity`, the stream in `PlayerActivity`, the JNI crate in `jni/` |
 | `clients/player-kit` | Shared SDL player parts: keyboard, mouse and gamepads (rumble, trigger effects, LED, sensors, battery) for desktop and webOS |
 | `clients/tv` | Shared TV code: TV settings and pages, app files, the remote (an accelerating cursor), the session |
@@ -119,10 +138,11 @@ You need stable Rust, CMake and a C/C++ compiler. The Rustyshine sources are nee
 |---|---|---|
 | Windows 11 x64 | `pwsh -File scripts/package-windows.ps1` | Visual Studio with C++ and the Windows SDK, PowerShell 7 |
 | macOS 13+, Apple Silicon | `bash scripts/package-macos.sh` on a Mac | Xcode Command Line Tools |
+| Linux x64 | `pwsh -File scripts/release/build-linux.ps1` | Docker; the image with Ubuntu 22.04, FFmpeg and Rust builds itself on the first run |
 | Android and Android TV 10+ | `cd clients/android`, then `./gradlew :app:assemblePreview` | JDK 17+, the Android SDK, NDK 29.0, Rust targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android` |
 | LG webOS 22+ | `pwsh -File scripts/release/build-webos.ps1` | Docker; the image with the webOS SDK, SDL2-webOS, Rust and ares-cli builds itself on the first run |
 
-To run the desktop client from a checkout on Windows, load the environment with `. ./scripts/env.ps1`, then `cargo run --locked -p rustylight --bin rustylight`. On macOS run the same Cargo command in a developer terminal. On Windows the command-line tool is `rustylight-cli.exe` from the MSI or the portable ZIP; `--help` lists `list`, `pair`, `stream` and `quit`.
+To run the desktop client from a checkout on Windows, load the environment with `. ./scripts/env.ps1`, then `cargo run --locked -p rustylight --bin rustylight`. On macOS run the same Cargo command in a developer terminal. On Linux it needs the development packages `scripts/release/linux/Dockerfile` lists, with FFmpeg 6 or later. On Windows the command-line tool is `rustylight-cli.exe` from the MSI or the portable ZIP; `--help` lists `list`, `pair`, `stream` and `quit`.
 
 **Android.** One APK is built per architecture, in `clients/android/app/build/outputs/apk/preview`. `-Prustylight.abis=arm64-v8a,x86_64` builds only some of them. The native media path (`AMediaCodec`, `AChoreographer`, AAudio) is the default; `-Prustylight.ndkMedia=false` builds an APK with only the Java path. The launcher draws through Skia. rust-skia ships prebuilt Skia only for `arm64-v8a` and `x86_64`, so the `armeabi-v7a` build downloads an archive from this repository's `skia-binaries-<version>` release. `clients/android/skia/build-armv7.sh` builds that archive in a Linux container; rebuild it, and refresh `clients/android/skia/LICENSE-skia.txt` from that Skia release, when `Cargo.lock` moves to another `skia-bindings`.
 
@@ -141,7 +161,7 @@ pwsh -File scripts/check.ps1                                    # fmt, clippy, R
 pwsh -File scripts/check.ps1 -Android                           # plus three APKs and apksigner
 pwsh -File scripts/check.ps1 -WebOS                             # plus armv7 clippy and tests under QEMU and the LG IPK (Docker)
 pwsh -File scripts/check.ps1 -Interop -Rustyshine ../rustyshine # plus an end-to-end check against the host
-pwsh -File scripts/check.ps1 -Linux                             # plus core clippy and tests on Linux x64 and stream tests on arm64 under QEMU (Docker)
+pwsh -File scripts/check.ps1 -Linux                             # plus the Linux client and the core on Linux x64 and stream tests on arm64 under QEMU (Docker)
 pwsh -File scripts/check.ps1 -Mac -MacKit <folder>              # plus cross clippy and a test build for macOS arm64
 ```
 

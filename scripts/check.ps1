@@ -6,8 +6,9 @@
 #   pwsh -File scripts/check.ps1 -Android              # + three preview APKs and apksigner
 #   pwsh -File scripts/check.ps1 -WebOS                # + armv7 tests under qemu and the LG IPK (Docker)
 #   pwsh -File scripts/check.ps1 -Interop -Rustyshine ../rustyshine [-Sunshine <path>/sunshine.exe]
-#   pwsh -File scripts/check.ps1 -Linux                # + clippy and tests of the portable crates on Linux
-#                                                      #   x64 and the stream crate on arm64 under QEMU (Docker)
+#   pwsh -File scripts/check.ps1 -Linux                # + the Linux client: clippy, tests and the decoder check;
+#                                                      #   the portable crates on Linux x64 and the stream crate
+#                                                      #   on arm64 under QEMU (Docker)
 #   pwsh -File scripts/check.ps1 -Mac                  # + cross clippy and test build for macOS arm64
 #
 # Steps stop at the first failure. The summary lists what ran and how long it took.
@@ -135,9 +136,8 @@ if ($Interop) {
 
 if ($Linux) {
     if ($LinuxImage -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_.:/@-]*$') { throw 'Unexpected image name.' }
-    # The core every port shares. The launcher, the TV crate and the player kit need fontconfig
-    # and SDL2 from the system, which the image lacks; -WebOS builds them for Linux on ARM. The
-    # checkout is mounted read-only and copied inside; builds stay in the rustylight-cross-linux
+    # The core every port shares; the client itself has a toolbox of its own. The checkout is
+    # mounted read-only and copied inside; builds stay in the rustylight-cross-linux
     # volume.
     $packages = '-p rustylight-host -p rustylight-stream -p rustylight-app'
     $prepare = @'
@@ -159,6 +159,7 @@ export CARGO_TARGET_DIR=/work/target
             --mount 'type=volume,source=rustylight-cross-linux,target=/work' `
             --entrypoint /bin/bash $Image -c $Script.Replace("`r`n", "`n")
     }
+    Invoke-Step 'Linux client: clippy, tests, decoder' { ./scripts/release/build-linux.ps1 -Test }
     Invoke-Step 'Linux x64: clippy and tests' {
         & $linuxRun ($prepare + "cargo clippy $packages --all-targets --locked -- -D warnings`ncargo test $packages --locked`n")
     }

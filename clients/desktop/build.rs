@@ -61,27 +61,35 @@ fn main() {
             for file in ["native/linux.cpp", "native/video_color.hpp"] {
                 println!("cargo:rerun-if-changed={file}");
             }
-            // Headers and libraries of the system: FFmpeg 6 or later, libva and Mesa's (or
-            // another vendor's) EGL and OpenGL ES.
-            let mut build = cc::Build::new();
-            for library in [
+            // FFmpeg 6 or later, libva and the EGL and OpenGL ES of the graphics driver: those of
+            // the system, or the static FFmpeg of scripts/release/linux.
+            let libraries = [
                 "libavcodec",
                 "libavutil",
                 "libva",
                 "libva-drm",
                 "egl",
                 "glesv2",
-            ] {
-                let found = pkg_config::probe_library(library).unwrap_or_else(|error| {
-                    panic!("Rustylight for Linux needs {library}: {error}")
-                });
-                build.includes(found.include_paths);
+            ];
+            let probe = |library: &str, link: bool| {
+                pkg_config::Config::new()
+                    .cargo_metadata(link)
+                    .probe(library)
+                    .unwrap_or_else(|error| panic!("Rustylight for Linux needs {library}: {error}"))
+            };
+            let mut build = cc::Build::new();
+            for library in libraries {
+                build.includes(probe(library, false).include_paths);
             }
             build
                 .cpp(true)
                 .file("native/linux.cpp")
                 .flag("-std=c++17")
                 .compile("rustylight_video");
+            // A static library comes before the libraries it calls.
+            for library in libraries {
+                probe(library, true);
+            }
         }
         _ => {}
     }

@@ -21,6 +21,9 @@ NOTICE_PREFIXES = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT", "UNLI
 # skia-bindings downloads prebuilt Skia and ships no license text in its crate, so the
 # text of the Skia release it uses (m157) is kept in the repository.
 SKIA_LICENSE = ROOT / "clients" / "android" / "skia" / "LICENSE-skia.txt"
+# What the toolbox of the Linux client (scripts/release/linux) builds or puts into the package.
+LINUX_DESKTOP = "x86_64-unknown-linux-gnu"
+LINUX_LICENSES = Path("/opt/licenses")
 
 HEADER = """Rustylight third-party notices
 
@@ -81,7 +84,7 @@ def linked_packages(target, root_name):
     return packages
 
 
-def native_sections(packages):
+def native_sections(packages, target):
     """Sections for the native code the -sys crates build in, keyed by crate name."""
     sections = []
     by_name = {package["name"]: Path(package["manifest_path"]).parent for package in packages}
@@ -89,6 +92,13 @@ def native_sections(packages):
         sections.append(("Skia (Google), BSD-3-Clause", read(SKIA_LICENSE) + "\n" + SKIA_NOTE))
     if "sdl2-sys" in by_name:
         sections.append(("SDL2, zlib license", read(by_name["sdl2-sys"] / "SDL" / "LICENSE.txt")))
+    if target == LINUX_DESKTOP:
+        sections += [(title, read(LINUX_LICENSES / name)) for title, name in (
+            ("FFmpeg (libavcodec, libavutil), LGPL-2.1-or-later", "ffmpeg.txt"),
+            ("dav1d, BSD-2-Clause", "dav1d.txt"),
+            ("libva, MIT", "libva.txt"),
+            ("AppImage runtime, MIT and the licenses of the libraries in it", "appimage-runtime.txt"),
+        )]
     if "opusic-sys" in by_name:
         copying = next(iter(sorted(by_name["opusic-sys"].rglob("COPYING"))), None)
         if copying is None:
@@ -120,7 +130,7 @@ def main(target, output, package=None):
                 entry[1].append(label)
 
     parts = [HEADER]
-    for title, text in native_sections(packages):
+    for title, text in native_sections(packages, target):
         parts.append(rule(title) + text)
     parts.append(rule(f"Rust crates for {target}"))
     for text, crates in texts.values():

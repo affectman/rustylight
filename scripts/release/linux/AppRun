@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts Rustylight. libva belongs to the graphics driver, so the system's is used; Ubuntu 24.04
+# comes without one until a driver for video decoding is installed. There the copy in the package
+# lets the program start, and video is decoded on the CPU.
+here=$(dirname "$(readlink -f "$0")")
+if ! "$here/usr/bin/rustylight" --version > /dev/null 2>&1; then
+    export LD_LIBRARY_PATH="$here/usr/lib/fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+exec "$here/usr/bin/rustylight" "$@"

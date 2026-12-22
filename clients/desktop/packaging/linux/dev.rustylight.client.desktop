@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Rustylight
+GenericName=Game streaming client
+GenericName[de]=Client für Spiele-Streaming
+GenericName[es]=Cliente de streaming de juegos
+GenericName[ja]=ゲームストリーミングクライアント
+GenericName[ru]=Клиент для стриминга игр
+GenericName[zh_CN]=游戏串流客户端
+Comment=Play the games of your PC on this computer
+Comment[de]=Die Spiele Ihres PCs auf diesem Computer spielen
+Comment[es]=Juega en este equipo a los juegos de tu PC
+Comment[ja]=PC のゲームをこのコンピューターで遊ぶ
+Comment[ru]=Игры вашего ПК на этом компьютере
+Comment[zh_CN]=在这台电脑上玩你 PC 里的游戏
+Exec=rustylight
+Icon=dev.rustylight.client
+Terminal=false
+Categories=Game;Network;RemoteAccess;
+Keywords=gamestream;moonlight;sunshine;rustyshine;stream;
+StartupWMClass=dev.rustylight.client

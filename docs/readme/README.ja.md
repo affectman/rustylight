@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · **日本語** · [Español](README.es.md) · [Deutsch](README.de.md)
 
-Rustylight は、リモートデスクトップとゲームのための GameStream クライアントです。[Rustyshine](https://github.com/affectman/rustyshine) と Sunshine に接続し、Windows、macOS、Android、Android TV、LG のテレビで動きます。ネットワークプロトコル、ペアリング、セッションは Rust で書かれ、1 つの Slint のランチャーがすべてのプラットフォームで使われます。
+Rustylight は、リモートデスクトップとゲームのための GameStream クライアントです。[Rustyshine](https://github.com/affectman/rustyshine) と Sunshine に接続し、Windows、macOS、Linux、Android、Android TV、LG のテレビで動きます。ネットワークプロトコル、ペアリング、セッションは Rust で書かれ、1 つの Slint のランチャーがすべてのプラットフォームで使われます。
 
 ![Rustylight：前回のゲームと 2 台のコンピューターのアプリが並ぶホーム画面](../images/hero.png)
 
@@ -18,6 +18,7 @@ Rustyshine の基本プロファイルは、60 FPS の H.264 1920×1080 と 120 
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`、またはインストール不要の `Rustylight-windows-x64-portable.zip` |
 | Apple Silicon の macOS 13+ | `Rustylight-macos-arm64.dmg` |
+| Linux x64：SteamOS 3、Ubuntu 22.04+、Debian 12+、Fedora、Arch | `Rustylight-linux-x64.AppImage`。[Linux と Steam Deck](#linux-と-steam-deck) を参照 |
 | Android と Android TV 10+ | ほとんどのスマートフォンには `arm64-v8a` の APK。多くのテレビは 32 ビットのシステムで `armeabi-v7a` が必要です（[Android TV](#android-tv) を参照）。`x86_64` はエミュレーター用です |
 | webOS 22+ の LG テレビ | 開発者モードでインストールする IPK。[LG のテレビ](#lg-のテレビ)をご覧ください |
 
@@ -26,7 +27,7 @@ Rustyshine の基本プロファイルは、60 FPS の H.264 1920×1080 と 120 
 1. Rustylight を起動します。ローカルネットワークのコンピューターがホーム画面に列で並びます。VPN 越しなら **Add computer → Enter address** を選び、たとえば `192.168.1.50:47989` を入力します。
 2. コンピューターのタイルで **Connect** をクリックすると、Rustylight がすぐに PIN を表示します。Rustyshine のパネルでは要求が **Home** に開くので、4 桁の数字を入力して **Confirm PIN** をクリックします。Sunshine では **PIN** タブを使います。そのあと、コンピューターの列にそのアプリが表示されます。
 3. デスクトップかゲームを選びます。画質は **Stream profiles** ページで設定します：**Work**（1080p60）、**Game 120**、**Economy**、または自分の値。前回のセッションはいつもホーム画面の最初のボタンです。
-4. **Alt+Enter** で Windows と macOS の全画面を切り替えます。macOS では **Ctrl+Cmd+F** も使えます。Mac でウィンドウの緑のボタンと同じように専用の Space を使うには、**Settings → Display → Stream window → macOS full screen** を選びます。**Ctrl+Alt+Shift+Q** はストリームを閉じて入力を解放します。**End the game on the host** はリモートのコンピューターのアプリを止めます。Android では画面がタッチパッドとして働き、システムのキーボードと物理コントローラーが使えます。
+4. **Alt+Enter** で Windows、macOS、Linux の全画面を切り替えます。macOS では **Ctrl+Cmd+F** も使えます。Mac でウィンドウの緑のボタンと同じように専用の Space を使うには、**Settings → Display → Stream window → macOS full screen** を選びます。**Ctrl+Alt+Shift+Q** はストリームを閉じて入力を解放します。**End the game on the host** はリモートのコンピューターのアプリを止めます。Android では画面がタッチパッドとして働き、システムのキーボードと物理コントローラーが使えます。
 
 画面の言語はシステムの言語に従います。ロシア語、英語、ドイツ語、スペイン語、日本語、中国語（簡体字）に対応し、それ以外のシステムでは英語です。**設定** で変更できます。ロシア語と英語以外は機械翻訳です。
 
@@ -57,7 +58,7 @@ Windows と macOS では DualSense のアダプティブトリガーが使えま
 
 ## ショートカットとメトリクス
 
-ストリームのウィンドウで、Mac の **Ctrl+Shift+Option+H** または Windows の **Ctrl+Shift+Alt+H** を押すと、すべてのショートカットが表示されます。**Ctrl+Shift+Option+S** または **Ctrl+Shift+Alt+S** はメトリクスを表示・非表示にします：受信・送出・表示の FPS、圧縮ビットレート、キューの待ち、FEC を含むフレームの組み立て、受信スレッドの負荷、スキップ、音声バッファー、再接続。`N/A` は、プラットフォームが実際の表示を確認しないことを意味します。
+ストリームのウィンドウで、Mac の **Ctrl+Shift+Option+H** または Windows と Linux の **Ctrl+Shift+Alt+H** を押すと、すべてのショートカットが表示されます。**Ctrl+Shift+Option+S** または **Ctrl+Shift+Alt+S** はメトリクスを表示・非表示にします：受信・送出・表示の FPS、圧縮ビットレート、キューの待ち、FEC を含むフレームの組み立て、受信スレッドの負荷、スキップ、音声バッファー、再接続。`N/A` は、プラットフォームが実際の表示を確認しないことを意味します。
 
 **Ctrl+Shift+Option+O** または **Ctrl+Shift+Alt+O**、コントローラーでは **Select** と **Start** を同時に 1 秒押すと、ストリームメニューが開きます：再開、指標、全画面、ホストの次の画面、マイク、ファイル転送、コンピューターでの Alt+Tab と Win キー、切断、ゲームの終了（確認あり）、Rustylight を閉じる。矢印キーか十字キーで移動し、Enter か **A** で実行、Escape か **B** で戻ります。メニューを開いている間は、コンピューターに何も送られません。
 
@@ -69,9 +70,27 @@ Windows と macOS では DualSense のアダプティブトリガーが使えま
 
 ## セッションのレポート
 
-**Settings → Diagnostics → Save session metrics to a file** をオンにしてセッションを始めます。**Open reports folder** でファイルが表示されます。Mac では `~/Library/Application Support/Rustylight/logs` です。セッションごとに、パラメーター、1 秒ごとの測定、イベント、まとめを含む `rustylight-*.jsonl` が書かれます。鍵、証明書、ホストのアドレス、あなたの入力は書かれません。Android では **Export latest session report** がシステムのファイル選択でファイルを保存します。
+**Settings → Diagnostics → Save session metrics to a file** をオンにしてセッションを始めます。**Open reports folder** でファイルが表示されます。Mac では `~/Library/Application Support/Rustylight/logs`、Linux では `~/.local/share/Rustylight/logs` です。セッションごとに、パラメーター、1 秒ごとの測定、イベント、まとめを含む `rustylight-*.jsonl` が書かれます。鍵、証明書、ホストのアドレス、あなたの入力は書かれません。Android では **Export latest session report** がシステムのファイル選択でファイルを保存します。
 
 同じデバイスでセッションを Moonlight と比べる方法：[docs/measurement.md](../measurement.md)（英語）。
+
+## Linux と Steam Deck
+
+Linux 用のクライアントは新しく、ほかより機能が少なめです。対応するのは SDR の H.264、HEVC、AV1 で、HDR10、4:4:4、ファイル転送はありません。共有クリップボードで送れるのはテキストだけです。すべてのディストリビューションで同じ 1 つのファイルを使います。実行権限を付けて起動します：
+
+```sh
+chmod +x Rustylight-linux-x64.AppImage
+./Rustylight-linux-x64.AppImage
+```
+
+動画は VA-API を通して GPU がデコードし、システムにそのドライバーがなければ CPU がデコードします。SteamOS と Arch にはドライバーが入っています。それ以外ではパッケージを入れます：
+
+| システム | AMD | Intel | NVIDIA |
+|---|---|---|---|
+| Ubuntu, Debian | `mesa-va-drivers` | `intel-media-va-driver` | `nvidia-vaapi-driver` |
+| Fedora | `mesa-va-drivers-freeworld`（[RPM Fusion](https://rpmfusion.org/)） | `intel-media-driver`（[RPM Fusion](https://rpmfusion.org/)） | `libva-nvidia-driver` |
+
+Steam Deck ではデスクトップモードでこの操作をしてから、ファイルのメニューで **Add to Steam** を選びます。Rustylight はゲームモードからゲームのように起動します。
 
 ## Android TV
 

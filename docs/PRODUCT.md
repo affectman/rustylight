@@ -4,7 +4,7 @@
 
 adaptive
 
-Desktop (Windows 11 x64, macOS 13+ Apple Silicon) with a Slint launcher, Android 10+ phone/tablet and Android TV share the same Slint launcher (`clients/launcher`); only the Android stream activity is Kotlin (Compose for the in-stream menu). The stream window is a separate native process and is out of scope for launcher design.
+Desktop (Windows 11 x64, macOS 13+ Apple Silicon, Linux x64) with a Slint launcher, Android 10+ phone/tablet and Android TV share the same Slint launcher (`clients/launcher`); only the Android stream activity is Kotlin (Compose for the in-stream menu). The stream window is a separate native process and is out of scope for launcher design.
 
 ## Users
 

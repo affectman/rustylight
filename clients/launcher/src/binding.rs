@@ -516,6 +516,9 @@ fn bind(ui: &AppWindow) {
 /// launcher to exit.
 pub fn run(config: Config) -> Result<()> {
     let ui = AppWindow::new()?;
+    // A desktop on Linux finds the name and the icon of a window by the entry it belongs to.
+    #[cfg(target_os = "linux")]
+    slint::set_xdg_app_id(crate::LINUX_APP_ID)?;
     ui.set_tv(config.front.is_tv());
     let (updates_tx, updates) = mpsc::channel();
     let notify: Notify = Arc::new(|| {

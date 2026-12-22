@@ -58,7 +58,7 @@ fn installer() -> &'static str {
     if cfg!(target_os = "macos") {
         "Rustylight-macos-arm64.dmg"
     } else if cfg!(target_os = "linux") {
-        "Rustylight-linux-x64.tar.gz"
+        "Rustylight-linux-x64.AppImage"
     } else {
         "Rustylight-windows-x64.msi"
     }
@@ -336,7 +336,7 @@ mod tests {
                 "assets": [
                     {"name": "Rustylight-windows-x64.msi", "browser_download_url": "https://github.com/a/Rustylight-windows-x64.msi"},
                     {"name": "Rustylight-macos-arm64.dmg", "browser_download_url": "https://github.com/a/Rustylight-macos-arm64.dmg"},
-                    {"name": "Rustylight-linux-x64.tar.gz", "browser_download_url": "https://github.com/a/Rustylight-linux-x64.tar.gz"},
+                    {"name": "Rustylight-linux-x64.AppImage", "browser_download_url": "https://github.com/a/Rustylight-linux-x64.AppImage"},
                 ]
             })
             .to_string()

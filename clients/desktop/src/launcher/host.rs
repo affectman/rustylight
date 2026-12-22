@@ -68,6 +68,11 @@ impl Host for DesktopHost {
         // leaves the log behind instead of losing it.
         let log = open_viewer_log();
         let mut viewer_command = Command::new(std::env::current_exe()?);
+        // The stream's window belongs to the same desktop entry as the launcher's.
+        #[cfg(target_os = "linux")]
+        for name in ["SDL_VIDEO_X11_WMCLASS", "SDL_VIDEO_WAYLAND_WMCLASS"] {
+            viewer_command.env(name, rustylight_launcher::LINUX_APP_ID);
+        }
         viewer_command
             .env(player::RESULT_ENV, &result)
             .args([

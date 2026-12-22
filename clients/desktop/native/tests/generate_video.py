@@ -9,12 +9,16 @@ import numpy as np
 
 def encoder_for(width, height, fps, codec):
     name = {"h264": "libx264", "hevc": "libx265", "av1": "libsvtav1"}[codec]
+    if codec == "av1" and name not in av.codecs_available:
+        name = "libaom-av1"
     encoder = av.CodecContext.create(name, "w")
     encoder.width, encoder.height, encoder.pix_fmt = width, height, "yuv420p"
     encoder.time_base, encoder.framerate = Fraction(1, fps), Fraction(fps)
     encoder.thread_count = 2
     params = "scenecut=0:keyint=60:bframes=0:repeat-headers=1"
-    if codec == "av1":
+    if name == "libaom-av1":
+        encoder.options = {"usage": "realtime", "cpu-used": "8", "lag-in-frames": "0"}
+    elif codec == "av1":
         encoder.options = {"preset": "10", "svtav1-params": "lp=2:pred-struct=1:lookahead=0"}
     else:
         encoder.options = {
