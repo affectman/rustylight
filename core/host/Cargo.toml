@@ -12,7 +12,7 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 hex = "0.4"
 httparse = "1"
 if-addrs = { version = "0.16", optional = true }
-mdns-sd = { version = "0.22", optional = true }
+mdns-sd = { version = "0.23", optional = true }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 ring = "0.17"
 rsa = { version = "0.10", default-features = false, features = ["std", "encoding"] }
