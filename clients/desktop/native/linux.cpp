@@ -325,6 +325,44 @@ struct Decoder {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
 
+    // One layer of an exported picture, the luma or the chroma, as an EGL image. It has a second
+    // plane when the picture is compressed: Intel's drivers keep the compression state there.
+    EGLImageKHR imageOf(const AVDRMFrameDescriptor& layout, const AVDRMLayerDescriptor& layer, int width, int height) const {
+        struct Names { EGLint fd, offset, pitch, low, high; };
+        constexpr Names names[] = {
+            {EGL_DMA_BUF_PLANE0_FD_EXT, EGL_DMA_BUF_PLANE0_OFFSET_EXT, EGL_DMA_BUF_PLANE0_PITCH_EXT, EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT, EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT},
+            {EGL_DMA_BUF_PLANE1_FD_EXT, EGL_DMA_BUF_PLANE1_OFFSET_EXT, EGL_DMA_BUF_PLANE1_PITCH_EXT, EGL_DMA_BUF_PLANE1_MODIFIER_LO_EXT, EGL_DMA_BUF_PLANE1_MODIFIER_HI_EXT},
+            {EGL_DMA_BUF_PLANE2_FD_EXT, EGL_DMA_BUF_PLANE2_OFFSET_EXT, EGL_DMA_BUF_PLANE2_PITCH_EXT, EGL_DMA_BUF_PLANE2_MODIFIER_LO_EXT, EGL_DMA_BUF_PLANE2_MODIFIER_HI_EXT},
+        };
+        constexpr uint64_t unknown = (uint64_t(1) << 56) - 1;  // DRM_FORMAT_MOD_INVALID
+        if (layer.nb_planes < 1 || layer.nb_planes > int(std::size(names))) return EGL_NO_IMAGE_KHR;
+        EGLint attributes[6 + 10 * std::size(names) + 1];
+        int count = 0;
+        const auto set = [&](EGLint name, EGLint value) {
+            attributes[count++] = name;
+            attributes[count++] = value;
+        };
+        set(EGL_WIDTH, width);
+        set(EGL_HEIGHT, height);
+        set(EGL_LINUX_DRM_FOURCC_EXT, EGLint(layer.format));
+        for (int index = 0; index < layer.nb_planes; ++index) {
+            const AVDRMPlaneDescriptor& plane = layer.planes[index];
+            const AVDRMObjectDescriptor& object = layout.objects[plane.object_index];
+            const bool modified = modifiers && object.format_modifier != unknown;
+            // Only the modifier says what the further planes are.
+            if (layer.nb_planes > 1 && !modified) return EGL_NO_IMAGE_KHR;
+            set(names[index].fd, object.fd);
+            set(names[index].offset, EGLint(plane.offset));
+            set(names[index].pitch, EGLint(plane.pitch));
+            if (modified) {
+                set(names[index].low, EGLint(object.format_modifier & 0xffffffff));
+                set(names[index].high, EGLint(object.format_modifier >> 32));
+            }
+        }
+        attributes[count] = EGL_NONE;
+        return createImage(display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, nullptr, attributes);
+    }
+
     // The planes of a VA-API picture as EGL images. False when this system cannot.
     bool useImages(const AVFrame* picture) {
         AVFrame* drm = av_frame_alloc();
@@ -337,34 +375,18 @@ struct Decoder {
             av_frame_free(&drm);
             return false;
         }
-        const auto* layout = reinterpret_cast<const AVDRMFrameDescriptor*>(drm->data[0]);
+        const bool good = useLayers(*reinterpret_cast<const AVDRMFrameDescriptor*>(drm->data[0]), picture->width, picture->height);
+        // The descriptors of the export belong to `drm`; the images keep the memory alive.
+        av_frame_free(&exported);
+        exported = drm;
+        return good;
+    }
+
+    bool useLayers(const AVDRMFrameDescriptor& layout, int width, int height) {
         EGLImageKHR made[2] = {};
-        bool good = layout->nb_layers == 2;
+        bool good = layout.nb_layers == 2;
         for (int index = 0; good && index < 2; ++index) {
-            const AVDRMLayerDescriptor& layer = layout->layers[index];
-            const AVDRMPlaneDescriptor& plane = layer.planes[0];
-            const AVDRMObjectDescriptor& object = layout->objects[plane.object_index];
-            EGLint attributes[24];
-            int count = 0;
-            const auto set = [&](EGLint name, EGLint value) {
-                attributes[count++] = name;
-                attributes[count++] = value;
-            };
-            set(EGL_WIDTH, index ? (picture->width + 1) / 2 : picture->width);
-            set(EGL_HEIGHT, index ? (picture->height + 1) / 2 : picture->height);
-            set(EGL_LINUX_DRM_FOURCC_EXT, EGLint(layer.format));
-            set(EGL_DMA_BUF_PLANE0_FD_EXT, object.fd);
-            set(EGL_DMA_BUF_PLANE0_OFFSET_EXT, EGLint(plane.offset));
-            set(EGL_DMA_BUF_PLANE0_PITCH_EXT, EGLint(plane.pitch));
-            constexpr uint64_t unknown = (uint64_t(1) << 56) - 1;  // DRM_FORMAT_MOD_INVALID
-            if (modifiers && object.format_modifier != unknown) {
-                set(EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT, EGLint(object.format_modifier & 0xffffffff));
-                set(EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT, EGLint(object.format_modifier >> 32));
-            }
-            attributes[count] = EGL_NONE;
-            made[index] = layer.nb_planes == 1
-                ? createImage(display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, nullptr, attributes)
-                : EGL_NO_IMAGE_KHR;
+            made[index] = imageOf(layout, layout.layers[index], index ? (width + 1) / 2 : width, index ? (height + 1) / 2 : height);
             good = made[index] != EGL_NO_IMAGE_KHR;
         }
         if (good) {
@@ -377,12 +399,9 @@ struct Decoder {
             }
             good = glGetError() == GL_NO_ERROR;
         } else {
-            fprintf(stderr, "The GPU's pictures cannot be drawn directly (EGL 0x%x, %d layers)\n", eglGetError(), layout->nb_layers);
+            fprintf(stderr, "The GPU's pictures cannot be drawn directly (EGL 0x%x, %d layers)\n", eglGetError(), layout.nb_layers);
             for (EGLImageKHR image : made) if (image) destroyImage(display, image);
         }
-        // The descriptors of the export belong to `drm`; the images keep the memory alive.
-        av_frame_free(&exported);
-        exported = drm;
         planar = false;
         return good;
     }
