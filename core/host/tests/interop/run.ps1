@@ -42,16 +42,13 @@ if ($NativePen) { $arguments += @('--features', 'native_pen') }
 if ($BinaryClipboard) { $arguments += @('--features', 'binary_clipboard') }
 # The client drops this share of video packets; the loss scenario checks FEC and recovery.
 # Callers may run several of these in one process: what a run does not ask for is cleared.
-Remove-Item Env:RUSTYLIGHT_INTEROP_LOSS, Env:RUSTYSHINE_NVENC_RFI -ErrorAction SilentlyContinue
+Remove-Item Env:RUSTYLIGHT_INTEROP_LOSS -ErrorAction SilentlyContinue
 if ($Loss -gt 0) {
     $arguments += @('--features', 'loss')
     $env:RUSTYLIGHT_INTEROP_LOSS = "$Loss"
 }
-# Reference invalidation on its own run: with RUSTYSHINE_NVENC_RFI=1 the host asks its encoder for
-# keyframes by a flag instead of the recovery channel the other scenarios wait on.
-if ($Rfi) {
-    $arguments += @('--features', 'rfi')
-    $env:RUSTYSHINE_NVENC_RFI = '1'
-}
+# Reference invalidation on its own run: the host then asks its encoder for keyframes by a flag
+# instead of the recovery channel the other scenarios wait on.
+if ($Rfi) { $arguments += @('--features', 'rfi') }
 & cargo @arguments
 exit $LASTEXITCODE

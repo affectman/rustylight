@@ -78,6 +78,14 @@ impl StreamOptions {
             VideoCodec::H264
         })
     }
+
+    /// Whether to let the host keep several reference frames. Unlike HEVC and AV1, its H.264
+    /// does not say how many pictures may wait in a decoder. The decoders of Windows hold none
+    /// back and go on from the recovery frame exactly; the Mac's has not been checked.
+    pub(crate) fn takes_many_references(self, legacy_hevc: bool) -> bool {
+        self.reference_invalidation
+            && (cfg!(windows) || self.video_codec(legacy_hevc) != VideoCodec::H264)
+    }
 }
 
 impl VideoCodec {
