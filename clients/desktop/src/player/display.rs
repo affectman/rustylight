@@ -1,5 +1,9 @@
 //! Where the stream window opens and which display mode true fullscreen switches to.
-use sdl2::{VideoSubsystem, rect::Rect, video::DisplayMode};
+use sdl2::{
+    VideoSubsystem,
+    rect::Rect,
+    video::{DisplayMode, Window},
+};
 
 /// The display under the mouse pointer. The launcher the user just started the stream from is
 /// there, which `SDL_WINDOWPOS_CENTERED` (always the primary display) ignores.
@@ -72,6 +76,18 @@ fn closest_mode(
             (rate < fps, (rate - fps).abs())
         })
         .copied()
+}
+
+/// Sets the mode true fullscreen switches the display to. `Window::set_display_mode` of sdl2 0.39
+/// gives SDL a pointer to a temporary that is already gone: a release build asked for a size left
+/// on the stack, SDL found no such mode and the stream stayed in a window.
+pub fn set_fullscreen_mode(window: &mut Window, mode: DisplayMode) -> Result<(), String> {
+    let mode = mode.to_ll();
+    // SAFETY: `window` is a live SDL window, and SDL copies the mode before the call returns.
+    if unsafe { sdl2::sys::SDL_SetWindowDisplayMode(window.raw(), &mode) } < 0 {
+        return Err(sdl2::get_error());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
