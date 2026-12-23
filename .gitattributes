@@ -4,3 +4,6 @@
 scripts/release/dmg/Dockerfile text eol=lf
 # The webOS toolbox too: its files are copied into a Linux image as they are.
 scripts/release/webos/** text eol=lf
+# And the Linux one, with what goes into the AppImage.
+scripts/release/linux/** text eol=lf
+clients/desktop/packaging/linux/*.desktop text eol=lf

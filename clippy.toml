@@ -1,2 +1,6 @@
 # Functions longer than this are split; the few that remain carry #[expect] with a reason.
 too-many-lines-threshold = 150
+# sdl2 0.39 passes SDL a pointer to a temporary that is already gone.
+disallowed-methods = [
+    { path = "sdl2::video::Window::set_display_mode", reason = "use player::display::set_fullscreen_mode" },
+]

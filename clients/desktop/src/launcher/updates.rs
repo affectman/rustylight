@@ -57,6 +57,8 @@ struct GithubAsset {
 fn installer() -> &'static str {
     if cfg!(target_os = "macos") {
         "Rustylight-macos-arm64.dmg"
+    } else if cfg!(target_os = "linux") {
+        "Rustylight-linux-x64.AppImage"
     } else {
         "Rustylight-windows-x64.msi"
     }
@@ -135,35 +137,64 @@ fn parse_public_url(raw: &str) -> Result<Url> {
 }
 
 fn fetch(url: &Url) -> Result<Vec<u8>> {
-    let mut command = Command::new(system_curl()?);
+    let curl = system_curl()?;
+    // Ubuntu comes with wget and without curl.
+    #[cfg(target_os = "linux")]
+    if !curl.exists() {
+        return output(wget(url));
+    }
+    let mut command = Command::new(curl);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
+    command.args([
+        "--disable",
+        "--silent",
+        "--globoff",
+        "--proto",
+        "=https",
+        "--connect-timeout",
+        "4",
+        "--max-time",
+        "12",
+        "--max-filesize",
+        &MAX_BODY.to_string(),
+        "--header",
+        "Accept: application/vnd.github+json",
+        "--user-agent",
+        "Rustylight",
+        "--write-out",
+        "\\n%{response_code}",
+        "--url",
+        url.as_str(),
+    ]);
+    Ok(split_http_response(&output(command)?)?.to_vec())
+}
+
+/// Prints the body of `url`; any answer but a successful one ends it with an error.
+#[cfg(target_os = "linux")]
+fn wget(url: &Url) -> Command {
+    let mut command = Command::new("/usr/bin/wget");
+    command.args([
+        "--no-config",
+        "--quiet",
+        "--tries=1",
+        "--timeout=4",
+        "--max-redirect=0",
+        "--header=Accept: application/vnd.github+json",
+        "--user-agent=Rustylight",
+        "--output-document=-",
+        url.as_str(),
+    ]);
+    command
+}
+
+/// What the command prints, up to a limit.
+fn output(mut command: Command) -> Result<Vec<u8>> {
     let mut child = command
-        .args([
-            "--disable",
-            "--silent",
-            "--globoff",
-            "--proto",
-            "=https",
-            "--connect-timeout",
-            "4",
-            "--max-time",
-            "12",
-            "--max-filesize",
-            &MAX_BODY.to_string(),
-            "--header",
-            "Accept: application/vnd.github+json",
-            "--user-agent",
-            "Rustylight",
-            "--write-out",
-            "\\n%{response_code}",
-            "--url",
-            url.as_str(),
-        ])
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .stdout(Stdio::piped())
@@ -187,7 +218,7 @@ fn fetch(url: &Url) -> Result<Vec<u8>> {
         "The update response is too large."
     );
     ensure!(status.success(), "HTTPS update check failed ({status}).");
-    Ok(split_http_response(&response)?.to_vec())
+    Ok(response)
 }
 
 fn split_http_response(response: &[u8]) -> Result<&[u8]> {
@@ -211,7 +242,7 @@ fn system_curl() -> Result<PathBuf> {
     {
         Ok(windows_root()?.join("System32").join("curl.exe"))
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     {
         Ok(PathBuf::from("/usr/bin/curl"))
     }
@@ -230,6 +261,8 @@ pub fn open_release(release: &Release) -> Result<()> {
     let browser = windows_root()?.join("explorer.exe");
     #[cfg(target_os = "macos")]
     let browser = "/usr/bin/open";
+    #[cfg(target_os = "linux")]
+    let browser = "/usr/bin/xdg-open";
     Command::new(browser).arg(release.url.as_str()).spawn()?;
     Ok(())
 }
@@ -332,6 +365,7 @@ mod tests {
                 "assets": [
                     {"name": "Rustylight-windows-x64.msi", "browser_download_url": "https://github.com/a/Rustylight-windows-x64.msi"},
                     {"name": "Rustylight-macos-arm64.dmg", "browser_download_url": "https://github.com/a/Rustylight-macos-arm64.dmg"},
+                    {"name": "Rustylight-linux-x64.AppImage", "browser_download_url": "https://github.com/a/Rustylight-linux-x64.AppImage"},
                 ]
             })
             .to_string()

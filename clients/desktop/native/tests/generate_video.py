@@ -9,12 +9,16 @@ import numpy as np
 
 def encoder_for(width, height, fps, codec):
     name = {"h264": "libx264", "hevc": "libx265", "av1": "libsvtav1"}[codec]
+    if codec == "av1" and name not in av.codecs_available:
+        name = "libaom-av1"
     encoder = av.CodecContext.create(name, "w")
     encoder.width, encoder.height, encoder.pix_fmt = width, height, "yuv420p"
     encoder.time_base, encoder.framerate = Fraction(1, fps), Fraction(fps)
     encoder.thread_count = 2
     params = "scenecut=0:keyint=60:bframes=0:repeat-headers=1"
-    if codec == "av1":
+    if name == "libaom-av1":
+        encoder.options = {"usage": "realtime", "cpu-used": "8", "lag-in-frames": "0"}
+    elif codec == "av1":
         encoder.options = {"preset": "10", "svtav1-params": "lp=2:pred-struct=1:lookahead=0"}
     else:
         encoder.options = {
@@ -30,6 +34,7 @@ def encoder_for(width, height, fps, codec):
 def picture(width, height):
     image = np.zeros((height, width, 3), dtype=np.uint8)
     image[:, :, 1] = np.arange(width, dtype=np.uint16) % 256
+    image[height // 2:, :, 2] = 96
     return image
 
 
@@ -76,7 +81,8 @@ def main():
             image[:, :, 0] = 32
             left = (i * 15) % (width - 80)
             image[:, left:left + 80, 0] = 224
-            frame = av.VideoFrame.from_ndarray(image, format="rgb24").reformat(format="yuv420p")
+            frame = av.VideoFrame.from_ndarray(image, format="rgb24").reformat(
+                format="yuv420p", dst_colorspace="ITU709")
             frame.pts, frame.time_base = i, Fraction(1, fps)
             write_packets(encoder.encode(frame))
         write_packets(encoder.encode(None))

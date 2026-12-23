@@ -24,6 +24,9 @@ pub struct LauncherNavigation {
 
 impl LauncherNavigation {
     pub fn open() -> Result<Self> {
+        // SDL would turn a request to end the program (SIGTERM at the end of a desktop session,
+        // Ctrl+C) into an event only the stream's window reads.
+        sdl2::hint::set("SDL_NO_SIGNAL_HANDLERS", "1");
         let sdl = sdl2::init().map_err(anyhow::Error::msg)?;
         let mut nav = Self {
             controllers: Vec::new(),

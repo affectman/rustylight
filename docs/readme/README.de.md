@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md) · **Deutsch**
 
-Rustylight ist ein GameStream-Client für Remote-Desktop und Spiele. Er verbindet sich mit [Rustyshine](https://github.com/affectman/rustyshine) und mit Sunshine und läuft auf Windows, macOS, Android, Android TV und LG-Fernsehern. Netzwerkprotokoll, Kopplung und Sitzung sind in Rust geschrieben; ein gemeinsamer Slint-Launcher bedient alle Plattformen.
+Rustylight ist ein GameStream-Client für Remote-Desktop und Spiele. Er verbindet sich mit [Rustyshine](https://github.com/affectman/rustyshine) und mit Sunshine und läuft auf Windows, macOS, Linux, Android, Android TV und LG-Fernsehern. Netzwerkprotokoll, Kopplung und Sitzung sind in Rust geschrieben; ein gemeinsamer Slint-Launcher bedient alle Plattformen.
 
 ![Rustylight: der Startbildschirm mit dem letzten Spiel und den Apps zweier Computer](../images/hero.png)
 
@@ -18,6 +18,7 @@ Lade die Datei für dein Gerät unter [Releases](https://github.com/affectman/ru
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi` oder `Rustylight-windows-x64-portable.zip` ohne Installation |
 | macOS 13+ auf Apple Silicon | `Rustylight-macos-arm64.dmg` |
+| Linux x64: SteamOS 3, Ubuntu 22.04+, Debian 12+, Fedora, Arch | `Rustylight-linux-x64.AppImage` — siehe [Linux und Steam Deck](#linux-und-steam-deck) |
 | Android und Android TV 10+ | Das `arm64-v8a`-APK für die meisten Telefone; viele Fernseher haben ein 32-Bit-System und brauchen `armeabi-v7a` (siehe [Android TV](#android-tv)); `x86_64` ist für Emulatoren |
 | LG-Fernseher mit webOS 22+ | Das IPK, im Entwicklermodus installiert — siehe [LG-Fernseher](#lg-fernseher) |
 
@@ -26,7 +27,7 @@ Lade die Datei für dein Gerät unter [Releases](https://github.com/affectman/ru
 1. Starte Rustylight. Computer im lokalen Netzwerk erscheinen in Reihen auf dem Startbildschirm. Über ein VPN wähle **Add computer → Enter address**, zum Beispiel `192.168.1.50:47989`.
 2. Klicke auf der Kachel des Computers auf **Connect**: Rustylight zeigt sofort eine PIN. Im Rustyshine-Panel öffnet sich die Anfrage unter **Home**: Gib die vier Ziffern ein und klicke auf **Confirm PIN**. In Sunshine nimm den Tab **PIN**. Danach zeigt die Reihe des Computers seine Apps.
 3. Wähle den Desktop oder ein Spiel. Die Qualität stellst du auf der Seite **Stream profiles** ein: **Work** (1080p60), **Game 120**, **Economy** oder eigene Werte. Die letzte Sitzung ist immer die erste Schaltfläche auf dem Startbildschirm.
-4. **Alt+Enter** schaltet unter Windows und macOS den Vollbildmodus um; unter macOS geht auch **Ctrl+Cmd+F**. Für einen eigenen Space auf dem Mac, wie ihn der grüne Knopf des Fensters gibt, wähle **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** schließt den Stream und gibt die Eingabe frei. **End the game on the host** beendet die App auf dem entfernten Computer. Unter Android dient der Bildschirm als Touchpad, mit der Systemtastatur und physischen Controllern.
+4. **Alt+Enter** schaltet unter Windows, macOS und Linux den Vollbildmodus um; unter macOS geht auch **Ctrl+Cmd+F**. Für einen eigenen Space auf dem Mac, wie ihn der grüne Knopf des Fensters gibt, wähle **Settings → Display → Stream window → macOS full screen**. **Ctrl+Alt+Shift+Q** schließt den Stream und gibt die Eingabe frei. **End the game on the host** beendet die App auf dem entfernten Computer. Unter Android dient der Bildschirm als Touchpad, mit der Systemtastatur und physischen Controllern.
 
 Die Oberfläche folgt der Systemsprache: Russisch, Englisch, Deutsch, Spanisch, Japanisch oder Chinesisch (vereinfacht), auf jedem anderen System Englisch. Ändern lässt sie sich unter **Einstellungen**. Die Sprachen außer Russisch und Englisch sind maschinell übersetzt.
 
@@ -57,7 +58,7 @@ Zusatzfunktionen wählst du unter **Settings → Rustyshine features**, und der 
 
 ## Tastenkürzel und Messwerte
 
-Im Stream-Fenster listet **Ctrl+Shift+Option+H** auf dem Mac oder **Ctrl+Shift+Alt+H** unter Windows alle Kürzel auf. **Ctrl+Shift+Option+S** oder **Ctrl+Shift+Alt+S** blendet die Messwerte ein und aus: FPS für Empfang, Übergabe und Anzeige, die komprimierte Bitrate, die Wartezeit in der Warteschlange, das Zusammensetzen des Bildes mit FEC, die Last des Empfangsthreads, Auslassungen, den Audiopuffer und Neuverbindungen. `N/A` heißt, dass die Plattform die tatsächliche Anzeige nicht bestätigt.
+Im Stream-Fenster listet **Ctrl+Shift+Option+H** auf dem Mac oder **Ctrl+Shift+Alt+H** unter Windows und Linux alle Kürzel auf. **Ctrl+Shift+Option+S** oder **Ctrl+Shift+Alt+S** blendet die Messwerte ein und aus: FPS für Empfang, Übergabe und Anzeige, die komprimierte Bitrate, die Wartezeit in der Warteschlange, das Zusammensetzen des Bildes mit FEC, die Last des Empfangsthreads, Auslassungen, den Audiopuffer und Neuverbindungen. `N/A` heißt, dass die Plattform die tatsächliche Anzeige nicht bestätigt.
 
 **Ctrl+Shift+Option+O** oder **Ctrl+Shift+Alt+O**, am Controller **Select** und **Start** eine Sekunde lang gemeinsam gedrückt, öffnen das Stream-Menü: fortsetzen, Messwerte, Vollbild, der nächste Host-Bildschirm, Mikrofon, Dateiübertragung, Alt+Tab und die Win-Taste auf dem Computer, trennen, Spiel beenden (mit Rückfrage) und Rustylight schließen. Pfeiltasten oder Steuerkreuz wählen, Enter oder **A** führt aus, Escape oder **B** geht zurück. Solange es offen ist, erreicht nichts den Computer.
 
@@ -69,9 +70,27 @@ Auf dem Startbildschirm sucht Tippen Apps nach Namen, Rücktaste kürzt die Such
 
 ## Sitzungsberichte
 
-Schalte **Settings → Diagnostics → Save session metrics to a file** ein und starte eine Sitzung. **Open reports folder** zeigt die Dateien; auf dem Mac liegen sie in `~/Library/Application Support/Rustylight/logs`. Jede Sitzung schreibt ihre eigene `rustylight-*.jsonl` mit Parametern, sekündlichen Messungen, Ereignissen und einer Zusammenfassung. Schlüssel, Zertifikate, die Host-Adresse und deine Eingaben werden nie geschrieben. Unter Android speichert **Export latest session report** die Datei über die Dateiauswahl des Systems.
+Schalte **Settings → Diagnostics → Save session metrics to a file** ein und starte eine Sitzung. **Open reports folder** zeigt die Dateien; auf dem Mac liegen sie in `~/Library/Application Support/Rustylight/logs`, unter Linux in `~/.local/share/Rustylight/logs`. Jede Sitzung schreibt ihre eigene `rustylight-*.jsonl` mit Parametern, sekündlichen Messungen, Ereignissen und einer Zusammenfassung. Schlüssel, Zertifikate, die Host-Adresse und deine Eingaben werden nie geschrieben. Unter Android speichert **Export latest session report** die Datei über die Dateiauswahl des Systems.
 
 Wie du eine Sitzung auf demselben Gerät mit Moonlight vergleichst: [docs/measurement.md](../measurement.md) (auf Englisch).
+
+## Linux und Steam Deck
+
+Der Client für Linux ist neu und kann weniger als die anderen: H.264, HEVC und AV1 in SDR, ohne HDR10, 4:4:4 und Dateiübertragung; die gemeinsame Zwischenablage überträgt nur Text. Er ist eine einzige Datei für alle Distributionen. Mache sie ausführbar und starte sie:
+
+```sh
+chmod +x Rustylight-linux-x64.AppImage
+./Rustylight-linux-x64.AppImage
+```
+
+Das Video dekodiert die Grafikkarte über VA-API, oder der Prozessor, wenn das System keinen Treiber dafür hat. SteamOS und Arch bringen einen mit. Sonst ist es ein Paket:
+
+| System | AMD | Intel | NVIDIA |
+|---|---|---|---|
+| Ubuntu, Debian | `mesa-va-drivers` | `intel-media-va-driver` | `nvidia-vaapi-driver` |
+| Fedora | `mesa-va-drivers-freeworld`, aus [RPM Fusion](https://rpmfusion.org/) | `intel-media-driver`, aus [RPM Fusion](https://rpmfusion.org/) | `libva-nvidia-driver` |
+
+Auf einem Steam Deck machst du das im Desktop-Modus und wählst dann im Menü der Datei **Zu Steam hinzufügen**: Rustylight startet im Spielmodus wie ein Spiel.
 
 ## Android TV
 

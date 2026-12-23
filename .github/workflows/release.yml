@@ -1,5 +1,5 @@
 name: Release
-# The seven release files and SHA256SUMS of a commit, built on GitHub's runners instead of the
+# The eight release files and SHA256SUMS of a commit, built on GitHub's runners instead of the
 # owner's machine: a dry run that publishes nothing. The result is one artifact,
 # `release-<version>`, laid out like the release. Its files are attested (the last job), so the
 # files of a published release can be checked against the build they came from.
@@ -74,6 +74,25 @@ jobs:
         with:
           name: release-macos
           path: target/package/Rustylight-macos-arm64.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  linux:
+    # The toolbox image (scripts/release/linux) holds an older glibc, FFmpeg and Rust.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the AppImage in the toolbox container
+        shell: pwsh
+        run: ./scripts/release/build-linux.ps1 -Out target/release/linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-linux
+          path: target/release/linux/Rustylight-linux-x64.AppImage
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -211,8 +230,8 @@ jobs:
           retention-days: 7
 
   assemble:
-    needs: [windows, macos, webos, android, sign-android]
-    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.webos.result == 'success' && needs.android.result == 'success' && needs.sign-android.result != 'failure' }}
+    needs: [windows, macos, linux, webos, android, sign-android]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success' && needs.linux.result == 'success' && needs.webos.result == 'success' && needs.android.result == 'success' && needs.sign-android.result != 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -244,11 +263,11 @@ jobs:
           android=release/release-android-unsigned
           [[ "$SIGNED" == true ]] && android=release/release-android-signed
           mkdir candidate
-          cp release/release-windows/* release/release-macos/* release/release-webos/* "$android"/* candidate/
+          cp release/release-windows/* release/release-macos/* release/release-linux/* release/release-webos/* "$android"/* candidate/
           cd candidate
           expected=(Rustylight-android-arm64-v8a.apk Rustylight-android-armeabi-v7a.apk Rustylight-android-x86_64.apk
-                    Rustylight-lg-webos-arm.ipk Rustylight-macos-arm64.dmg Rustylight-windows-x64-portable.zip
-                    Rustylight-windows-x64.msi)
+                    Rustylight-lg-webos-arm.ipk Rustylight-linux-x64.AppImage Rustylight-macos-arm64.dmg
+                    Rustylight-windows-x64-portable.zip Rustylight-windows-x64.msi)
           [[ "$(ls | sort)" == "$(printf '%s\n' "${expected[@]}" | sort)" ]]
           sha256sum "${expected[@]}" > SHA256SUMS
           cat SHA256SUMS

@@ -18,6 +18,11 @@ if(APPLE)
     target_link_libraries(video-check PRIVATE "-framework VideoToolbox" "-framework CoreMedia"
         "-framework CoreVideo" "-framework CoreGraphics" "-framework CoreImage" "-framework Metal"
         "-framework QuartzCore" "-framework Foundation" "-framework AppKit")
+elseif(UNIX)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(VIDEO REQUIRED IMPORTED_TARGET libavcodec libavutil libva libva-drm egl glesv2)
+    add_executable(video-check linux_video.cpp ../linux.cpp)
+    target_link_libraries(video-check PRIVATE PkgConfig::VIDEO)
 else()
     add_executable(video-check windows_video.cpp ../windows.cpp)
     target_compile_definitions(video-check PRIVATE UNICODE _UNICODE)

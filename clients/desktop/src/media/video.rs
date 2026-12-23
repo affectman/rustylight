@@ -13,7 +13,11 @@ mod fault;
 pub use caps::Caps;
 use fault::Fault;
 pub use fault::{Health, Reopens};
+#[cfg(target_os = "linux")]
+mod linux;
 mod worker;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::prepare;
 
 unsafe extern "C" {
     fn rl_open(
@@ -28,6 +32,7 @@ unsafe extern "C" {
     fn rl_flush(p: *mut c_void);
     fn rl_fault_class(status: i32) -> i32;
     fn rl_probe(caps: *mut RawCaps) -> i32;
+    #[cfg(not(target_os = "linux"))]
     fn rl_set_hdr_metadata(p: *mut c_void, fields: *const u16) -> i32;
     #[cfg(windows)]
     fn rl_decode(p: *mut c_void, data: *const u8, len: u32, outputs: *mut u32) -> i32;
@@ -77,8 +82,9 @@ struct RawCaps {
 static CAPS: OnceLock<Caps> = OnceLock::new();
 
 /// What this device decodes, probed once per process. On Windows the probe activates the Media
-/// Foundation decoders and a D3D11 device, so [`prefetch_caps`] starts it early on a thread of
-/// its own; on macOS it is quick and reads AppKit screens, so it runs on the calling thread.
+/// Foundation decoders and a D3D11 device and on Linux it loads the GPU's VA-API driver, so
+/// [`prefetch_caps`] starts it early on a thread of its own; on macOS it is quick and reads
+/// AppKit screens, so it runs on the calling thread.
 pub fn caps() -> Caps {
     *CAPS.get_or_init(|| {
         let mut raw = RawCaps {
@@ -106,7 +112,7 @@ pub fn caps() -> Caps {
 
 /// Starts [`caps`] in the background where it is slow, so it overlaps other start-up work.
 pub fn prefetch_caps() {
-    #[cfg(windows)]
+    #[cfg(not(target_os = "macos"))]
     {
         let _ = std::thread::Builder::new()
             .name("decoder-probe".into())
@@ -120,8 +126,9 @@ pub struct Decoder {
     /// Taken first on drop: the worker uses the window and the native decoder.
     worker: Option<worker::Worker>,
     _window: Window,
-    /// The swap chain draws the metrics panel and notices (Windows, SDR). HDR swap chains
-    /// cannot, and macOS draws them in an AppKit view above the Metal layer.
+    /// The decoder draws the metrics panel and notices over the picture (Windows in SDR, and
+    /// Linux). HDR swap chains cannot, and macOS draws them in an AppKit view above the Metal
+    /// layer.
     draws_overlay: bool,
     /// Tells decoders apart: a reopened one has not seen the panel's text yet.
     id: u64,
@@ -146,8 +153,10 @@ fn next_id() -> u64 {
 }
 
 /// A native pointer handed to the decoding thread.
+#[cfg(not(target_os = "linux"))]
 struct SendPtr(*mut c_void);
 // SAFETY: The pointer is only dereferenced by native code on the thread that receives it.
+#[cfg(not(target_os = "linux"))]
 unsafe impl Send for SendPtr {}
 
 #[cfg(target_os = "macos")]
@@ -389,6 +398,7 @@ impl Decoder {
         options: StreamOptions,
         output: Output,
     ) -> Result<Self> {
+        #[cfg(not(target_os = "linux"))]
         let view = SendPtr(native_view(window)?);
         let codec = options.video_codec(profile.hevc);
         let codec_id = match codec {
@@ -407,6 +417,15 @@ impl Decoder {
             | ((output.scaling as i32) << 14);
         let failed =
             |status: i32| anyhow!("Декодер или режим вывода {codec:?} недоступен (0x{status:08x})");
+        #[cfg(target_os = "linux")]
+        {
+            linux::open(window, profile, codec, native_options, output.vsync).map_err(|error| {
+                match error {
+                    worker::OpenError::Decoder(status) => failed(status),
+                    worker::OpenError::Thread(error) => error.into(),
+                }
+            })
+        }
         #[cfg(windows)]
         {
             let (width, height, fps) = (profile.width, profile.height, profile.fps);
@@ -502,7 +521,8 @@ impl Decoder {
         }
     }
 
-    /// Pictures the display confirmed; Windows has no such count for windowed flip swap chains.
+    /// Pictures the display confirmed; Windows has no such count for windowed flip swap chains,
+    /// and neither has OpenGL.
     pub fn presented(&self) -> Option<u64> {
         #[cfg(target_os = "macos")]
         {
@@ -510,12 +530,15 @@ impl Decoder {
             // SAFETY: Decoder owns the native object and count remains writable for the duration of the call.
             (unsafe { rl_presented(self.ptr.as_ptr(), &mut count) } == 1).then_some(count)
         }
-        #[cfg(windows)]
+        #[cfg(not(target_os = "macos"))]
         None
     }
 
     pub fn set_hdr_metadata(&mut self, metadata: Option<HdrMetadata>) -> Result<()> {
         let fields = metadata.map(HdrMetadata::static_info_fields);
+        // No HDR on Linux yet: the probe does not offer it.
+        #[cfg(target_os = "linux")]
+        let _ = fields;
         #[cfg(windows)]
         self.worker().set_hdr_metadata(fields);
         #[cfg(target_os = "macos")]
@@ -559,7 +582,7 @@ impl Decoder {
         self.worker.as_ref().expect("decoder worker exists")
     }
 
-    /// Whether the swap chain draws the metrics panel and notices (see `set_overlay`).
+    /// Whether the decoder draws the metrics panel and notices (see `set_overlay`).
     pub fn draws_overlay(&self) -> bool {
         self.draws_overlay
     }
@@ -569,13 +592,13 @@ impl Decoder {
         self.id
     }
 
-    /// The panel's text, drawn over the picture by the swap chain; empty hides it.
+    /// The panel's text, drawn over the picture by the decoder; empty hides it.
     pub fn set_overlay(&self, text: &str) {
-        #[cfg(windows)]
+        #[cfg(not(target_os = "macos"))]
         if self.draws_overlay {
             self.worker().set_overlay(text.to_owned());
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
         let _ = text;
     }
 
@@ -602,7 +625,7 @@ impl Decoder {
         #[cfg(target_os = "macos")]
         // SAFETY: The atomic counter is valid until the native decoder is closed.
         let submitted = u64::from(unsafe { rl_submitted(self.ptr.as_ptr()) });
-        #[cfg(windows)]
+        #[cfg(not(target_os = "macos"))]
         let submitted = stats.shown;
         DecodeStats {
             submitted,
@@ -617,8 +640,8 @@ impl Decoder {
 
 impl Drop for Decoder {
     fn drop(&mut self) {
-        // The worker goes first: it is the only one decoding, and on Windows it closes the
-        // decoder on its own thread.
+        // The worker goes first: it is the only one decoding, and on Windows and Linux it
+        // closes the decoder on its own thread.
         drop(self.worker.take());
         #[cfg(target_os = "macos")]
         // SAFETY: This instance is the unique owner returned by rl_open and no callbacks access it after rl_close.

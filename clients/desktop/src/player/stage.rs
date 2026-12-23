@@ -72,6 +72,11 @@ impl Stage {
             .position(place.x(), place.y());
         #[cfg(target_os = "macos")]
         builder.metal_view();
+        #[cfg(target_os = "linux")]
+        {
+            crate::media::video::prepare(&video);
+            builder.opengl();
+        }
         if hidden {
             builder.hidden();
         }
@@ -88,7 +93,7 @@ impl Stage {
                 (profile.width, profile.height),
                 profile.fps,
             ) {
-                Some(mode) => sdl(window.set_display_mode(Some(mode)))?,
+                Some(mode) => sdl(display::set_fullscreen_mode(&mut window, mode))?,
                 None => {
                     settings.display = Display::Borderless;
                     notice = Some(

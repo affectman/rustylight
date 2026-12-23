@@ -13,10 +13,10 @@ unsafe extern "C" {
     fn rl_overlay_close(overlay: *mut c_void);
 }
 
-/// The metrics panel and notices over the stream. The decoder's swap chain draws them where it
-/// can (Windows, SDR): a window above it would make DWM compose the stream, a frame later, for
-/// as long as the panel shows, and notices come exactly when the network is bad. Elsewhere it is
-/// a native window or view above the video.
+/// The metrics panel and notices over the stream. The decoder draws them where it can (Windows
+/// in SDR, Linux): a window above it would make DWM compose the stream, a frame later, for as
+/// long as the panel shows, and notices come exactly when the network is bad. Elsewhere it is a
+/// native window or view above the video.
 #[derive(Default)]
 pub struct Overlay {
     panel: Option<Panel>,

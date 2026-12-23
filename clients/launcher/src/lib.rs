@@ -22,6 +22,10 @@ pub use binding::{
 pub use launcher::Command;
 pub use slint;
 
+/// The desktop entry of the client on Linux: its windows carry this name.
+#[cfg(target_os = "linux")]
+pub const LINUX_APP_ID: &str = "dev.rustylight.client";
+
 use locale::Language;
 use rustylight_app::{Info, Profile};
 use serde::{Deserialize, Serialize};

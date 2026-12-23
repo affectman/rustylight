@@ -44,6 +44,8 @@ pub(super) struct Context {
     pub displays: Option<(String, String)>,
     /// Whether the microphone is on, when the host takes one.
     pub microphone: Option<bool>,
+    /// Copied files can go to the host; Linux shares only text.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     pub files: bool,
     /// Leaving ends the game anyway (the launcher's setting).
     pub end_on_leave: bool,

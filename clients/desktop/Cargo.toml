@@ -41,8 +41,14 @@ windows-sys = { version = "0.101", features = ["Win32_Security_Cryptography","Wi
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
 
+# The metrics panel: the text layout the launcher's Slint uses too, and its glyphs.
+[target.'cfg(target_os = "linux")'.dependencies]
+parley = "0.12"
+swash = "0.2"
+
 [build-dependencies]
 cc = "1"
+pkg-config = "0.3"
 # The application icon of rustylight.exe (packaging/windows/rustylight.rc).
 embed-resource = "3"
 

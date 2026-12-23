@@ -1,6 +1,6 @@
 //! The decoding thread. It owns the native decoder for its whole life: on Windows it opens it,
 //! so the COM apartment, the Media Foundation transform and the swap chain stay on one thread and
-//! the window's thread only pumps messages. Every queued frame is decoded in order; the newest
+//! the window's thread only pumps messages; on Linux the GL context is current there. Every queued frame is decoded in order; the newest
 //! picture is shown when the display has room for it, so a stream faster than the screen never
 //! builds a backlog and the player's loop never waits for the GPU.
 use super::fault::{Fault, FrameFaults, Health, KEYFRAME_RETRY};
@@ -175,7 +175,7 @@ pub(super) struct WorkStats {
     pub(super) time: Duration,
     pub(super) waiting: Duration,
     pub(super) samples: u64,
-    /// Pictures the worker presented (Windows); the macOS renderer counts its own.
+    /// Pictures the worker presented (Windows, Linux); the macOS renderer counts its own.
     pub(super) shown: u64,
     pub(super) replaced: u64,
 }
@@ -442,9 +442,9 @@ impl Worker {
         self.shared.wake.wake();
     }
 
-    /// Text for the panel the swap chain draws over the picture; the worker applies it before
-    /// its next Present, or shows the last picture again with it when no frame comes.
-    #[cfg(windows)]
+    /// Text for the panel the decoder draws over the picture; the worker applies it before the
+    /// next picture, or shows the last one again with it when no frame comes.
+    #[cfg(not(target_os = "macos"))]
     pub(super) fn set_overlay(&self, text: String) {
         *self
             .shared

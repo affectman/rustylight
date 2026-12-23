@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · **简体中文** · [日本語](README.ja.md) · [Español](README.es.md) · [Deutsch](README.de.md)
 
-Rustylight 是一个用于远程桌面和游戏的 GameStream 客户端。它可以连接 [Rustyshine](https://github.com/affectman/rustyshine) 和 Sunshine，支持 Windows、macOS、Android、Android TV 和 LG 电视。网络协议、配对和会话都用 Rust 编写；同一个 Slint 启动器服务于所有平台。
+Rustylight 是一个用于远程桌面和游戏的 GameStream 客户端。它可以连接 [Rustyshine](https://github.com/affectman/rustyshine) 和 Sunshine，支持 Windows、macOS、Linux、Android、Android TV 和 LG 电视。网络协议、配对和会话都用 Rust 编写；同一个 Slint 启动器服务于所有平台。
 
 ![Rustylight：显示上次游戏和两台电脑应用的主屏幕](../images/hero.png)
 
@@ -18,6 +18,7 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 |---|---|
 | Windows 11 x64 | `Rustylight-windows-x64.msi`，或免安装的 `Rustylight-windows-x64-portable.zip` |
 | Apple Silicon 上的 macOS 13+ | `Rustylight-macos-arm64.dmg` |
+| Linux x64：SteamOS 3、Ubuntu 22.04+、Debian 12+、Fedora、Arch | `Rustylight-linux-x64.AppImage`，见 [Linux 和 Steam Deck](#linux-和-steam-deck) |
 | Android 和 Android TV 10+ | 大多数手机用 `arm64-v8a` 的 APK；很多电视是 32 位系统，需要 `armeabi-v7a`（见 [Android TV](#android-tv)）；`x86_64` 用于模拟器 |
 | webOS 22+ 的 LG 电视 | IPK，在开发者模式下安装——参见 [LG 电视](#lg-电视) |
 
@@ -26,7 +27,7 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 1. 启动 Rustylight。局域网中的电脑会成排显示在主页上。通过 VPN 时选择 **Add computer → Enter address**，例如 `192.168.1.50:47989`。
 2. 在电脑的磁贴上点击 **Connect**：Rustylight 会立即显示 PIN。在 Rustyshine 面板中，请求会出现在 **Home** 上：输入这四位数字并点击 **Confirm PIN**。在 Sunshine 中使用 **PIN** 选项卡。之后这台电脑的一行会显示它的应用。
 3. 选择桌面或游戏。画质在 **Stream profiles** 页面设置：**Work**（1080p60）、**Game 120**、**Economy** 或你自己的参数。上一次会话总是主页上的第一个按钮。
-4. **Alt+Enter** 在 Windows 和 macOS 上切换全屏；在 macOS 上 **Ctrl+Cmd+F** 也可以。要让 Mac 上的串流占用单独的 Space（就像窗口绿色按钮那样），选择 **Settings → Display → Stream window → macOS full screen**。**Ctrl+Alt+Shift+Q** 关闭串流并释放输入。**End the game on the host** 会停止远程电脑上的应用。在 Android 上屏幕用作触控板，并可使用系统键盘和实体手柄。
+4. **Alt+Enter** 在 Windows、macOS 和 Linux 上切换全屏；在 macOS 上 **Ctrl+Cmd+F** 也可以。要让 Mac 上的串流占用单独的 Space（就像窗口绿色按钮那样），选择 **Settings → Display → Stream window → macOS full screen**。**Ctrl+Alt+Shift+Q** 关闭串流并释放输入。**End the game on the host** 会停止远程电脑上的应用。在 Android 上屏幕用作触控板，并可使用系统键盘和实体手柄。
 
 界面跟随系统语言：俄语、英语、德语、西班牙语、日语或中文（简体），其他系统显示英语。可以在 **设置** 中更改。俄语和英语以外的语言为机器翻译。
 
@@ -57,7 +58,7 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 
 ## 快捷键与指标
 
-在串流窗口中，Mac 上的 **Ctrl+Shift+Option+H** 或 Windows 上的 **Ctrl+Shift+Alt+H** 会列出所有串流快捷键。**Ctrl+Shift+Option+S** 或 **Ctrl+Shift+Alt+S** 显示或隐藏指标：接收、提交和显示的 FPS，压缩码率，队列等待，带 FEC 的帧组装，接收线程负载，跳帧，音频缓冲和重连。`N/A` 表示平台不确认实际显示。
+在串流窗口中，Mac 上的 **Ctrl+Shift+Option+H** 或 Windows 和 Linux 上的 **Ctrl+Shift+Alt+H** 会列出所有串流快捷键。**Ctrl+Shift+Option+S** 或 **Ctrl+Shift+Alt+S** 显示或隐藏指标：接收、提交和显示的 FPS，压缩码率，队列等待，带 FEC 的帧组装，接收线程负载，跳帧，音频缓冲和重连。`N/A` 表示平台不确认实际显示。
 
 按 **Ctrl+Shift+Option+O** 或 **Ctrl+Shift+Alt+O**，或在手柄上同时按住 **Select** 和 **Start** 一秒，即可打开串流菜单：继续、指标、全屏、下一个主机屏幕、麦克风、文件传输、在电脑上按 Alt+Tab 和 Win 键、断开、退出游戏（会先确认）以及关闭 Rustylight。用方向键或十字键移动，Enter 或 **A** 执行，Escape 或 **B** 返回。菜单打开时不会向电脑发送任何输入。
 
@@ -69,9 +70,27 @@ Rustyshine 的基础配置是 60 FPS 的 H.264 1920×1080 和 120 FPS 的 HEVC 2
 
 ## 会话报告
 
-打开 **Settings → Diagnostics → Save session metrics to a file** 并开始会话。**Open reports folder** 会显示这些文件；在 Mac 上位于 `~/Library/Application Support/Rustylight/logs`。每次会话都会写入自己的 `rustylight-*.jsonl`，包含参数、每秒的测量、事件和摘要。密钥、证书、主机地址和你的输入都不会写入。在 Android 上，**Export latest session report** 通过系统文件选择器保存文件。
+打开 **Settings → Diagnostics → Save session metrics to a file** 并开始会话。**Open reports folder** 会显示这些文件；在 Mac 上位于 `~/Library/Application Support/Rustylight/logs`，在 Linux 上位于 `~/.local/share/Rustylight/logs`。每次会话都会写入自己的 `rustylight-*.jsonl`，包含参数、每秒的测量、事件和摘要。密钥、证书、主机地址和你的输入都不会写入。在 Android 上，**Export latest session report** 通过系统文件选择器保存文件。
 
 如何在同一设备上把会话与 Moonlight 比较：[docs/measurement.md](../measurement.md)（英文）。
+
+## Linux 和 Steam Deck
+
+Linux 客户端是新的，功能比其他平台少：支持 SDR 的 H.264、HEVC 和 AV1，没有 HDR10、4:4:4 和文件传输；共享剪贴板只能传文本。所有发行版都用同一个文件。给它加上可执行权限并启动：
+
+```sh
+chmod +x Rustylight-linux-x64.AppImage
+./Rustylight-linux-x64.AppImage
+```
+
+视频由显卡通过 VA-API 解码；如果系统没有对应的驱动，则由处理器解码。SteamOS 和 Arch 自带驱动。其他系统需要安装软件包：
+
+| 系统 | AMD | Intel | NVIDIA |
+|---|---|---|---|
+| Ubuntu, Debian | `mesa-va-drivers` | `intel-media-va-driver` | `nvidia-vaapi-driver` |
+| Fedora | `mesa-va-drivers-freeworld`（来自 [RPM Fusion](https://rpmfusion.org/)） | `intel-media-driver`（来自 [RPM Fusion](https://rpmfusion.org/)） | `libva-nvidia-driver` |
+
+在 Steam Deck 上，请在桌面模式下完成这些步骤，然后在文件的菜单中选择 **Add to Steam**：之后 Rustylight 就能像游戏一样从游戏模式启动。
 
 ## Android TV
 
