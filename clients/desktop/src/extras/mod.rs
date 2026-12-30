@@ -11,6 +11,9 @@ use rustylight_app::{Client, HostDisplay, extensions as ext};
 use sdl2::{AudioSubsystem, VideoSubsystem};
 use std::time::{Duration, Instant};
 
+/// How long a notice about one event stays.
+const NOTICE: Duration = Duration::from_secs(4);
+
 #[derive(Default)]
 pub struct Extras {
     /// Text last exchanged with the host, so neither side echoes it back.
@@ -20,7 +23,13 @@ pub struct Extras {
     pending_host: Option<(String, Option<u64>)>,
     displays: Vec<HostDisplay>,
     microphone: Option<Microphone>,
+    /// The user has the microphone on. Outlives the capture, which a lost connection closes.
+    microphone_wanted: bool,
+    /// What happened last, and when it goes.
     notice: Option<(String, Instant)>,
+    /// How things stand as the stream starts, and when that goes. Apart from the notice, which
+    /// would replace it: something nearly always happens in the first seconds.
+    hints: Option<(String, Instant)>,
     #[cfg(any(windows, target_os = "macos"))]
     binary_clipboard: crate::extras::binary_clipboard::BinaryClipboard,
 }
@@ -182,7 +191,9 @@ impl Extras {
     }
 
     pub fn toggle_microphone(&mut self, client: &Client, audio: &AudioSubsystem) {
+        self.clear_hints();
         if self.microphone.take().is_some() {
+            self.microphone_wanted = false;
             self.notify("Микрофон выключен".into());
             return;
         }
@@ -190,13 +201,22 @@ impl Extras {
             self.notify("Микрофон выключен в настройках клиента или не настроен на хосте".into());
             return;
         }
-        match Microphone::open(audio) {
-            Ok(microphone) => {
-                self.microphone = Some(microphone);
-                self.notify("Микрофон включён".into());
-            }
+        match self.open_microphone(audio) {
+            Ok(()) => self.notify("Микрофон включён".into()),
             Err(error) => self.notify(format!("{error:#}")),
         }
+    }
+
+    /// Starts sending the microphone. The caller has checked that the host takes one.
+    pub fn open_microphone(&mut self, audio: &AudioSubsystem) -> Result<()> {
+        self.microphone = Some(Microphone::open(audio)?);
+        self.microphone_wanted = true;
+        Ok(())
+    }
+
+    /// Whether the microphone was on when the connection was lost; answers once.
+    pub fn take_microphone_wanted(&mut self) -> bool {
+        std::mem::take(&mut self.microphone_wanted)
     }
 
     /// Whether the microphone is on: its packets go out on the session loop's passes.
@@ -225,9 +245,10 @@ impl Extras {
         Ok(())
     }
 
-    /// Stop capture while reconnecting; the user turns it on again.
+    /// Stops capture while reconnecting. What happens to it afterwards is up to the session.
     pub fn connection_lost(&mut self) {
         self.microphone = None;
+        self.clear_hints();
         #[cfg(any(windows, target_os = "macos"))]
         self.binary_clipboard.disconnected();
     }
@@ -250,20 +271,64 @@ impl Extras {
     /// Shows a notice over the stream, in the language the launcher uses.
     pub fn notify(&mut self, text: String) {
         let text = rustylight_launcher::locale::current().message(&text);
-        self.notice = Some((text, Instant::now()));
+        self.notice = Some((text, Instant::now() + NOTICE));
     }
 
-    /// A short message for the overlay, shown for four seconds.
-    pub fn notice(&self) -> Option<&str> {
-        self.notice
-            .as_ref()
-            .filter(|(_, at)| at.elapsed() < Duration::from_secs(4))
+    /// Shows how things stand, one line under another. Notices come and go above these lines.
+    pub fn show_hints(&mut self, lines: &[String], shown: Duration) {
+        let language = rustylight_launcher::locale::current();
+        let lines: Vec<String> = lines.iter().map(|line| language.message(line)).collect();
+        self.hints = (!lines.is_empty()).then(|| (lines.join("\n"), Instant::now() + shown));
+    }
+
+    /// Takes the hints away once they no longer say how things are.
+    pub fn clear_hints(&mut self) {
+        self.hints = None;
+    }
+
+    /// The text for the overlay: the last notice and the hints, while each is shown.
+    pub fn notice(&self) -> Option<String> {
+        let now = Instant::now();
+        let lines: Vec<&str> = [&self.notice, &self.hints]
+            .into_iter()
+            .flatten()
+            .filter(|(_, until)| now < *until)
             .map(|(text, _)| text.as_str())
+            .collect();
+        (!lines.is_empty()).then(|| lines.join("\n"))
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::Extras;
+    use std::time::Duration;
+
+    #[test]
+    fn a_notice_does_not_replace_the_hints_of_a_starting_stream() {
+        let shown = Duration::from_secs(60);
+        let mut extras = Extras::default();
+        extras.show_hints(&[], shown);
+        assert_eq!(extras.notice(), None);
+        extras.show_hints(&["microphone".into(), "menu".into()], shown);
+        assert_eq!(extras.notice().as_deref(), Some("microphone\nmenu"));
+        extras.notify("first".into());
+        extras.notify("second".into());
+        assert_eq!(extras.notice().as_deref(), Some("second\nmicrophone\nmenu"));
+        extras.clear_hints();
+        assert_eq!(extras.notice().as_deref(), Some("second"));
+    }
+
+    #[test]
+    fn hints_go_when_their_time_is_up_or_the_connection_is_lost() {
+        let mut extras = Extras::default();
+        extras.show_hints(&["gone".into()], Duration::ZERO);
+        assert_eq!(extras.notice(), None);
+        extras.show_hints(&["microphone".into()], Duration::from_secs(60));
+        extras.connection_lost();
+        assert_eq!(extras.notice(), None);
+    }
+
     #[test]
     fn a_windows_line_ending_copy_is_not_new_text() {
         assert!(super::same_text("a\nb", "a\r\nb"));

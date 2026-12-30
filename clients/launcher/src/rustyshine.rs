@@ -16,6 +16,8 @@ pub struct ExtensionPrefs {
     pub latency_probe: bool,
     pub display_select: bool,
     pub microphone: bool,
+    /// Turn the microphone on as soon as a stream starts, instead of waiting for the shortcut.
+    pub microphone_auto: bool,
 }
 
 impl Default for ExtensionPrefs {
@@ -27,6 +29,7 @@ impl Default for ExtensionPrefs {
             display_select: true,
             // Capturing the microphone needs the user's intent.
             microphone: false,
+            microphone_auto: false,
         }
     }
 }
@@ -101,10 +104,24 @@ fn fields(microphone: bool, hotkeys: bool) -> Vec<Entry> {
                 |prefs, on| prefs.microphone = on,
             )
             .hint(if hotkeys {
-                "Включение во время трансляции — Ctrl + Shift + Alt + U"
+                "Разрешает передачу голоса. Сам микрофон включается во время трансляции — Ctrl + Shift + Alt + U"
             } else {
-                "Включение микрофона в меню трансляции"
+                "Разрешает передачу голоса. Сам микрофон включается в меню трансляции"
             }),
+        );
+    }
+    // Only the desktop stream window acts on it; the others store the bit mask alone.
+    if microphone && hotkeys {
+        fields.push(
+            Entry::toggle(
+                SECTION,
+                "rs-microphone-auto",
+                "Включать микрофон при старте трансляции",
+                |prefs| prefs.microphone_auto,
+                |prefs, on| prefs.microphone_auto = on,
+            )
+            .hint("Голос передаётся сразу, без сочетания клавиш")
+            .when(|prefs| prefs.microphone),
         );
     }
     fields
@@ -135,7 +152,13 @@ impl ExtensionPrefs {
             latency_probe: mask & ext::LATENCY_PROBE != 0,
             display_select: mask & ext::DISPLAY_SELECT != 0,
             microphone: mask & ext::MICROPHONE != 0,
+            microphone_auto: false,
         }
+    }
+
+    /// Whether a stream starts with the microphone on. Never without the switch that allows it.
+    pub fn starts_microphone(self) -> bool {
+        self.microphone && self.microphone_auto
     }
 
     /// Apply a toggle from [`Self::section`]. False when the key belongs elsewhere.
@@ -176,8 +199,46 @@ mod tests {
             latency_probe: false,
             display_select: false,
             microphone: false,
+            microphone_auto: false,
         };
         assert_eq!(none.mask(), ext::SESSION_TAKEOVER);
         assert_eq!(ExtensionPrefs::from_mask(prefs.mask()), prefs);
+    }
+
+    #[test]
+    fn a_stream_starts_with_the_microphone_on_only_by_choice() {
+        let keys = |prefs: ExtensionPrefs, hotkeys: bool| -> Vec<String> {
+            settings::items(
+                &fields(true, hotkeys),
+                SECTION,
+                &prefs,
+                Language::from_index(0),
+            )
+            .iter()
+            .map(|item| item.key.to_string())
+            .collect()
+        };
+        let auto = "rs-microphone-auto".to_owned();
+        let mut prefs = ExtensionPrefs::default();
+        assert!(!prefs.starts_microphone());
+        assert!(!keys(prefs, true).contains(&auto));
+
+        assert!(prefs.set_flag("rs-microphone", true));
+        assert!(!prefs.starts_microphone());
+        assert!(keys(prefs, true).contains(&auto));
+        // Platforms without a stream window of their own have no such switch.
+        assert!(!keys(prefs, false).contains(&auto));
+
+        assert!(prefs.set_flag("rs-microphone-auto", true));
+        assert!(prefs.starts_microphone());
+        assert!(prefs.set_flag("rs-microphone", false));
+        assert!(!prefs.starts_microphone());
+        assert_eq!(prefs.mask() & ext::MICROPHONE, 0);
+    }
+
+    #[test]
+    fn settings_saved_before_the_switch_keep_the_microphone_off_at_the_start() {
+        let saved: ExtensionPrefs = serde_json::from_str(r#"{"microphone":true}"#).unwrap();
+        assert!(saved.microphone && !saved.starts_microphone());
     }
 }

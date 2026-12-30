@@ -50,14 +50,14 @@ Extra features are chosen in **Settings → Rustyshine features** and allowed by
 - **Latency measurement.** The metrics show `Input → frame`: from a key or mouse press to the first changed frame being assembled. `submit` adds the queue and decoding.
 - **Session handoff.** If a game runs on another device, the tile offers **Continue here**; the game on the host is not restarted.
 - **Host display.** **Ctrl+Shift+Alt+N** switches capture to the host's next display; on Android it is in the session menu.
-- **Microphone.** **Ctrl+Shift+Alt+U** turns sending the microphone on and off when it is allowed in the settings.
+- **Microphone.** Allow it in the settings first, then turn it on in the stream with **Ctrl+Shift+Alt+U** on Windows, **Ctrl+Shift+Option+U** on macOS, or from the stream menu. Every stream starts with it off. On Windows and macOS the stream says so at the start, and a setting turns the microphone on right away instead.
 - **QR code when pairing.** If the host's remote panel is on, a QR code with a link to it appears next to the PIN.
 
 ## Shortcuts and metrics
 
 In the stream window **Ctrl+Shift+Option+H** on the Mac or **Ctrl+Shift+Alt+H** on Windows lists all stream shortcuts. **Ctrl+Shift+Option+S** or **Ctrl+Shift+Alt+S** shows and hides the metrics: receive, submit and presented FPS, compressed bitrate, queue wait, frame assembly with FEC, receive thread load, drops, the audio buffer and reconnects. `N/A` means the platform does not confirm actual presentation.
 
-**Ctrl+Shift+Option+O** or **Ctrl+Shift+Alt+O**, or **Select** and **Start** held together for a second on a controller, open the stream menu: resume, metrics, fullscreen, the next host display, the microphone, file transfer, Alt+Tab and the Win key on the computer, disconnect, end the game (it asks first) and close Rustylight. The arrows or the D-pad move through it, Enter or **A** chooses, Escape or **B** goes back. While it is open, nothing reaches the computer.
+**Ctrl+Shift+Option+O** or **Ctrl+Shift+Alt+O**, or **Select** and **Start** held together for a second on a controller, open the stream menu: resume, metrics, fullscreen, the next host display, the microphone, file transfer, Alt+Tab and the Win key on the computer, disconnect, end the game (it asks first) and close Rustylight. The arrows or the D-pad move through it, Enter or **A** chooses, Escape or **B** goes back. While it is open, nothing reaches the computer. The first few streams start with a reminder of this shortcut.
 
 If the connection is poor for two seconds out of three (more than 3% video packet loss or RTT above 150 ms), a warning with loss and latency appears over the stream.
 

@@ -6,6 +6,7 @@
 //! functions need to see: usually its `Front`, with the draft of the settings in it.
 use crate::{SettingItem, SettingKind, SettingSection, locale::Language};
 use slint::{ModelRc, SharedString, VecModel};
+use std::borrow::Cow;
 
 /// The options of a choice.
 pub enum Options<F> {
@@ -157,7 +158,9 @@ impl<F> Field<F> {
             if source.is_empty() {
                 SharedString::new()
             } else {
-                language.text(source).into()
+                shortcut_names(language.text(source), cfg!(target_os = "macos"))
+                    .as_ref()
+                    .into()
             }
         };
         let mut item = SettingItem {
@@ -201,6 +204,16 @@ impl<F> Field<F> {
             Control::Text(build) => item.label = build(front).into(),
         }
         item
+    }
+}
+
+/// Texts name shortcuts with Alt; the Mac keyboard calls that key Option.
+fn shortcut_names(text: &str, mac: bool) -> Cow<'_, str> {
+    const ALT: &str = " + Alt + ";
+    if mac && text.contains(ALT) {
+        Cow::Owned(text.replace(ALT, " + Option + "))
+    } else {
+        Cow::Borrowed(text)
     }
 }
 
@@ -356,6 +369,16 @@ mod tests {
         let input = items(FIELDS, "input", &draft, english);
         assert_eq!(input[0].kind, SettingKind::Slider);
         assert_eq!(input[0].value_text, "15 %");
+    }
+
+    #[test]
+    fn shortcuts_are_named_as_on_the_keyboard() {
+        let text = "Menu: Ctrl + Shift + Alt + O, list: Ctrl + Shift + Alt + H. Alt stays.";
+        assert_eq!(shortcut_names(text, false), text);
+        assert_eq!(
+            shortcut_names(text, true),
+            "Menu: Ctrl + Shift + Option + O, list: Ctrl + Shift + Option + H. Alt stays."
+        );
     }
 
     #[test]

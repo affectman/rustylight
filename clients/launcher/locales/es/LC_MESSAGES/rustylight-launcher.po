@@ -53,11 +53,17 @@ msgstr "Cambia de monitor del host desde el menú de transmisión"
 msgid "Микрофон на хост"
 msgstr "Micrófono al host"
 
-msgid "Включение микрофона в меню трансляции"
-msgstr "Actívalo desde el menú de transmisión"
+msgid "Разрешает передачу голоса. Сам микрофон включается в меню трансляции"
+msgstr "Permite enviar tu voz. El micrófono se activa desde el menú de transmisión"
 
-msgid "Включение во время трансляции — Ctrl + Shift + Alt + U"
-msgstr "Actívalo durante la transmisión con Ctrl + Mayús + Alt + U"
+msgid "Разрешает передачу голоса. Сам микрофон включается во время трансляции — Ctrl + Shift + Alt + U"
+msgstr "Permite enviar tu voz. El micrófono se activa durante la transmisión con Ctrl + Mayús + Alt + U"
+
+msgid "Включать микрофон при старте трансляции"
+msgstr "Activar el micrófono al empezar la transmisión"
+
+msgid "Голос передаётся сразу, без сочетания клавиш"
+msgstr "Tu voz se envía desde el primer momento, sin el atajo"
 
 msgid "Идёт на другом устройстве"
 msgstr "En curso en otro dispositivo"
@@ -221,8 +227,11 @@ msgstr "Equipos"
 msgid "Мбит/с"
 msgstr "Mbps"
 
-msgid "Метрики поверх стрима — Ctrl + Shift + Option + S на Mac, Ctrl + Shift + Alt + S на Windows."
-msgstr "Métricas sobre la transmisión: Ctrl + Mayús + Opción + S en Mac, Ctrl + Mayús + Alt + S en Windows."
+msgid "Метрики поверх стрима — Ctrl + Shift + Alt + S"
+msgstr "Métricas sobre la transmisión: Ctrl + Mayús + Alt + S"
+
+msgid "Меню трансляции — Ctrl + Shift + Alt + O, все сочетания — Ctrl + Shift + Alt + H"
+msgstr "Menú de transmisión: Ctrl + Mayús + Alt + O, todos los atajos: Ctrl + Mayús + Alt + H"
 
 msgid "Мёртвая зона стиков, %"
 msgstr "Zona muerta de los sticks, %"
@@ -1114,6 +1123,15 @@ msgstr "El micrófono está desactivado en los ajustes de este cliente o no est�
 
 msgid "Микрофон включён"
 msgstr "Micrófono activado"
+
+msgid "Хост не принимает микрофон"
+msgstr "El host no acepta el micrófono"
+
+msgid "Микрофон выключен. Включить — {}"
+msgstr "Micrófono desactivado. Activar: {}"
+
+msgid "Микрофон включён. Выключить — {}"
+msgstr "Micrófono activado. Desactivar: {}"
 
 msgid "Микрофон: {}"
 msgstr "Micrófono: {}"
@@ -2191,6 +2209,9 @@ msgstr "¿Cerrar el juego?"
 
 msgid "Меню трансляции"
 msgstr "Menú de transmisión"
+
+msgid "Меню трансляции — {}"
+msgstr "Menú de transmisión: {}"
 
 msgid "↑ ↓ — выбор · Enter или A — выполнить · Esc или B — назад"
 msgstr "↑ ↓ para moverte · Enter o A para elegir · Esc o B para volver"

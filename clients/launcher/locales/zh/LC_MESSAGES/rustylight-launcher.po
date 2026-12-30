@@ -53,11 +53,17 @@ msgstr "从串流菜单切换主机显示器"
 msgid "Микрофон на хост"
 msgstr "麦克风传到主机"
 
-msgid "Включение микрофона в меню трансляции"
-msgstr "在串流菜单中开启"
+msgid "Разрешает передачу голоса. Сам микрофон включается в меню трансляции"
+msgstr "允许发送语音。麦克风本身在串流菜单中开启"
 
-msgid "Включение во время трансляции — Ctrl + Shift + Alt + U"
-msgstr "串流时按 Ctrl + Shift + Alt + U 开启"
+msgid "Разрешает передачу голоса. Сам микрофон включается во время трансляции — Ctrl + Shift + Alt + U"
+msgstr "允许发送语音。麦克风本身在串流时按 Ctrl + Shift + Alt + U 开启"
+
+msgid "Включать микрофон при старте трансляции"
+msgstr "串流开始时开启麦克风"
+
+msgid "Голос передаётся сразу, без сочетания клавиш"
+msgstr "无需快捷键，语音会立即发送"
 
 msgid "Идёт на другом устройстве"
 msgstr "正在其他设备上运行"
@@ -221,8 +227,11 @@ msgstr "电脑"
 msgid "Мбит/с"
 msgstr "Mbps"
 
-msgid "Метрики поверх стрима — Ctrl + Shift + Option + S на Mac, Ctrl + Shift + Alt + S на Windows."
-msgstr "串流指标叠加：Mac 上按 Ctrl + Shift + Option + S，Windows 上按 Ctrl + Shift + Alt + S。"
+msgid "Метрики поверх стрима — Ctrl + Shift + Alt + S"
+msgstr "串流指标叠加：Ctrl + Shift + Alt + S"
+
+msgid "Меню трансляции — Ctrl + Shift + Alt + O, все сочетания — Ctrl + Shift + Alt + H"
+msgstr "串流菜单：Ctrl + Shift + Alt + O，所有快捷键：Ctrl + Shift + Alt + H"
 
 msgid "Мёртвая зона стиков, %"
 msgstr "摇杆死区，%"
@@ -1114,6 +1123,15 @@ msgstr "麦克风在此客户端设置中已关闭，或主机上未配置"
 
 msgid "Микрофон включён"
 msgstr "麦克风已开启"
+
+msgid "Хост не принимает микрофон"
+msgstr "主机不接收麦克风"
+
+msgid "Микрофон выключен. Включить — {}"
+msgstr "麦克风已关闭。开启：{}"
+
+msgid "Микрофон включён. Выключить — {}"
+msgstr "麦克风已开启。关闭：{}"
 
 msgid "Микрофон: {}"
 msgstr "麦克风：{}"
@@ -2191,6 +2209,9 @@ msgstr "退出游戏？"
 
 msgid "Меню трансляции"
 msgstr "串流菜单"
+
+msgid "Меню трансляции — {}"
+msgstr "串流菜单：{}"
 
 msgid "↑ ↓ — выбор · Enter или A — выполнить · Esc или B — назад"
 msgstr "↑ ↓ 移动 · Enter 或 A 执行 · Esc 或 B 返回"

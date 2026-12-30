@@ -2,6 +2,7 @@
 //! and routed by whether there is a stream to send input to; what a local action then does
 //! depends on the phase.
 use super::{
+    hints,
     menu::{self, Choice, Item},
     shell::Shell,
 };
@@ -152,6 +153,7 @@ impl Shell {
             return Ok(());
         }
         self.menu.open();
+        hints::menu_opened(self);
         self.stick = menu::Stick::default();
         self.controls.release(client)?;
         self.pads.release(client)

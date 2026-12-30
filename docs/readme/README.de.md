@@ -52,14 +52,14 @@ Zusatzfunktionen wählst du unter **Settings → Rustyshine features**, und der 
 - **Latenzmessung.** Die Messwerte zeigen `Input → frame`: vom Druck einer Taste oder Maustaste bis zum Zusammensetzen des ersten geänderten Bildes. `submit` rechnet Warteschlange und Dekodierung hinzu.
 - **Sitzungsübergabe.** Läuft ein Spiel auf einem anderen Gerät, bietet die Kachel **Continue here** an; das Spiel auf dem Host startet nicht neu.
 - **Host-Bildschirm.** **Ctrl+Shift+Alt+N** schaltet die Aufnahme auf den nächsten Monitor des Hosts; unter Android steht es im Sitzungsmenü.
-- **Mikrofon.** **Ctrl+Shift+Alt+U** schaltet das Senden des Mikrofons ein und aus, wenn es in den Einstellungen erlaubt ist.
+- **Mikrofon.** Erlaube es zuerst in den Einstellungen und schalte es dann im Stream ein: mit **Ctrl+Shift+Alt+U** unter Windows, **Ctrl+Shift+Option+U** unter macOS oder über das Stream-Menü. Jeder Stream beginnt mit ausgeschaltetem Mikrofon. Unter Windows und macOS weist der Stream beim Start darauf hin, und eine Einstellung schaltet das Mikrofon stattdessen sofort ein.
 - **QR-Code beim Koppeln.** Ist das Remote-Panel des Hosts eingeschaltet, erscheint neben der PIN ein QR-Code mit einem Link darauf.
 
 ## Tastenkürzel und Messwerte
 
 Im Stream-Fenster listet **Ctrl+Shift+Option+H** auf dem Mac oder **Ctrl+Shift+Alt+H** unter Windows alle Kürzel auf. **Ctrl+Shift+Option+S** oder **Ctrl+Shift+Alt+S** blendet die Messwerte ein und aus: FPS für Empfang, Übergabe und Anzeige, die komprimierte Bitrate, die Wartezeit in der Warteschlange, das Zusammensetzen des Bildes mit FEC, die Last des Empfangsthreads, Auslassungen, den Audiopuffer und Neuverbindungen. `N/A` heißt, dass die Plattform die tatsächliche Anzeige nicht bestätigt.
 
-**Ctrl+Shift+Option+O** oder **Ctrl+Shift+Alt+O**, am Controller **Select** und **Start** eine Sekunde lang gemeinsam gedrückt, öffnen das Stream-Menü: fortsetzen, Messwerte, Vollbild, der nächste Host-Bildschirm, Mikrofon, Dateiübertragung, Alt+Tab und die Win-Taste auf dem Computer, trennen, Spiel beenden (mit Rückfrage) und Rustylight schließen. Pfeiltasten oder Steuerkreuz wählen, Enter oder **A** führt aus, Escape oder **B** geht zurück. Solange es offen ist, erreicht nichts den Computer.
+**Ctrl+Shift+Option+O** oder **Ctrl+Shift+Alt+O**, am Controller **Select** und **Start** eine Sekunde lang gemeinsam gedrückt, öffnen das Stream-Menü: fortsetzen, Messwerte, Vollbild, der nächste Host-Bildschirm, Mikrofon, Dateiübertragung, Alt+Tab und die Win-Taste auf dem Computer, trennen, Spiel beenden (mit Rückfrage) und Rustylight schließen. Pfeiltasten oder Steuerkreuz wählen, Enter oder **A** führt aus, Escape oder **B** geht zurück. Solange es offen ist, erreicht nichts den Computer. Die ersten Streams beginnen mit einem Hinweis auf dieses Kürzel.
 
 Ist die Verbindung zwei von drei Sekunden schlecht (mehr als 3 % Verlust bei Videopaketen oder RTT über 150 ms), erscheint über dem Stream eine Warnung mit Verlust und Latenz.
 
