@@ -4,6 +4,7 @@ use super::{
     decoder::{attach_sinks, decoder_for_audio, open_decoder},
     diagnostics::Totals,
     events::{Phase, decide},
+    hints,
     panel::chord,
     report::presentation_count,
     session::{Session, Step},
@@ -116,7 +117,7 @@ impl Session<'_> {
         self.overlay.update(
             &self.shell.stage.window,
             &self.shell.decoder,
-            self.shell.extras.notice(),
+            self.shell.extras.notice().as_deref(),
             self.panel.metrics_text.as_deref(),
         );
         // Refreshed faster than the notice expires, so it stays up while waiting.
@@ -213,6 +214,12 @@ impl Session<'_> {
         shell.pads.announce_all(client)?;
         shell.controls.sync(&mut shell.stage.window)?;
         shell.extras.notify("Соединение восстановлено".into());
+        // The capture closed with the connection: it comes back by the user's choice, or a line
+        // says that it is off.
+        if shell.extras.take_microphone_wanted() {
+            let line = hints::microphone(shell, client);
+            shell.extras.show_hints(line.as_slice(), hints::SHOWN);
+        }
         self.report.event("resumed");
         self.connection.reset();
         self.counters.video_bytes = 0;

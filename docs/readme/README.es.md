@@ -52,14 +52,14 @@ Las funciones adicionales se eligen en **Settings → Rustyshine features** y el
 - **Medición de latencia.** Las métricas muestran `Input → frame`: desde la pulsación de una tecla o un botón del ratón hasta que se monta el primer fotograma cambiado. `submit` añade la cola y la decodificación.
 - **Traspaso de sesión.** Si un juego se está ejecutando en otro dispositivo, la tarjeta ofrece **Continue here**; el juego no se reinicia en el host.
 - **Pantalla del host.** **Ctrl+Shift+Alt+N** cambia la captura a la siguiente pantalla del host; en Android está en el menú de la sesión.
-- **Micrófono.** **Ctrl+Shift+Alt+U** activa y desactiva el envío del micrófono cuando está permitido en los ajustes.
+- **Micrófono.** Primero permítelo en los ajustes y luego actívalo durante la transmisión con **Ctrl+Shift+Alt+U** en Windows, **Ctrl+Shift+Option+U** en macOS, o desde el menú de transmisión. Cada transmisión empieza con el micrófono desactivado. En Windows y macOS la transmisión lo avisa al empezar, y un ajuste permite activarlo desde el principio.
 - **Código QR al emparejar.** Si el panel remoto del host está activado, junto al PIN aparece un código QR con un enlace a él.
 
 ## Atajos y métricas
 
 En la ventana de transmisión, **Ctrl+Shift+Option+H** en el Mac o **Ctrl+Shift+Alt+H** en Windows lista todos los atajos. **Ctrl+Shift+Option+S** o **Ctrl+Shift+Alt+S** muestra y oculta las métricas: FPS de recepción, de envío y mostrados, la tasa de bits comprimida, la espera en la cola, el montaje del fotograma con FEC, la carga del hilo de recepción, los saltos, el búfer de audio y las reconexiones. `N/A` significa que la plataforma no confirma la presentación real.
 
-**Ctrl+Shift+Option+O** o **Ctrl+Shift+Alt+O**, o **Select** y **Start** pulsados a la vez durante un segundo en un mando, abren el menú de transmisión: reanudar, métricas, pantalla completa, la siguiente pantalla del host, el micrófono, la transferencia de archivos, Alt+Tab y la tecla Win en el equipo, desconectar, cerrar el juego (pregunta antes) y cerrar Rustylight. Las flechas o la cruceta lo recorren, Enter o **A** elige y Escape o **B** vuelve atrás. Mientras está abierto, no llega nada al equipo.
+**Ctrl+Shift+Option+O** o **Ctrl+Shift+Alt+O**, o **Select** y **Start** pulsados a la vez durante un segundo en un mando, abren el menú de transmisión: reanudar, métricas, pantalla completa, la siguiente pantalla del host, el micrófono, la transferencia de archivos, Alt+Tab y la tecla Win en el equipo, desconectar, cerrar el juego (pregunta antes) y cerrar Rustylight. Las flechas o la cruceta lo recorren, Enter o **A** elige y Escape o **B** vuelve atrás. Mientras está abierto, no llega nada al equipo. Las primeras transmisiones empiezan recordando este atajo.
 
 Si la conexión es mala dos segundos de cada tres (más del 3 % de pérdida de paquetes de vídeo o un RTT por encima de 150 ms), aparece sobre la transmisión un aviso con la pérdida y la latencia.
 

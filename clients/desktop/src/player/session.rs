@@ -5,6 +5,7 @@ use super::{
     decoder::{SinkGuard, attach_sinks, decoder_for_audio, reopen_decoder},
     diagnostics::{Sampler, Totals},
     events::{Decision, Phase, decide},
+    hints,
     host_events::Drained,
     menu::Context as MenuContext,
     overlay::Overlay,
@@ -128,12 +129,14 @@ impl<'a> Session<'a> {
         sound.output().resume();
         let hidden = shell.stage.hidden;
         // A mode that had to change is a short notice; the metrics panel stays the user's choice.
-        for notice in [&report.video_notice, &report.audio_notice]
+        let mut lines: Vec<String> = [&report.video_notice, &report.audio_notice]
             .into_iter()
             .flatten()
-        {
-            shell.extras.notify(notice.clone());
-        }
+            .cloned()
+            .collect();
+        lines.extend(hints::microphone(&mut shell, client));
+        lines.extend(hints::menu(&shell));
+        shell.extras.show_hints(&lines, hints::SHOWN);
         let show_metrics = shell.settings.show_metrics
             || (hidden && std::env::var_os("RUSTYLIGHT_TEST_SHOW_METRICS").is_some());
         let metrics_text = show_metrics.then(|| report.overlay_text(shell.profile));
@@ -293,7 +296,7 @@ impl<'a> Session<'a> {
         self.overlay.update(
             &shell.stage.window,
             &shell.decoder,
-            shell.extras.notice(),
+            shell.extras.notice().as_deref(),
             panel.as_deref(),
         );
         match self.drain_packets(client, input_failure)? {

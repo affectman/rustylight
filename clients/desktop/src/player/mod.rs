@@ -8,6 +8,7 @@ mod decoder;
 pub mod diagnostics;
 pub mod display;
 mod events;
+mod hints;
 mod host_events;
 mod menu;
 pub mod overlay;

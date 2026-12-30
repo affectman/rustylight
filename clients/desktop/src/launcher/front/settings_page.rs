@@ -244,6 +244,10 @@ pub(super) const FIELDS: &[Field<DesktopFront>] = &[
         |f| f.draft.playback.reverse_scroll,
         |f, value| f.draft.playback.reverse_scroll = value,
     ),
+    Entry::note(
+        "mouse-keyboard",
+        "Меню трансляции — Ctrl + Shift + Alt + O, все сочетания — Ctrl + Shift + Alt + H",
+    ),
     Entry::toggle(
         "gamepad",
         "nintendo",
@@ -313,7 +317,7 @@ pub(super) const FIELDS: &[Field<DesktopFront>] = &[
     Entry::text("diagnostics", |f| f.reports_text()).when(|f| !f.reports_text().is_empty()),
     Entry::note(
         "diagnostics",
-        "Метрики поверх стрима — Ctrl + Shift + Option + S на Mac, Ctrl + Shift + Alt + S на Windows.",
+        "Метрики поверх стрима — Ctrl + Shift + Alt + S",
     ),
 ];
 

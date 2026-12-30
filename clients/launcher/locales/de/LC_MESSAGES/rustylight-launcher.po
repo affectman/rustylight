@@ -53,11 +53,17 @@ msgstr "Host-Monitore über das Stream-Menü wechseln"
 msgid "Микрофон на хост"
 msgstr "Mikrofon zum Host"
 
-msgid "Включение микрофона в меню трансляции"
-msgstr "Im Stream-Menü einschalten"
+msgid "Разрешает передачу голоса. Сам микрофон включается в меню трансляции"
+msgstr "Erlaubt die Sprachübertragung. Das Mikrofon selbst schaltest du im Stream-Menü ein"
 
-msgid "Включение во время трансляции — Ctrl + Shift + Alt + U"
-msgstr "Während des Streams einschalten: Strg + Umschalt + Alt + U"
+msgid "Разрешает передачу голоса. Сам микрофон включается во время трансляции — Ctrl + Shift + Alt + U"
+msgstr "Erlaubt die Sprachübertragung. Das Mikrofon selbst schaltest du während des Streams ein: Strg + Umschalt + Alt + U"
+
+msgid "Включать микрофон при старте трансляции"
+msgstr "Mikrofon beim Start des Streams einschalten"
+
+msgid "Голос передаётся сразу, без сочетания клавиш"
+msgstr "Deine Stimme wird sofort übertragen, ohne Tastenkürzel"
 
 msgid "Идёт на другом устройстве"
 msgstr "Läuft auf einem anderen Gerät"
@@ -221,8 +227,11 @@ msgstr "Computer"
 msgid "Мбит/с"
 msgstr "Mbit/s"
 
-msgid "Метрики поверх стрима — Ctrl + Shift + Option + S на Mac, Ctrl + Shift + Alt + S на Windows."
-msgstr "Messwerte über dem Stream: Strg + Umschalt + Wahl + S auf dem Mac, Strg + Umschalt + Alt + S unter Windows."
+msgid "Метрики поверх стрима — Ctrl + Shift + Alt + S"
+msgstr "Messwerte über dem Stream: Strg + Umschalt + Alt + S"
+
+msgid "Меню трансляции — Ctrl + Shift + Alt + O, все сочетания — Ctrl + Shift + Alt + H"
+msgstr "Stream-Menü: Strg + Umschalt + Alt + O, alle Tastenkürzel: Strg + Umschalt + Alt + H"
 
 msgid "Мёртвая зона стиков, %"
 msgstr "Totzone der Sticks, %"
@@ -1114,6 +1123,15 @@ msgstr "Das Mikrofon ist in den Einstellungen dieses Clients aus oder auf dem Ho
 
 msgid "Микрофон включён"
 msgstr "Mikrofon an"
+
+msgid "Хост не принимает микрофон"
+msgstr "Der Host nimmt kein Mikrofon an"
+
+msgid "Микрофон выключен. Включить — {}"
+msgstr "Mikrofon aus. Einschalten: {}"
+
+msgid "Микрофон включён. Выключить — {}"
+msgstr "Mikrofon an. Ausschalten: {}"
 
 msgid "Микрофон: {}"
 msgstr "Mikrofon: {}"
@@ -2191,6 +2209,9 @@ msgstr "Spiel beenden?"
 
 msgid "Меню трансляции"
 msgstr "Stream-Menü"
+
+msgid "Меню трансляции — {}"
+msgstr "Stream-Menü: {}"
 
 msgid "↑ ↓ — выбор · Enter или A — выполнить · Esc или B — назад"
 msgstr "↑ ↓ wählen · Enter oder A ausführen · Esc oder B zurück"
